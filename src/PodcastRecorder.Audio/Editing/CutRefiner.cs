@@ -35,6 +35,12 @@ public static class CutRefiner
     /// <summary>A cut edge stays at least this far from the sound it borders, for the crossfade.</summary>
     public static TimeSpan Margin { get; } = TimeSpan.FromMilliseconds(15);
 
+    /// <summary>A cut that leaves less quiet than this between the words around it gets a pause added.</summary>
+    public static TimeSpan MinimumPause { get; } = TimeSpan.FromMilliseconds(80);
+
+    /// <summary>The pause made there, counting the quiet that is left (never more than the kept pause setting).</summary>
+    public static TimeSpan AddedPause { get; } = TimeSpan.FromMilliseconds(150);
+
     /// <summary>Reads the whole file on the calling thread; call it from a background task.</summary>
     /// <param name="keptPause">How much quiet stays where a filler was, as for long pauses.</param>
     public static IReadOnlyList<CutRegion> RefineFile(
@@ -108,7 +114,8 @@ public static class CutRefiner
             ? Tail()
             : Search(e - 1, Math.Max(s, e - 1 - env.Windows(MaximumLead)), -1));
 
-        // A filler's tail fades from its own level; anything louder is the next word starting,
+        // A filler's tail fades from its own level; anything louder, or a rise after it had faded,
+        // is the next word starting,
         // which must not be swallowed on the way to the next gap.
         (int Start, int End)? Tail()
         {
@@ -116,9 +123,15 @@ public static class CutRefiner
             if (gap is not { } found) return null;
             double own = double.MinValue;
             for (int i = s; i < e; i++) own = Math.Max(own, env.Level(i));
+            double lowest = double.MaxValue;
             for (int i = e; i < found.Start; i++)
             {
-                if (env.Level(i) > own + 1) return null;
+                // Over 30 ms, so the dips between voice pulses do not count as the sound dying down.
+                double level = Math.Max(env.Level(i - 1), Math.Max(env.Level(i), env.Level(i + 1)));
+                // Louder than the filler, or rising back near its level after it had died down:
+                // a new word. A quieter second pulse ("ıı-ıı") still belongs to the filler.
+                if (level > own + 1 || (level > lowest + 6 && level > own - 6)) return null;
+                lowest = Math.Min(lowest, level);
             }
 
             return found;
@@ -139,9 +152,9 @@ public static class CutRefiner
         int start, end;
         if (before is { } gapBefore)
         {
-            start = gapBefore.Start + kb;
-            // Keep the crossfade clear of the cut sound where the gap allows it.
-            if (gapBefore.End - start < margin) start = Math.Max(gapBefore.Start, gapBefore.End - margin);
+            // Keep the crossfade clear of the sounds on both sides, as far as the gap allows.
+            int m = Math.Min(margin, gb / 2);
+            start = Math.Clamp(gapBefore.Start + kb, gapBefore.Start + m, gapBefore.End - m);
         }
         else
         {
@@ -150,17 +163,23 @@ public static class CutRefiner
 
         if (after is { } gapAfter)
         {
-            end = gapAfter.End - ka;
-            if (end - gapAfter.Start < margin) end = Math.Min(gapAfter.End, gapAfter.Start + margin);
+            int m = Math.Min(margin, ga / 2);
+            end = Math.Clamp(gapAfter.End - ka, gapAfter.Start + m, gapAfter.End - m);
         }
         else
         {
             // The sound runs straight into the next word: join at the quietest moment near the edge.
-            end = env.Quietest(e - env.Windows(TimeSpan.FromMilliseconds(50)), e + env.Windows(TimeSpan.FromMilliseconds(150)), late: true);
+            end = env.Quietest(e - env.Windows(TimeSpan.FromMilliseconds(40)), e + env.Windows(TimeSpan.FromMilliseconds(40)), late: true);
         }
 
         if (end <= start) return region;
-        return region with { Start = env.Time(start), End = env.Time(end) };
+
+        // Words that would end up touching get a short pause of room tone between them.
+        var left = env.Time((before is { } lb ? start - lb.Start : 0) + (after is { } la ? la.End - end : 0));
+        var pause = TimeSpan.Zero;
+        var wanted = keptPause < AddedPause ? keptPause : AddedPause;
+        if (left < MinimumPause && wanted > left) pause = wanted - left;
+        return region with { Start = env.Time(start), End = env.Time(end), Pause = pause };
     }
 }
 

@@ -125,6 +125,38 @@ public class EditExporterTests
     }
 
     [Fact]
+    public void A_cut_with_a_pause_joins_with_room_tone_from_the_recording()
+    {
+        // Room noise, then one long sound; the middle of the sound is cut and a 0.15 s pause put in.
+        using var source = Synth.Noise(1, -60).Then(Synth.Tone(2, 220, 0.3)).WriteTemp();
+        var cut = new TimeRange(TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(2.0), TimeSpan.FromSeconds(0.15));
+        using var output = new TempFile(".wav");
+
+        long frames = EditExporter.ExportTrack(new EditTrack(source.Path, Target(output.Path)), [cut], Crossfade);
+
+        int rate = AudioFormat.SampleRate;
+        Assert.Equal(3 * rate - (long)(0.5 * rate) + (long)(0.15 * rate), frames);
+        // Between the two crossfades there is only the room noise, at its own level.
+        var samples = Read(output.Path);
+        double sum = 0;
+        int from = (int)((1.5 + 0.02) * rate), to = (int)((1.5 + 0.13) * rate);
+        for (int f = from; f < to; f++) sum += samples[f * 2] * samples[f * 2];
+        double db = 10 * Math.Log10(sum / (to - from));
+        Assert.InRange(db, -63, -57);
+    }
+
+    [Fact]
+    public void Pauses_count_against_the_time_removed_and_move_chapters_back()
+    {
+        var regions = new[] { new CutRegion(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), CutKind.Filler, Pause: TimeSpan.FromSeconds(0.2)) };
+        var cuts = CutList.Merge(regions, TimeSpan.FromSeconds(10));
+
+        Assert.Equal(0.8, CutList.TotalRemoved(regions, TimeSpan.FromSeconds(10)).TotalSeconds, 6);
+        var moved = Chapters.AfterCuts([new Chapter(TimeSpan.Zero, "a"), new Chapter(TimeSpan.FromSeconds(5), "b")], cuts);
+        Assert.Equal(4.2, moved[1].Start.TotalSeconds, 6);
+    }
+
+    [Fact]
     public void Cuts_at_the_start_and_the_end_are_removed_too()
     {
         using var source = Synth.Silence(1).Then(Synth.Tone(2)).Then(Synth.Silence(1)).WriteTemp();

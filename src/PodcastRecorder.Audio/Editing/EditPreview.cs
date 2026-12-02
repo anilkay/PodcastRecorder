@@ -30,7 +30,7 @@ public static class EditPreview
         if (!withCut) return clip[..filled];
 
         var edited = new List<float>(filled);
-        var local = new TimeRange(cut.Start - start, cut.End - start);
+        var local = cut with { Start = cut.Start - start, End = cut.End - start };
         CutRenderer.Render(new ArraySource(clip, filled), [local], crossfade ?? EditExporter.DefaultCrossfade,
             filled / AudioFormat.Channels, (buffer, offset, count) => edited.AddRange(buffer.AsSpan(offset, count)));
         return [.. edited];

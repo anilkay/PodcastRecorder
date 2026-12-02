@@ -136,7 +136,7 @@ public static class EpisodeMaster
             var speechStart = AudioFormat.FramesToTime(plan.SpeechStart);
             EditExporter.CopyTags(sourcePath, output.Path);
             EditExporter.CopyChapters(sourcePath, output.Path, cuts, speechStart);
-            var removed = cuts.Aggregate(TimeSpan.Zero, (sum, c) => sum + c.Duration);
+            var removed = cuts.Aggregate(TimeSpan.Zero, (sum, c) => sum + c.Removed);
             return new MasterResult(output.Path, AudioFormat.FramesToTime(plan.Total), removed, measured, levelled + gainDb, gainDb, speechStart);
         }
         finally

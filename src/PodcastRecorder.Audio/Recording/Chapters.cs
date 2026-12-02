@@ -54,7 +54,7 @@ public static class Chapters
             foreach (var cut in cuts)
             {
                 if (cut.Start >= chapter.Start) break;
-                removed += (chapter.Start < cut.End ? chapter.Start : cut.End) - cut.Start;
+                removed += chapter.Start < cut.End ? chapter.Start - cut.Start : cut.Removed;
             }
 
             start -= removed;

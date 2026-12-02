@@ -640,7 +640,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
 
         try
         {
-            var cut = new TimeRange(item.Region.Start, item.Region.End);
+            var cut = new TimeRange(item.Region.Start, item.Region.End, item.Region.Pause);
             var clip = await Task.Run(() => EditPreview.Render(path, cut, withCut));
             _preview.Play(clip);
             IsPreviewing = true;

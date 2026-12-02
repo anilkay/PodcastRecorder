@@ -72,6 +72,27 @@ public class CutRefinerTests
     }
 
     [Fact]
+    public void Words_that_would_touch_after_the_cut_get_a_short_pause()
+    {
+        // word, ııı and word again with no quiet anywhere between them.
+        var audio = Word(0.5).Then(Hum(0.3, 0.08)).Then(Word(0.6)).Then(Room(0.3));
+
+        var cut = Assert.Single(Refine(audio, new CutRegion(S(0.5), S(0.8), CutKind.Filler)));
+
+        Assert.Equal(CutRefiner.AddedPause, cut.Pause);
+    }
+
+    [Fact]
+    public void A_cut_that_leaves_a_natural_pause_gets_none_added()
+    {
+        var audio = Word(0.5).Then(Room(0.6)).Then(Hum(0.4)).Then(Room(0.6)).Then(Word(0.5));
+
+        var cut = Assert.Single(Refine(audio, new CutRegion(S(1.1), S(1.5), CutKind.Filler)));
+
+        Assert.Equal(TimeSpan.Zero, cut.Pause);
+    }
+
+    [Fact]
     public void A_repeat_ends_in_the_pause_before_the_second_attempt()
     {
         // first attempt 0.6–0.9, pause 0.9–1.2, second attempt from 1.2; Whisper starts it late.
