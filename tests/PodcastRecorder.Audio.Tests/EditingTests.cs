@@ -286,6 +286,9 @@ internal sealed class Synth(float[] samples)
 
     public Synth Then(Synth next) => new([.. Samples, .. next.Samples]);
 
+    /// <summary>Both played together; the result is as long as this one.</summary>
+    public Synth Mix(Synth other) => new([.. Samples.Select((s, i) => i < other.Samples.Length ? s + other.Samples[i] : s)]);
+
     public ISampleProvider Provider() => new ArrayProvider(Samples);
 
     public TempFile WriteTemp()

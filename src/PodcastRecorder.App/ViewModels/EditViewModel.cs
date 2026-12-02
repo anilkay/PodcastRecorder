@@ -387,6 +387,9 @@ public partial class EditViewModel : ObservableObject, IDisposable
                 {
                     _whisperProblem = ex.Message;
                 }
+
+                // Whisper's word times are rough: the cut edges are moved onto the audio itself.
+                found = [.. await Task.Run(() => CutRefiner.RefineFile(path, found, options.KeptGap, token), token)];
             }
 
             _length = length;
