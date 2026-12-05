@@ -444,29 +444,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         _checkCancel?.Cancel();
 
+        RecordingTarget? mix = null;
+        Dictionary<MixerChannel, RecordingTarget>? stems = null;
+        RecordingTarget? backup = null;
+        PendingNormalization? pending = null;
+        bool started = false;
         try
         {
             Directory.CreateDirectory(RecordingFolder);
             var name = $"podcast-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}";
             var encoder = SelectedEncoder.Create();
             var finalPath = Path.Combine(RecordingFolder, name + encoder.FileExtension);
-            RecordingTarget mix;
             if (NormalizeOnStop)
             {
                 // Capture the mix losslessly first; the final file is written after measuring it.
                 mix = new RecordingTarget(Path.Combine(RecordingFolder, name + ".tmp.wav"), new WavEncoder(floatingPoint: true));
-                _pendingNormalization = new PendingNormalization(mix.Path, new RecordingTarget(finalPath, encoder));
+                pending = new PendingNormalization(mix.Path, new RecordingTarget(finalPath, encoder));
             }
             else
             {
                 mix = new RecordingTarget(finalPath, encoder);
-                _pendingNormalization = null;
             }
 
-            var stems = RecordStems ? StemTargets(Path.Combine(RecordingFolder, name + " " + Loc.T("Main_StemsFolderSuffix"))) : null;
+            stems = RecordStems ? StemTargets(Path.Combine(RecordingFolder, name + " " + Loc.T("Main_StemsFolderSuffix"))) : null;
             string? backupError = null;
-            var backup = BackupRecording ? BackupTarget(name, out backupError) : null;
+            backup = BackupRecording ? BackupTarget(name, out backupError) : null;
             _engine.Recorder.Start(mix, stems, backup);
+            started = true;
+            _pendingNormalization = pending;
             MarkerCount = 0;
             _engine.Loudness.ResetIntegrated();
             StatusMessage = Loc.F("Main_RecordingTo", finalPath) + (stems is null ? "" : Loc.F("Main_RecordingStems", stems.Count))
@@ -475,6 +480,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            if (!started)
+            {
+                mix?.Encoder.Cancel();
+                pending?.Final.Encoder.Cancel();
+                backup?.Encoder.Cancel();
+                if (stems is not null) foreach (var stem in stems.Values) stem.Encoder.Cancel();
+            }
+
             StatusMessage = Loc.F("Main_StartFailed", ex.Message);
         }
 
@@ -501,6 +514,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
+            _pendingNormalization?.Final.Encoder.Dispose();
             _pendingNormalization = null;
             RecordingState = _engine.Recorder.State;
             StatusMessage = ex.Message;

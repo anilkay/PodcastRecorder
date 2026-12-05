@@ -99,7 +99,15 @@ public sealed class Recorder : IProgramSink
 
             var targets = new List<RecordingTarget> { mix };
             if (stems is not null) targets.AddRange(stems.Values);
-            OpenAll(targets);
+            try
+            {
+                OpenAll(targets);
+            }
+            catch
+            {
+                CancelQuietly(backup?.Encoder);
+                throw;
+            }
 
             BackupPath = null;
             BackupError = null;
@@ -161,7 +169,20 @@ public sealed class Recorder : IProgramSink
         }
 
         foreach (var track in tracks) track.Complete();
-        foreach (var track in tracks) await track.CloseAsync().ConfigureAwait(false);
+        Exception? firstError = null;
+        foreach (var track in tracks)
+        {
+            try
+            {
+                await track.CloseAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                firstError ??= ex;
+            }
+        }
+
+        if (firstError is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(firstError);
         return OutputPath;
     }
 
@@ -193,19 +214,29 @@ public sealed class Recorder : IProgramSink
 
     private static void OpenAll(List<RecordingTarget> targets)
     {
-        var opened = new List<IAudioEncoder>();
         try
         {
             foreach (var target in targets)
             {
                 target.Encoder.Open(target.Path, AudioFormat.Mix);
-                opened.Add(target.Encoder);
             }
         }
         catch
         {
-            foreach (var encoder in opened) encoder.Dispose();
+            foreach (var target in targets) CancelQuietly(target.Encoder);
             throw;
+        }
+    }
+
+    private static void CancelQuietly(IAudioEncoder? encoder)
+    {
+        if (encoder is null) return;
+        try
+        {
+            encoder.Cancel();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
         }
     }
 
@@ -245,8 +276,14 @@ public sealed class Recorder : IProgramSink
 
         public async Task CloseAsync()
         {
-            await _writer.ConfigureAwait(false);
-            _encoder.Dispose();
+            try
+            {
+                await _writer.ConfigureAwait(false);
+            }
+            finally
+            {
+                _encoder.Dispose();
+            }
         }
 
         private async Task WriteLoopAsync(Action<Exception> onFault)

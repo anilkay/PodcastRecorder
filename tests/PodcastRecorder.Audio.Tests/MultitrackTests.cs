@@ -48,6 +48,54 @@ public class MultitrackTests
         Assert.Equal(RecorderState.Idle, recorder.State);
     }
 
+    [Fact]
+    public void Failing_to_open_a_track_cancels_unopened_stems_and_backup_too()
+    {
+        var recorder = new Recorder();
+        var mix = new TrackingEncoder();
+        var failingStem = new FailingTrackingEncoder();
+        var laterStem = new TrackingEncoder();
+        var backup = new TrackingEncoder();
+        var ch1 = new MixerChannel("ch1", new ConstantSource(0f));
+        var ch2 = new MixerChannel("ch2", new ConstantSource(0f));
+
+        Assert.Throws<IOException>(() => recorder.Start(
+            new RecordingTarget("mix.raw", mix),
+            new Dictionary<MixerChannel, RecordingTarget>
+            {
+                [ch1] = new("bad.raw", failingStem),
+                [ch2] = new("later.raw", laterStem),
+            },
+            new RecordingTarget("backup.raw", backup)));
+
+        Assert.True(mix.Canceled);
+        Assert.True(failingStem.Canceled);
+        Assert.True(laterStem.Canceled);
+        Assert.True(backup.Canceled);
+        Assert.Equal(RecorderState.Idle, recorder.State);
+    }
+
+    [Fact]
+    public async Task Failing_to_close_mix_still_disposes_stems_and_backup()
+    {
+        var recorder = new Recorder();
+        var mix = new DisposeFailingEncoder();
+        var stem = new TrackingEncoder();
+        var backup = new TrackingEncoder();
+        var ch = new MixerChannel("ch", new ConstantSource(0f));
+
+        recorder.Start(
+            new RecordingTarget("mix.raw", mix),
+            new Dictionary<MixerChannel, RecordingTarget> { [ch] = new("stem.raw", stem) },
+            new RecordingTarget("backup.raw", backup));
+
+        await Assert.ThrowsAsync<IOException>(recorder.StopAsync);
+
+        Assert.True(stem.Disposed);
+        Assert.True(backup.Disposed);
+        Assert.Equal(RecorderState.Idle, recorder.State);
+    }
+
     private sealed class FailingEncoder : IAudioEncoder
     {
         public string FileExtension => ".raw";
@@ -61,5 +109,64 @@ public class MultitrackTests
         public void Dispose()
         {
         }
+    }
+
+    private sealed class TrackingEncoder : IAudioEncoder
+    {
+        public bool Canceled { get; private set; }
+
+        public bool Disposed { get; private set; }
+
+        public string FileExtension => ".raw";
+
+        public void Open(string path, NAudio.Wave.WaveFormat inputFormat)
+        {
+        }
+
+        public void Write(float[] samples, int offset, int count)
+        {
+        }
+
+        public void Cancel()
+        {
+            Canceled = true;
+            Dispose();
+        }
+
+        public void Dispose() => Disposed = true;
+    }
+
+    private sealed class FailingTrackingEncoder : IAudioEncoder
+    {
+        public bool Canceled { get; private set; }
+
+        public string FileExtension => ".raw";
+
+        public void Open(string path, NAudio.Wave.WaveFormat inputFormat) => throw new IOException("disk full");
+
+        public void Write(float[] samples, int offset, int count)
+        {
+        }
+
+        public void Cancel() => Canceled = true;
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class DisposeFailingEncoder : IAudioEncoder
+    {
+        public string FileExtension => ".raw";
+
+        public void Open(string path, NAudio.Wave.WaveFormat inputFormat)
+        {
+        }
+
+        public void Write(float[] samples, int offset, int count)
+        {
+        }
+
+        public void Dispose() => throw new IOException("close failed");
     }
 }
