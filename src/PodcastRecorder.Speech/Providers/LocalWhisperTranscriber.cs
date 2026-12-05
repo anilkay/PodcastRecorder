@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using PodcastRecorder.Speech.Audio;
 using Whisper.net;
 using Whisper.net.Ggml;
@@ -19,6 +20,9 @@ public sealed class LocalWhisperTranscriber(string modelFolder, string modelSize
         new("large-v3-turbo", "Whisper_LargeV3Turbo", GgmlType.LargeV3Turbo, 1620),
     ];
 
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> ModelDownloads =
+        new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
     private WhisperFactory? _factory;
     private WhisperProcessor? _processor;
     private WhisperProcessor? _wordProcessor;
@@ -30,10 +34,12 @@ public sealed class LocalWhisperTranscriber(string modelFolder, string modelSize
 
     public async Task PrepareAsync(IProgress<TranscriptionProgress>? progress, CancellationToken cancellationToken)
     {
-        if (!File.Exists(ModelPath))
-        {
-            await DownloadModelAsync(progress, cancellationToken);
-        }
+        await EnsureModelAsync(
+            ModelPath,
+            Model,
+            ct => WhisperGgmlDownloader.Default.GetGgmlModelAsync(Model.Type, cancellationToken: ct),
+            progress,
+            cancellationToken).ConfigureAwait(false);
 
         progress?.Report(new TranscriptionProgress(Texts.Get("Stage_LoadingModel"), 0));
         _factory ??= WhisperFactory.FromPath(ModelPath);
@@ -102,22 +108,34 @@ public sealed class LocalWhisperTranscriber(string modelFolder, string modelSize
         return words;
     }
 
-    private async Task DownloadModelAsync(IProgress<TranscriptionProgress>? progress, CancellationToken cancellationToken)
+    internal static async Task EnsureModelAsync(
+        string modelPath,
+        WhisperModelOption model,
+        Func<CancellationToken, Task<Stream>> openDownload,
+        IProgress<TranscriptionProgress>? progress,
+        CancellationToken cancellationToken)
     {
-        Directory.CreateDirectory(modelFolder);
-        var temp = ModelPath + ".part";
-        var model = Model;
+        if (File.Exists(modelPath)) return;
+
+        var gate = ModelDownloads.GetOrAdd(Path.GetFullPath(modelPath), _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        var temp = $"{modelPath}.{Guid.NewGuid():N}.part";
         try
         {
-            await using (var source = await WhisperGgmlDownloader.Default.GetGgmlModelAsync(model.Type, cancellationToken: cancellationToken))
+            if (File.Exists(modelPath)) return;
+
+            var folder = Path.GetDirectoryName(modelPath);
+            if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+
+            await using (var source = await openDownload(cancellationToken).ConfigureAwait(false))
             await using (var file = File.Create(temp))
             {
                 var buffer = new byte[1 << 20];
                 long total = 0;
                 int read;
-                while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
+                while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
                 {
-                    await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                    await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
                     total += read;
                     progress?.Report(new TranscriptionProgress(
                         Texts.Format("Stage_DownloadingModel", total / 1_000_000, model.ApproximateMegabytes),
@@ -125,7 +143,13 @@ public sealed class LocalWhisperTranscriber(string modelFolder, string modelSize
                 }
             }
 
-            File.Move(temp, ModelPath, overwrite: true);
+            try
+            {
+                File.Move(temp, modelPath, overwrite: false);
+            }
+            catch (IOException) when (File.Exists(modelPath))
+            {
+            }
         }
         catch (HttpRequestException ex)
         {
@@ -133,7 +157,15 @@ public sealed class LocalWhisperTranscriber(string modelFolder, string modelSize
         }
         finally
         {
-            File.Delete(temp);
+            try
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+
+            gate.Release();
         }
     }
 

@@ -296,12 +296,14 @@ public partial class EditViewModel : ObservableObject, IDisposable
     /// A recording is finished and its tags and chapters are written: with
     /// <see cref="AutoEditOnStop"/> on, the automatic edit starts on it without a click.
     /// </summary>
-    public void RecordingFinished(string? path)
+    public Task RecordingFinishedAsync(string? path)
     {
-        if (!AutoEditOnStop || path is null || !File.Exists(path) || IsBusy) return;
+        if (!AutoEditOnStop || path is null || !File.Exists(path) || IsBusy) return Task.CompletedTask;
         SourcePath = path;
-        if (AutoEditCommand.CanExecute(null)) AutoEditCommand.Execute(null);
+        return AutoEditCommand.CanExecute(null) ? AutoEditCommand.ExecuteAsync(null) : Task.CompletedTask;
     }
+
+    public void RecordingFinished(string? path) => _ = RecordingFinishedAsync(path);
 
     private bool CanChooseFile() => !IsBusy;
 

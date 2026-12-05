@@ -230,3 +230,70 @@ public class SpeechProviderTests
         }
     }
 }
+
+public class LocalWhisperDownloadTests
+{
+    [Fact]
+    public async Task Concurrent_downloads_for_the_same_model_run_once_and_leave_no_part_files()
+    {
+        var folder = Directory.CreateTempSubdirectory("podcastrecorder-");
+        try
+        {
+            var modelPath = Path.Combine(folder.FullName, "ggml-tiny.bin");
+            var model = LocalWhisperTranscriber.Models[0];
+            int downloads = 0;
+
+            async Task<Stream> Download(CancellationToken ct)
+            {
+                Interlocked.Increment(ref downloads);
+                await Task.Delay(50, ct);
+                return new MemoryStream("MODELDATA"u8.ToArray());
+            }
+
+            await Task.WhenAll(
+                LocalWhisperTranscriber.EnsureModelAsync(modelPath, model, Download, progress: null, CancellationToken.None),
+                LocalWhisperTranscriber.EnsureModelAsync(modelPath, model, Download, progress: null, CancellationToken.None));
+
+            Assert.Equal(1, downloads);
+            Assert.Equal([modelPath], Directory.GetFiles(folder.FullName));
+            Assert.Equal("MODELDATA", await File.ReadAllTextAsync(modelPath));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Failed_or_canceled_download_releases_the_lock_for_the_next_attempt()
+    {
+        var folder = Directory.CreateTempSubdirectory("podcastrecorder-");
+        try
+        {
+            var modelPath = Path.Combine(folder.FullName, "ggml-tiny.bin");
+            var model = LocalWhisperTranscriber.Models[0];
+
+            await Assert.ThrowsAsync<SpeechException>(() =>
+                LocalWhisperTranscriber.EnsureModelAsync(
+                    modelPath,
+                    model,
+                    _ => Task.FromException<Stream>(new HttpRequestException("network down")),
+                    progress: null,
+                    CancellationToken.None));
+
+            await LocalWhisperTranscriber.EnsureModelAsync(
+                modelPath,
+                model,
+                _ => Task.FromResult<Stream>(new MemoryStream("RECOVERED"u8.ToArray())),
+                progress: null,
+                CancellationToken.None);
+
+            Assert.Equal([modelPath], Directory.GetFiles(folder.FullName));
+            Assert.Equal("RECOVERED", await File.ReadAllTextAsync(modelPath));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+}

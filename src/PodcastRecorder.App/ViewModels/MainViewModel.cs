@@ -33,6 +33,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly PeriodicTimer _timer = new(TimeSpan.FromMilliseconds(50));
     private readonly List<ChannelStripViewModel> _microphoneStrips = [];
     private bool _initialized;
+    private bool _disposed;
     private int _refreshTicks;
     private PendingNormalization? _pendingNormalization;
 
@@ -521,8 +522,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 await WriteChaptersAsync(path, stems, chapters);
             }
 
-            TranscribeIfEnabled(path);
-            Edit.RecordingFinished(path);
+            StartPostRecordingTasks(path);
             return;
         }
 
@@ -539,8 +539,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             StatusMessage = Loc.F("Main_SavedNormalized", pending.Final.Path, FormatLufs(measured), Normalizer.PodcastTargetLufs, gain);
             await WriteTagsAsync(pending.Final.Path, stems);
             await WriteChaptersAsync(pending.Final.Path, stems, chapters);
-            TranscribeIfEnabled(pending.Final.Path);
-            Edit.RecordingFinished(pending.Final.Path);
+            StartPostRecordingTasks(pending.Final.Path);
         }
         catch (Exception ex)
         {
@@ -601,12 +600,33 @@ public partial class MainViewModel : ObservableObject, IDisposable
         StatusMessage = $"{saved} · {result}";
     }
 
-    /// <summary>Starts the transcript in the background; its progress shows in the AI panel.</summary>
-    private void TranscribeIfEnabled(string? path)
+    /// <summary>
+    /// Starts post-recording transcript and auto-edit. Runs them sequentially when both use local
+    /// Whisper so they do not download or load the model into memory at the same time.
+    /// </summary>
+    private void StartPostRecordingTasks(string? path)
     {
-        if (Ai.TranscribeOnStop && path is not null && File.Exists(path))
+        if (path is null || !File.Exists(path)) return;
+        bool transcribe = Ai.TranscribeOnStop;
+        bool autoEdit = Edit.AutoEditOnStop;
+        if (transcribe && autoEdit
+            && Ai.TranscriptionProvider == SpeechProviders.LocalWhisper
+            && (Edit.DetectFillers || Edit.DetectRepeats))
         {
-            _ = Ai.TranscribeAsync(path);
+            _ = RunPostRecordingSequentiallyAsync(path);
+            return;
+        }
+
+        if (transcribe) _ = Ai.TranscribeAsync(path);
+        if (autoEdit) Edit.RecordingFinished(path);
+    }
+
+    private async Task RunPostRecordingSequentiallyAsync(string path)
+    {
+        await Edit.RecordingFinishedAsync(path);
+        if (!_disposed && Ai.TranscribeOnStop && File.Exists(path))
+        {
+            await Ai.TranscribeAsync(path);
         }
     }
 
@@ -727,6 +747,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         _checkCancel?.Cancel();
         _timer.Dispose();
         if (RecordingState != RecorderState.Idle)
