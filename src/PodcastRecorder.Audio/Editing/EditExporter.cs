@@ -96,8 +96,16 @@ public static class EditExporter
             using var denoised = track.ReduceNoise ? new DenoisedFile(source) : null;
             source = (ISampleProvider?)denoised ?? source;
             long total = CutList.ToFrame(reader.TotalTime, AudioFormat.SampleRate);
-            encoder.Open(track.Output.Path, AudioFormat.Mix);
-            frames = CutRenderer.Render(source, cuts, crossfade, total, encoder.Write, progress, cancellationToken);
+            try
+            {
+                encoder.Open(track.Output.Path, AudioFormat.Mix);
+                frames = CutRenderer.Render(source, cuts, crossfade, total, encoder.Write, progress, cancellationToken);
+            }
+            catch
+            {
+                encoder.Cancel();
+                throw;
+            }
         }
         catch
         {

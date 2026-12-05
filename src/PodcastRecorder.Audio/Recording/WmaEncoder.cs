@@ -24,7 +24,7 @@ public sealed class WmaEncoder(int bitrateKbps) : IAudioEncoder
         // Check for the encoder now so a missing WMA encoder fails at the start, not after the show.
         // The media type itself is chosen again in Dispose: Media Foundation objects must stay on
         // the COM apartment that created them, and Open and Dispose run on different threads.
-        SelectMediaType(pcmFormat);
+        ConversionFallback.ReleaseMediaType(SelectMediaType(pcmFormat));
         _path = path;
         _wavPath = path + ".kayit.wav";
         _writer = new WaveFileWriter(_wavPath, pcmFormat);
@@ -36,6 +36,20 @@ public sealed class WmaEncoder(int bitrateKbps) : IAudioEncoder
         writer.WriteSamples(samples, offset, count);
     }
 
+    /// <summary>Abandons the output on failure or cancellation without converting the temporary WAV.</summary>
+    public void Cancel()
+    {
+        if (_writer is null) return;
+        var wavPath = _wavPath;
+        var path = _path;
+        _writer.Dispose();
+        _writer = null;
+        _wavPath = null;
+        _path = null;
+        ConversionFallback.TryDelete(wavPath);
+        ConversionFallback.TryDelete(path);
+    }
+
     /// <summary>Closes the temporary WAV file and converts it to WMA. Can take a while for long recordings.</summary>
     public void Dispose()
     {
@@ -44,24 +58,26 @@ public sealed class WmaEncoder(int bitrateKbps) : IAudioEncoder
             return;
         }
 
+        var path = _path;
+        var wavPath = _wavPath;
         var pcmFormat = _writer.WaveFormat;
         _writer.Dispose();
         _writer = null;
+        _path = null;
+        _wavPath = null;
         try
         {
-            using (var reader = new WaveFileReader(_wavPath))
+            using (var reader = new WaveFileReader(wavPath))
             using (var encoder = new MediaFoundationEncoder(SelectMediaType(pcmFormat)))
             {
-                encoder.Encode(_path, reader);
+                encoder.Encode(path, reader);
             }
 
-            File.Delete(_wavPath);
+            File.Delete(wavPath);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            if (File.Exists(_path)) File.Delete(_path);
-            var kept = Path.ChangeExtension(_path, ".wav");
-            File.Move(_wavPath, kept, overwrite: false);
+            var kept = ConversionFallback.KeepWav(wavPath, path);
             throw new IOException(Texts.Format("Wma_ConvertFailed", kept), ex);
         }
     }

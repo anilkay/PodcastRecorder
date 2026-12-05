@@ -25,7 +25,7 @@ public sealed class M4aEncoder(int bitrateKbps) : IAudioEncoder
     {
         var pcmFormat = new WaveFormat(inputFormat.SampleRate, 16, inputFormat.Channels);
         // Fail at the start, not after the show, when there is nothing to encode with.
-        if (OperatingSystem.IsWindows()) SelectMediaType(pcmFormat);
+        if (OperatingSystem.IsWindows()) ConversionFallback.ReleaseMediaType(SelectMediaType(pcmFormat));
         else CheckFfmpeg();
         _path = path;
         _wavPath = path + ".kayit.wav";
@@ -38,6 +38,20 @@ public sealed class M4aEncoder(int bitrateKbps) : IAudioEncoder
         writer.WriteSamples(samples, offset, count);
     }
 
+    /// <summary>Abandons the output on failure or cancellation without converting the temporary WAV.</summary>
+    public void Cancel()
+    {
+        if (_writer is null) return;
+        var wavPath = _wavPath;
+        var path = _path;
+        _writer.Dispose();
+        _writer = null;
+        _wavPath = null;
+        _path = null;
+        ConversionFallback.TryDelete(wavPath);
+        ConversionFallback.TryDelete(path);
+    }
+
     /// <summary>Closes the temporary WAV file and converts it to M4A. Can take a while for long recordings.</summary>
     public void Dispose()
     {
@@ -46,30 +60,32 @@ public sealed class M4aEncoder(int bitrateKbps) : IAudioEncoder
             return;
         }
 
+        var path = _path;
+        var wavPath = _wavPath;
         var pcmFormat = _writer.WaveFormat;
         _writer.Dispose();
         _writer = null;
+        _path = null;
+        _wavPath = null;
         try
         {
             if (OperatingSystem.IsWindows())
             {
                 // Media Foundation objects must stay on the thread that made them, so the type is chosen again here.
-                using var reader = new WaveFileReader(_wavPath);
+                using var reader = new WaveFileReader(wavPath);
                 using var encoder = new MediaFoundationEncoder(SelectMediaType(pcmFormat));
-                encoder.Encode(_path, reader);
+                encoder.Encode(path, reader);
             }
             else
             {
-                EncodeWithFfmpeg(_wavPath, _path);
+                EncodeWithFfmpeg(wavPath, path);
             }
 
-            File.Delete(_wavPath);
+            File.Delete(wavPath);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            if (File.Exists(_path)) File.Delete(_path);
-            var kept = Path.ChangeExtension(_path, ".wav");
-            File.Move(_wavPath, kept, overwrite: false);
+            var kept = ConversionFallback.KeepWav(wavPath, path);
             throw new IOException(Texts.Format("M4a_ConvertFailed", kept), ex);
         }
     }

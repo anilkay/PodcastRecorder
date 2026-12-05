@@ -38,17 +38,25 @@ public static class Normalizer
         long done = 0;
 
         using var encoder = output.Encoder;
-        encoder.Open(output.Path, AudioFormat.Mix);
-        int read;
-        while ((read = samples.Read(buffer, 0, buffer.Length)) > 0)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var block = buffer.AsSpan(0, read);
-            for (int i = 0; i < block.Length; i++) block[i] *= gain;
-            limiter.Process(block, AudioFormat.Channels);
-            encoder.Write(buffer, 0, read);
-            done += read;
-            progress?.Report(total > 0 ? (double)done / total : 1);
+            encoder.Open(output.Path, AudioFormat.Mix);
+            int read;
+            while ((read = samples.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var block = buffer.AsSpan(0, read);
+                for (int i = 0; i < block.Length; i++) block[i] *= gain;
+                limiter.Process(block, AudioFormat.Channels);
+                encoder.Write(buffer, 0, read);
+                done += read;
+                progress?.Report(total > 0 ? (double)done / total : 1);
+            }
+        }
+        catch
+        {
+            encoder.Cancel();
+            throw;
         }
     }
 }

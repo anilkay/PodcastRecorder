@@ -123,9 +123,17 @@ public static class EpisodeMaster
             {
                 using var speech = new RawSamples(speechPath);
                 using var encoder = output.Encoder;
-                encoder.Open(output.Path, AudioFormat.Mix);
-                Mix(speech, leveler, intro, outro, plan, gainDb, options.DuckDb, options.CeilingDb, encoder,
-                    progress is null ? null : new Scaled(progress, 0.55, 0.45), cancellationToken);
+                try
+                {
+                    encoder.Open(output.Path, AudioFormat.Mix);
+                    Mix(speech, leveler, intro, outro, plan, gainDb, options.DuckDb, options.CeilingDb, encoder,
+                        progress is null ? null : new Scaled(progress, 0.55, 0.45), cancellationToken);
+                }
+                catch
+                {
+                    encoder.Cancel();
+                    throw;
+                }
             }
             catch
             {
