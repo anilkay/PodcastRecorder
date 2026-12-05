@@ -75,7 +75,9 @@ public partial class MainWindow : Window
 
         bool repeat = !_heldKeys.Add(e.Key);
         if (e.Handled || repeat || e.KeyModifiers != KeyModifiers.None
-            || e.Source is TextBox || FocusManager?.GetFocusedElement() is TextBox || ViewModel is not { } vm)
+            || e.Source is TextBox || FocusManager?.GetFocusedElement() is TextBox
+            || ViewModel is not { } vm
+            || vm.SelectedTab != 0)
         {
             return;
         }

@@ -32,7 +32,10 @@ public partial class MainWindow : Window
     private void JingleKey_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Handled || e.IsRepeat || Keyboard.Modifiers != ModifierKeys.None
-            || e.OriginalSource is TextBoxBase || DataContext is not MainViewModel vm)
+            || e.OriginalSource is TextBoxBase or PasswordBox
+            || Keyboard.FocusedElement is TextBoxBase or PasswordBox
+            || DataContext is not MainViewModel vm
+            || vm.SelectedTab != 0)
         {
             return;
         }
