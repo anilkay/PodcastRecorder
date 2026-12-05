@@ -32,6 +32,7 @@ Windows için podcast kayıt uygulaması; Linux ve macOS için de [Avalonia sür
 - Klavye kısayolları (uygulamada F1 ile listelenir)
 - **Koyu tema:** Durum çubuğundaki "Tema" kutusundan Sistem (Windows'a göre), Açık ya da Koyu; denetimler WPF Fluent temasıyla çizilir
 - **Dil / Language:** Türkçe ya da English; durum çubuğundaki "Dil" kutusundan değişir ve hemen uygulanır (kayıt ve yayın kesilmez). "Sistem" Windows'un görüntü diline göre seçer.
+- **Yeni sürüm uyarısı:** Uygulama açılırken GitHub'daki son sürüme bakar (isteğe yalnızca sürüm numarası eklenir, ayar ya da kişisel bilgi gönderilmez). Daha yeni bir sürüm varsa kayıt çubuğunun altında "Yeni sürüm çıktı" şeridi çıkar: **İndir** bu bilgisayara uygun dosyayı (Windows'ta MSI, Linux'ta AppImage, Mac'te .app zip'i) indirir, **Neler yeni** sürüm notlarını açar, **Kapat** o sürüm için bir daha göstermez. Hiç bakmasın isterseniz `settings.json` içinde `"CheckForUpdates": false` yapın.
 - **Dosya bilgileri:** Başlık, sunucu, program, bölüm no, yıl, tür, açıklama ve kapak resmi her kayda (ve ayrı izlere) yazılır
 - **Yapay zeka:** kayıtlardan transkript ve altyazı (yerel Whisper, OpenAI, Azure OpenAI / Foundry, Azure AI Speech), metinden anons ve jingle sesi (Windows sesleri, OpenAI, Azure)
 - **Düzenle:** kayıttaki uzun sessizlikleri kısaltır, "ııı", "eee", "hmm" gibi dolgu seslerini bulur; her kesimi dinleyip seçtikten sonra orijinalin yanına `_duzenlenmis` ekli yeni bir dosya yazar (ayrı izler de aynı yerlerden kesilir)

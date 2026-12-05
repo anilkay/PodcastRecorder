@@ -80,6 +80,19 @@
 
         <!-- Devices and AI tools -->
         <StackPanel Grid.Row="1">
+            <!-- "Yeni sürüm çıktı": shown when GitHub has a newer release. -->
+            <Border Classes="panel" Padding="12,6" Margin="0,10,0,0" IsVisible="{Binding IsUpdateVisible}"
+                    Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{loc:T Update_Dismiss}" Command="{Binding DismissUpdateCommand}"
+                            ToolTip.Tip="{loc:T Update_DismissTip}" />
+                    <Button DockPanel.Dock="Right" Content="{loc:T Update_WhatsNew}" Command="{Binding OpenUpdatePageCommand}"
+                            ToolTip.Tip="{loc:T Update_WhatsNewTip}" Margin="0,0,6,0" />
+                    <Button DockPanel.Dock="Right" Classes="accent" Content="{loc:T Update_Download}" Command="{Binding DownloadUpdateCommand}"
+                            ToolTip.Tip="{loc:T Update_DownloadTip}" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding UpdateText}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Border>
             <!-- Pre-recording check: the countdown while it runs, then one line per result. -->
             <Border Classes="panel" Padding="12,8" Margin="0,10,0,0" IsVisible="{Binding IsCheckPanelVisible}">
                 <DockPanel>

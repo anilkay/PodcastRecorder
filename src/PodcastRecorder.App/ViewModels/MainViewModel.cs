@@ -340,6 +340,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         LoadMicrophones();
         InputToAdd = InputDevices.FirstOrDefault(d => _microphoneStrips.All(m => m.DeviceId != d.Id));
         _ = RefreshLoopAsync();
+        _ = CheckForUpdateAsync();
     }
 
     /// <summary>Updates meters and clocks; continues on the UI thread that called <see cref="Initialize"/>.</summary>

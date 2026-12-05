@@ -434,4 +434,11 @@ shown in each pad&apos;s corner)
   <data name="Strip_MaskTip" xml:space="preserve"><value>Masks the voice on this microphone; only the masked voice reaches the recording and the stream. Ctrl+K masks every microphone at once.</value></data>
   <data name="Edit_MaskVoice" xml:space="preserve"><value>Mask the voice</value></data>
   <data name="Edit_MaskVoiceTip" xml:space="preserve"><value>Disguises the voice in the edited copy (and in the automatic edit) with the mask style picked on the Record tab. With no cuts ticked it only writes a masked copy; no analysis needed. The original file is left as it is.</value></data>
+  <data name="Update_Available" xml:space="preserve"><value>A new version is out: {0} (you have {1})</value></data>
+  <data name="Update_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Update_WhatsNew" xml:space="preserve"><value>What's new</value></data>
+  <data name="Update_Dismiss" xml:space="preserve"><value>Close</value></data>
+  <data name="Update_DownloadTip" xml:space="preserve"><value>Downloads the new version's file for this computer</value></data>
+  <data name="Update_WhatsNewTip" xml:space="preserve"><value>Opens the release notes on GitHub</value></data>
+  <data name="Update_DismissTip" xml:space="preserve"><value>Don't show this version again</value></data>
 </root>

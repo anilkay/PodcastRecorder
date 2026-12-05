@@ -93,6 +93,12 @@ public sealed class AppSettings
 
     /// <summary>"system" (follow Windows), "tr" or "en".</summary>
     public string Language { get; set; } = Loc.System;
+
+    /// <summary>Ask GitHub for a newer release at start-up; set to false in settings.json to never ask.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>The version whose "Yeni sürüm" bar was closed; it is not shown again, newer ones are.</summary>
+    public string? DismissedUpdate { get; set; }
 }
 
 public sealed class JingleBankSettings

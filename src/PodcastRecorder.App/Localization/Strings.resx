@@ -434,4 +434,11 @@ her hücrenin köşesinde yazar)
   <data name="Strip_MaskTip" xml:space="preserve"><value>Bu mikrofondaki sesi maskeler; kayda ve yayına yalnızca maskeli ses gider. Ctrl+K tüm mikrofonları birden maskeler.</value></data>
   <data name="Edit_MaskVoice" xml:space="preserve"><value>Sesi maskele</value></data>
   <data name="Edit_MaskVoiceTip" xml:space="preserve"><value>Düzenlenmiş kopyadaki (ve otomatik kurgudaki) sesi, Kayıt sekmesinde seçili maske stiliyle tanınmaz hale getirir. Hiç kesim seçilmezse yalnızca maskelenmiş bir kopya yazılır; analiz gerekmez. Orijinal dosya değişmez.</value></data>
+  <data name="Update_Available" xml:space="preserve"><value>Yeni sürüm çıktı: {0} (sizdeki {1})</value></data>
+  <data name="Update_Download" xml:space="preserve"><value>İndir</value></data>
+  <data name="Update_WhatsNew" xml:space="preserve"><value>Neler yeni</value></data>
+  <data name="Update_Dismiss" xml:space="preserve"><value>Kapat</value></data>
+  <data name="Update_DownloadTip" xml:space="preserve"><value>Yeni sürümün bu bilgisayar için dosyasını indirir</value></data>
+  <data name="Update_WhatsNewTip" xml:space="preserve"><value>Sürüm notlarını GitHub'da açar</value></data>
+  <data name="Update_DismissTip" xml:space="preserve"><value>Bu sürüm için bir daha gösterme</value></data>
 </root>
