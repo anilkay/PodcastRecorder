@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json.Serialization;
 using PodcastRecorder.Audio;
+using PodcastRecorder.Audio.Masking;
 using PodcastRecorder.Speech.Fillers;
 using PodcastRecorder.Speech.Providers;
 using PodcastRecorder.App.Localization;
@@ -68,6 +69,9 @@ public sealed class AppSettings
 
     /// <summary>Clean the microphones with RNNoise while recording.</summary>
     public bool NoiseReductionEnabled { get; set; }
+
+    /// <summary>How masked voices sound (live and in the Düzenle tab).</summary>
+    public VoiceMaskStyle VoiceMaskStyle { get; set; } = VoiceMaskStyle.Deep;
 
     public List<string> Playlist { get; set; } = [];
 
@@ -163,6 +167,9 @@ public sealed class EditSettings
     /// <summary>Clean the edited copy with RNNoise.</summary>
     public bool ReduceNoise { get; set; }
 
+    /// <summary>Disguise the voice in the edited copy and in the automatic edit.</summary>
+    public bool MaskVoice { get; set; }
+
     /// <summary>Also find phrases said twice in a row and words started over (needs Whisper).</summary>
     public bool DetectRepeats { get; set; } = true;
 
@@ -215,6 +222,9 @@ public sealed class MicrophoneSettings
     public double Volume { get; set; } = 1;
 
     public bool MonitorEnabled { get; set; }
+
+    /// <summary>The voice on this microphone is disguised.</summary>
+    public bool Masked { get; set; }
 }
 
 /// <summary>The Icecast server to stream to. The password is kept encrypted for the Windows user.</summary>

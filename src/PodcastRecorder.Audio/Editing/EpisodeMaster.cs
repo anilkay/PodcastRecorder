@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using NAudio.Wave;
 using PodcastRecorder.Audio.Denoising;
+using PodcastRecorder.Audio.Masking;
 using PodcastRecorder.Audio.Mixing;
 using PodcastRecorder.Audio.Recording;
 using PodcastRecorder.Audio.Sources;
@@ -12,6 +13,9 @@ public sealed record MasterOptions
 {
     /// <summary>Clean the recording with RNNoise.</summary>
     public bool ReduceNoise { get; init; }
+
+    /// <summary>Disguise the voice in the recording (after the noise reduction); null leaves it as it is.</summary>
+    public VoiceMaskStyle? Mask { get; init; }
 
     /// <summary>Even out the level over time: raise quiet passages, lower loud ones.</summary>
     public bool Level { get; init; }
@@ -98,6 +102,7 @@ public static class EpisodeMaster
                 var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
                 using var denoised = options.ReduceNoise ? new DenoisedFile(source) : null;
                 source = (ISampleProvider?)denoised ?? source;
+                if (options.Mask is { } style) source = new MaskedFile(source, style);
                 long total = CutList.ToFrame(sourceLength, AudioFormat.SampleRate);
                 var part = progress is null ? null : new Scaled(progress, 0, 0.55);
                 speechFrames = CutRenderer.Render(source, cuts, EditExporter.DefaultCrossfade, total, (samples, offset, count) =>

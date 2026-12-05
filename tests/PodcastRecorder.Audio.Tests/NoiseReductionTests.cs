@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using PodcastRecorder.Audio.Denoising;
+using PodcastRecorder.Audio.Masking;
 
 namespace PodcastRecorder.Audio.Tests;
 
@@ -84,11 +85,12 @@ public class NoiseReductionTests
         if (!NoiseSuppressor.IsAvailable) return;
         using var engine = new AudioEngine();
         var channel = engine.AddMicrophone(new ConstantSource(0.25f), "Mic");
-        Assert.IsType<DenoisedSource>(channel.Source);
+        // The voice mask sits behind the noise reduction.
+        var denoiser = Assert.IsType<DenoisedSource>(Assert.IsType<MaskedSource>(channel.Source).Source);
         engine.NoiseReductionEnabled = true;
-        Assert.True(((DenoisedSource)channel.Source).Enabled);
+        Assert.True(denoiser.Enabled);
         engine.NoiseReductionEnabled = false;
-        Assert.False(((DenoisedSource)channel.Source).Enabled);
+        Assert.False(denoiser.Enabled);
         engine.RemoveMicrophone(channel);
     }
 

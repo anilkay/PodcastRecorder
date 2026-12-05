@@ -209,6 +209,23 @@
         </Style.Triggers>
     </Style>
 
+    <!-- The voice mask switch: accent-coloured while voices are masked. -->
+    <Style x:Key="MaskToggle" TargetType="ToggleButton" BasedOn="{StaticResource AppToggleButton}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="services:ButtonAssist.Icon" Value="&#xE72E;" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- A channel's mute: red when the channel is silenced. -->
     <Style x:Key="MuteToggle" TargetType="ToggleButton" BasedOn="{StaticResource AppToggleButton}">
         <Setter Property="services:ButtonAssist.Icon" Value="&#xE767;" />

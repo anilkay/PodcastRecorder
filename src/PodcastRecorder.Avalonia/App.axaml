@@ -146,6 +146,14 @@
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         </Style>
 
+        <Style Selector="ToggleButton.mask">
+            <Setter Property="MinWidth" Value="0" />
+        </Style>
+        <Style Selector="ToggleButton.mask:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
         <!-- Jingle pads -->
         <Style Selector="Button.pad">
             <Setter Property="Margin" Value="3" />

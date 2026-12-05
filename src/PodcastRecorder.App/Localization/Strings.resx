@@ -38,6 +38,7 @@
   Ctrl+Shift+R    Kaydı durdur ve kaydet
   Ctrl+M          Mikrofonu kapat / aç
   Ctrl+B          Bölüm işareti koy (MP3/M4A/FLAC bölümleri)
+  Ctrl+K          Sesi maskele / maskeyi kaldır
 
 Canlı yayın
   Ctrl+L          Yayına başla
@@ -420,4 +421,17 @@ her hücrenin köşesinde yazar)
   <data name="Main_RecordingBackup" xml:space="preserve"><value> (+ yedek)</value></data>
   <data name="Main_BackupFailed" xml:space="preserve"><value> · Yedek kayıt açılamadı: {0}</value></data>
   <data name="Main_BackupError" xml:space="preserve"><value>Yedek kayıt durdu (asıl kayıt sürüyor): {0}</value></data>
+  <data name="Mask_Off" xml:space="preserve"><value>Sesi maskele</value></data>
+  <data name="Mask_On" xml:space="preserve"><value>Ses MASKELİ</value></data>
+  <data name="Mask_Tip" xml:space="preserve"><value>Konuşanın sesini tanınmaz hale getirir, sözler anlaşılır kalır (bulanık yüzlü röportajlardaki gibi). Maske mikrofonda uygulanır: kayda, ayrı izlere, yedek kayda, yayına ve kulaklığa yalnızca maskeli ses gider, gerçek ses hiçbir yere yazılmaz. Yalnızca bir mikrofonu (ör. konuğunkini) maskelemek için şeridindeki Maske kutusunu kullanın. (Ctrl+K)</value></data>
+  <data name="Mask_Style" xml:space="preserve"><value>Maske</value></data>
+  <data name="Mask_StyleTip" xml:space="preserve"><value>Maskeli sesin nasıl duyulacağı. Kalın: ses ve tını beş yarım ses aşağı, anonim röportaj sesi. İnce: beş yarım ses yukarı. Robot: konuşanın ses perdesinden iz kalmaz, sözler tekdüze bir robot sesiyle duyulur. Kayıt sırasında da değiştirilebilir.</value></data>
+  <data name="Mask_Deep" xml:space="preserve"><value>Kalın (anonim)</value></data>
+  <data name="Mask_High" xml:space="preserve"><value>İnce</value></data>
+  <data name="Mask_Robot" xml:space="preserve"><value>Robot</value></data>
+  <data name="Mask_NoMicrophone" xml:space="preserve"><value>Maskelenecek mikrofon yok; önce bir mikrofon ekleyin.</value></data>
+  <data name="Strip_Mask" xml:space="preserve"><value>Maske</value></data>
+  <data name="Strip_MaskTip" xml:space="preserve"><value>Bu mikrofondaki sesi maskeler; kayda ve yayına yalnızca maskeli ses gider. Ctrl+K tüm mikrofonları birden maskeler.</value></data>
+  <data name="Edit_MaskVoice" xml:space="preserve"><value>Sesi maskele</value></data>
+  <data name="Edit_MaskVoiceTip" xml:space="preserve"><value>Düzenlenmiş kopyadaki (ve otomatik kurgudaki) sesi, Kayıt sekmesinde seçili maske stiliyle tanınmaz hale getirir. Hiç kesim seçilmezse yalnızca maskelenmiş bir kopya yazılır; analiz gerekmez. Orijinal dosya değişmez.</value></data>
 </root>

@@ -1,12 +1,16 @@
 using NAudio.Wave;
 using PodcastRecorder.Audio.Denoising;
+using PodcastRecorder.Audio.Masking;
 using PodcastRecorder.Audio.Recording;
 using PodcastRecorder.Audio.Sources;
 
 namespace PodcastRecorder.Audio.Editing;
 
-/// <summary>A file to edit and where its edited copy goes; <paramref name="ReduceNoise"/> also cleans it with RNNoise.</summary>
-public sealed record EditTrack(string SourcePath, RecordingTarget Output, bool ReduceNoise = false);
+/// <summary>
+/// A file to edit and where its edited copy goes; <paramref name="ReduceNoise"/> also cleans it with
+/// RNNoise, <paramref name="Mask"/> disguises the voice in it.
+/// </summary>
+public sealed record EditTrack(string SourcePath, RecordingTarget Output, bool ReduceNoise = false, VoiceMaskStyle? Mask = null);
 
 /// <summary>
 /// Writes edited copies of a recording, leaving the original untouched. A multitrack recording's
@@ -95,6 +99,7 @@ public static class EditExporter
             var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
             using var denoised = track.ReduceNoise ? new DenoisedFile(source) : null;
             source = (ISampleProvider?)denoised ?? source;
+            if (track.Mask is { } style) source = new MaskedFile(source, style);
             long total = CutList.ToFrame(reader.TotalTime, AudioFormat.SampleRate);
             try
             {

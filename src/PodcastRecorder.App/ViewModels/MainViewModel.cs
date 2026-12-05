@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using PodcastRecorder.App.Services;
 using PodcastRecorder.Audio;
 using PodcastRecorder.Audio.Devices;
+using PodcastRecorder.Audio.Masking;
 using PodcastRecorder.Audio.Mixing;
 using PodcastRecorder.Audio.Recording;
 using PodcastRecorder.Audio.Sources;
@@ -15,6 +16,12 @@ namespace PodcastRecorder.App.ViewModels;
 
 /// <summary>A ducking mode; <see cref="Name"/> is in the current language.</summary>
 public sealed record DuckingModeOption(DuckingMode Mode, string NameKey)
+{
+    public string Name => Loc.T(NameKey);
+}
+
+/// <summary>A voice mask style; <see cref="Name"/> is in the current language.</summary>
+public sealed record VoiceMaskStyleOption(VoiceMaskStyle Style, string NameKey)
 {
     public string Name => Loc.T(NameKey);
 }
@@ -212,6 +219,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public string NoiseReductionTip => Loc.T(IsNoiseReductionAvailable ? "Main_NoiseReductionTip" : "Main_NoiseReductionUnavailable");
 
+    public IReadOnlyList<VoiceMaskStyleOption> MaskStyles { get; } =
+    [
+        new(VoiceMaskStyle.Deep, "Mask_Deep"),
+        new(VoiceMaskStyle.High, "Mask_High"),
+        new(VoiceMaskStyle.Robot, "Mask_Robot"),
+    ];
+
+    /// <summary>How masked voices sound, live and in the Düzenle tab.</summary>
+    [ObservableProperty]
+    public partial VoiceMaskStyleOption? SelectedMaskStyle { get; set; }
+
+    /// <summary>
+    /// The "Maskele" switch: on when any microphone is masked; switching it masks or unmasks every
+    /// microphone (a single microphone, e.g. a guest's, is masked on its own strip).
+    /// </summary>
+    public bool IsVoiceMasked
+    {
+        get => _microphoneStrips.Any(m => m.IsMasked);
+        set
+        {
+            foreach (var strip in _microphoneStrips) strip.IsMasked = value;
+            if (value && _microphoneStrips.Count == 0) StatusMessage = Loc.T("Mask_NoMicrophone");
+            NotifyMaskChanged();
+        }
+    }
+
+    public string MaskButtonText => IsVoiceMasked ? Loc.T("Mask_On") : Loc.T("Mask_Off");
+
     [ObservableProperty]
     public partial bool IsLimiting { get; set; }
 
@@ -284,6 +319,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _engine.Mixer.Limiter.Enabled = LimiterEnabled;
         NoiseReductionEnabled = _settings.NoiseReductionEnabled && IsNoiseReductionAvailable;
         _engine.NoiseReductionEnabled = NoiseReductionEnabled;
+        SelectedMaskStyle = MaskStyles.FirstOrDefault(m => m.Style == _settings.VoiceMaskStyle) ?? MaskStyles[0];
         Playlist.CrossfadeSeconds = _settings.CrossfadeSeconds;
         SelectedEncoder = EncoderCatalog.Find(_settings.EncoderId);
         RecordingFolder = _settings.RecordingFolder;
@@ -356,7 +392,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 DeviceId = device.Id,
                 Volume = saved.Volume,
                 MonitorEnabled = saved.MonitorEnabled,
+                MaskChanged = OnMicrophoneMaskChanged,
             };
+            strip.IsMasked = saved.Masked;
             _microphoneStrips.Add(strip);
             Channels.Insert(_microphoneStrips.Count - 1, strip);
         }
@@ -379,6 +417,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _engine.RemoveMicrophone(strip.Channel);
         _microphoneStrips.Remove(strip);
         Channels.Remove(strip);
+        NotifyMaskChanged();
         AddMicrophoneCommand.NotifyCanExecuteChanged();
     }
 
@@ -429,6 +468,28 @@ public partial class MainViewModel : ObservableObject, IDisposable
     partial void OnLimiterEnabledChanged(bool value) => _engine.Mixer.Limiter.Enabled = value;
 
     partial void OnNoiseReductionEnabledChanged(bool value) => _engine.NoiseReductionEnabled = value;
+
+    partial void OnSelectedMaskStyleChanged(VoiceMaskStyleOption? value)
+    {
+        if (value is null) return;
+        _engine.VoiceMaskStyle = value.Style;
+        Edit.MaskStyle = value.Style;
+    }
+
+    private void OnMicrophoneMaskChanged(ChannelStripViewModel strip)
+    {
+        _engine.SetMasked(strip.Channel, strip.IsMasked);
+        NotifyMaskChanged();
+    }
+
+    private void NotifyMaskChanged()
+    {
+        OnPropertyChanged(nameof(IsVoiceMasked));
+        OnPropertyChanged(nameof(MaskButtonText));
+    }
+
+    [RelayCommand]
+    private void ToggleVoiceMask() => IsVoiceMasked = !IsVoiceMasked;
 
     [RelayCommand]
     private void ToggleMicrophone() => IsMicrophoneLive = !IsMicrophoneLive;
@@ -794,7 +855,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         _settings.InputDeviceId = null;
         _settings.Microphones = _microphoneStrips
-            .Select(m => new MicrophoneSettings { DeviceId = m.DeviceId!, Volume = m.Volume, MonitorEnabled = m.MonitorEnabled })
+            .Select(m => new MicrophoneSettings { DeviceId = m.DeviceId!, Volume = m.Volume, MonitorEnabled = m.MonitorEnabled, Masked = m.IsMasked })
             .ToList();
         _settings.RecordStems = RecordStems;
         _settings.NormalizeOnStop = NormalizeOnStop;
@@ -815,6 +876,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _settings.VoiceThresholdDb = VoiceThresholdDb;
         _settings.LimiterEnabled = LimiterEnabled;
         if (IsNoiseReductionAvailable) _settings.NoiseReductionEnabled = NoiseReductionEnabled;
+        _settings.VoiceMaskStyle = SelectedMaskStyle?.Style ?? VoiceMaskStyle.Deep;
         _settings.Playlist = Playlist.Items.Select(i => i.FilePath).ToList();
         Ai.SaveTo(_settings.Ai);
         Tags.SaveTo(_settings.Tags);

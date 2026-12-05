@@ -47,11 +47,22 @@ public partial class ChannelStripViewModel : ObservableObject
     [ObservableProperty]
     public partial bool MonitorEnabled { get; set; }
 
+    /// <summary>The voice on this microphone is disguised (only microphone strips can be masked).</summary>
+    [ObservableProperty]
+    public partial bool IsMasked { get; set; }
+
+    /// <summary>Called when <see cref="IsMasked"/> changes; set for microphone strips.</summary>
+    public Action<ChannelStripViewModel>? MaskChanged { get; init; }
+
+    public bool CanMask => MaskChanged is not null;
+
     partial void OnVolumeChanged(double value) => Channel.Volume = (float)value;
 
     partial void OnIsMutedChanged(bool value) => Channel.IsMuted = value;
 
     partial void OnMonitorEnabledChanged(bool value) => Channel.MonitorEnabled = value;
+
+    partial void OnIsMaskedChanged(bool value) => MaskChanged?.Invoke(this);
 
     [RelayCommand]
     private void Remove() => _remove?.Invoke(this);

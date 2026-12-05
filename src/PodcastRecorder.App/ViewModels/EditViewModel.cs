@@ -7,6 +7,7 @@ using PodcastRecorder.App.Localization;
 using PodcastRecorder.App.Services;
 using PodcastRecorder.Audio;
 using PodcastRecorder.Audio.Editing;
+using PodcastRecorder.Audio.Masking;
 using PodcastRecorder.Audio.Recording;
 using PodcastRecorder.Audio.Sources;
 using PodcastRecorder.Speech;
@@ -94,6 +95,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
         FillerWords = settings.FillerWords;
         IncludeStems = settings.IncludeStems;
         ReduceNoise = settings.ReduceNoise && IsNoiseReductionAvailable;
+        MaskVoice = settings.MaskVoice;
         DetectRepeats = settings.DetectRepeats;
         NormalizeLoudness = settings.NormalizeLoudness;
         LevelVoice = settings.LevelVoice;
@@ -143,6 +145,16 @@ public partial class EditViewModel : ObservableObject, IDisposable
     public bool CanChangeReduceNoise => IsIdle && IsNoiseReductionAvailable;
 
     public string ReduceNoiseTip => Loc.T(IsNoiseReductionAvailable ? "Edit_ReduceNoiseTip" : "Main_NoiseReductionUnavailable");
+
+    /// <summary>Also disguise the voice in the edited copy (and in the automatic edit); with no cuts ticked, the copy is only masked.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    public partial bool MaskVoice { get; set; }
+
+    /// <summary>How the voice is masked: the style picked next to the "Maskele" switch.</summary>
+    public VoiceMaskStyle MaskStyle { get; set; } = VoiceMaskStyle.Deep;
+
+    private VoiceMaskStyle? Mask => MaskVoice ? MaskStyle : null;
 
     [ObservableProperty]
     public partial double SilenceThresholdDb { get; set; }
@@ -465,9 +477,9 @@ public partial class EditViewModel : ObservableObject, IDisposable
 
     private List<CutRegion> Regions() => Cuts.Where(c => c.IsEnabled).Select(c => c.Region with { Enabled = true }).ToList();
 
-    /// <summary>Needs cuts to make, or noise reduction on (which works without analysing first).</summary>
+    /// <summary>Needs cuts to make, or noise reduction or masking on (which work without analysing first).</summary>
     private bool CanExport() => !IsBusy && SelectedEncoder is not null
-        && ((AnalyzedPath is not null && Cuts.Any(c => c.IsEnabled)) || (ReduceNoise && SourcePath is not null));
+        && ((AnalyzedPath is not null && Cuts.Any(c => c.IsEnabled)) || ((ReduceNoise || MaskVoice) && SourcePath is not null));
 
     [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task Export()
@@ -494,7 +506,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
         var tracks = sources.Select(source =>
         {
             var encoder = format.Create();
-            return new EditTrack(source, new RecordingTarget(EditExporter.EditedPath(source, encoder.FileExtension), encoder), reduceNoise);
+            return new EditTrack(source, new RecordingTarget(EditExporter.EditedPath(source, encoder.FileExtension), encoder), reduceNoise, Mask);
         }).ToList();
 
         try
@@ -545,6 +557,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
             var options = new MasterOptions
             {
                 ReduceNoise = ReduceNoise && IsNoiseReductionAvailable,
+                Mask = Mask,
                 Normalize = NormalizeLoudness,
                 TargetLufs = preset.TargetLufs,
                 Level = LevelVoice,
@@ -674,6 +687,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
         settings.FillerWords = FillerWords;
         settings.IncludeStems = IncludeStems;
         if (IsNoiseReductionAvailable) settings.ReduceNoise = ReduceNoise;
+        settings.MaskVoice = MaskVoice;
         settings.EncoderId = SelectedEncoder?.Id ?? settings.EncoderId;
         settings.DetectRepeats = DetectRepeats;
         settings.NormalizeLoudness = NormalizeLoudness;

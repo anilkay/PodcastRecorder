@@ -1,6 +1,7 @@
 using NAudio.Wave;
 using PodcastRecorder.Audio.Denoising;
 using PodcastRecorder.Audio.Devices;
+using PodcastRecorder.Audio.Masking;
 using PodcastRecorder.Audio.Mixing;
 using PodcastRecorder.Audio.Recording;
 using PodcastRecorder.Audio.Sources;
@@ -27,6 +28,7 @@ public sealed class AudioEngine : IDisposable
 
     private readonly Dictionary<MixerChannel, ISampleProvider> _microphones = [];
     private readonly Dictionary<MixerChannel, DenoisedSource> _denoisers = [];
+    private readonly Dictionary<MixerChannel, MaskedSource> _maskers = [];
 
     // Snapshot of the microphone channels for the audio thread, replaced on every change.
     private volatile MixerChannel[] _microphoneChannels = [];
@@ -39,6 +41,7 @@ public sealed class AudioEngine : IDisposable
     private int _voiceHoldFrames;
     private bool _voiceDucked;
     private bool _noiseReduction;
+    private VoiceMaskStyle _maskStyle = VoiceMaskStyle.Deep;
 
     public AudioEngine(AudioFileOpener? opener = null)
     {
@@ -161,6 +164,29 @@ public sealed class AudioEngine : IDisposable
         }
     }
 
+    /// <summary>How masked microphones sound; can be changed while on air.</summary>
+    public VoiceMaskStyle VoiceMaskStyle
+    {
+        get => _maskStyle;
+        set
+        {
+            _maskStyle = value;
+            foreach (var masker in _maskers.Values) masker.Masker.Style = value;
+        }
+    }
+
+    /// <summary>Whether <paramref name="channel"/>'s voice is masked.</summary>
+    public bool IsMasked(MixerChannel channel) => _maskers.TryGetValue(channel, out var masker) && masker.Masker.Enabled;
+
+    /// <summary>
+    /// Disguises (or stops disguising) one microphone's voice. It is masked before the mix, so the
+    /// recording, its tracks, the backup, the stream and the headphones only ever get the masked voice.
+    /// </summary>
+    public void SetMasked(MixerChannel channel, bool masked)
+    {
+        if (_maskers.TryGetValue(channel, out var masker)) masker.Masker.Enabled = masked;
+    }
+
     /// <summary>Raised when the output device stops, with the error if it failed.</summary>
     public event EventHandler<Exception?>? OutputStopped;
 
@@ -171,10 +197,13 @@ public sealed class AudioEngine : IDisposable
     public MixerChannel AddMicrophone(ISampleProvider microphone, string name)
     {
         DenoisedSource? denoiser = CreateDenoiser(microphone);
-        var channel = new MixerChannel(name, (ISampleProvider?)denoiser ?? microphone, monitorEnabled: false);
+        // Masked after the noise reduction: RNNoise is trained on natural voices.
+        var masker = new MaskedSource((ISampleProvider?)denoiser ?? microphone, _maskStyle);
+        var channel = new MixerChannel(name, masker, monitorEnabled: false);
         channel.FadeTo(_microphoneLive ? 1f : 0f, TimeSpan.Zero);
         _microphones[channel] = microphone;
         if (denoiser is not null) _denoisers[channel] = denoiser;
+        _maskers[channel] = masker;
         _microphoneChannels = [.. _microphones.Keys];
         Mixer.Add(channel);
         if (microphone is IAudioInput device) device.Start();
@@ -205,6 +234,7 @@ public sealed class AudioEngine : IDisposable
         }
 
         if (_denoisers.Remove(channel, out var denoiser)) denoiser.Dispose();
+        _maskers.Remove(channel);
         _microphoneChannels = [.. _microphones.Keys];
 
         UpdateDucking();
