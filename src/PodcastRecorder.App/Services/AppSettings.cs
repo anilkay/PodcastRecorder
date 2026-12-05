@@ -179,6 +179,12 @@ public sealed class EditSettings
     /// <summary>Also find phrases said twice in a row and words started over (needs Whisper).</summary>
     public bool DetectRepeats { get; set; } = true;
 
+    /// <summary>What happens to breaths between words: "off", "reduce" (turned down by <see cref="BreathReduceDb"/>) or "cut".</summary>
+    public string BreathAction { get; set; } = "reduce";
+
+    /// <summary>How far a reduced breath is turned down, in dB (negative).</summary>
+    public double BreathReduceDb { get; set; } = PodcastRecorder.Audio.Editing.BreathDetector.DefaultReduceDb;
+
     /// <summary>Automatic edit: bring the speech to the loudness of <see cref="LoudnessPreset"/>.</summary>
     public bool NormalizeLoudness { get; set; } = true;
 

@@ -328,7 +328,7 @@ shown in each pad&apos;s corner)
   <data name="Edit_FileMissing" xml:space="preserve"><value>File not found: {0}</value></data>
   <data name="Edit_FindingSilences" xml:space="preserve"><value>Looking for silences…</value></data>
   <data name="Edit_NothingFound" xml:space="preserve"><value>No silence, filler sound or repeat to cut was found.</value></data>
-  <data name="Edit_Found" xml:space="preserve"><value>Found {0} silences, {1} filler sounds and {2} repeats. Untick any you want to keep, then &quot;Export&quot;.</value></data>
+  <data name="Edit_Found" xml:space="preserve"><value>Found {0} silences, {1} filler sounds, {2} repeats and {3} breaths. Untick any you want to keep, then &quot;Export&quot;.</value></data>
   <data name="Edit_Canceled" xml:space="preserve"><value>Analysis canceled.</value></data>
   <data name="Edit_AnalyzeFailed" xml:space="preserve"><value>Analysis failed: {0}</value></data>
   <data name="Edit_Summary" xml:space="preserve"><value>{0} of {1} cuts selected · {2} shorter ({3} → {4})</value></data>
@@ -441,4 +441,12 @@ shown in each pad&apos;s corner)
   <data name="Update_DownloadTip" xml:space="preserve"><value>Downloads the new version's file for this computer</value></data>
   <data name="Update_WhatsNewTip" xml:space="preserve"><value>Opens the release notes on GitHub</value></data>
   <data name="Update_DismissTip" xml:space="preserve"><value>Don't show this version again</value></data>
+  <data name="Edit_Breaths" xml:space="preserve"><value>Breaths:</value></data>
+  <data name="Edit_BreathsTip" xml:space="preserve"><value>Finds breaths between words (unpitched, hissing sounds well under the speech). &quot;Reduce&quot; leaves each breath in place but turns it down, so the speech still sounds natural. &quot;Cut&quot; takes it out and puts in a little room tone where no pause would be left. Needs no Whisper; with a transcript it never touches the inside of a word.</value></data>
+  <data name="Edit_BreathOff" xml:space="preserve"><value>Leave</value></data>
+  <data name="Edit_BreathReduce" xml:space="preserve"><value>Reduce ({0:0} dB)</value></data>
+  <data name="Edit_BreathCut" xml:space="preserve"><value>Cut</value></data>
+  <data name="Edit_KindBreath" xml:space="preserve"><value>Breath</value></data>
+  <data name="Edit_FindingBreaths" xml:space="preserve"><value>Looking for breaths…</value></data>
+  <data name="Edit_BreathsSelect" xml:space="preserve"><value>Breaths:</value></data>
 </root>

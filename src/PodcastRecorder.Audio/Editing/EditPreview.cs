@@ -11,9 +11,10 @@ public static class EditPreview
     /// <summary>
     /// <paramref name="context"/> before and after <paramref name="cut"/> in <see cref="AudioFormat.Mix"/>,
     /// with the cut left out (and crossfaded, as in the export) when <paramref name="withCut"/> is set.
-    /// Reads the file on the calling thread.
+    /// Reads the file on the calling thread. With a negative <paramref name="gainDb"/> the stretch is
+    /// only turned down by that much instead of cut.
     /// </summary>
-    public static float[] Render(string path, TimeRange cut, bool withCut, TimeSpan? context = null, TimeSpan? crossfade = null)
+    public static float[] Render(string path, TimeRange cut, bool withCut, TimeSpan? context = null, TimeSpan? crossfade = null, double gainDb = 0)
     {
         var around = context ?? DefaultContext;
         using var reader = AudioFiles.Open(path);
@@ -23,11 +24,12 @@ public static class EditPreview
 
         reader.CurrentTime = start;
         var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
+        if (withCut && gainDb < 0) source = new ReducedFile(source, [new GainRange(cut.Start, cut.End, gainDb)], start);
         var clip = new float[CutList.ToFrame(end - start, AudioFormat.SampleRate) * AudioFormat.Channels];
         int filled = 0;
         int read;
         while (filled < clip.Length && (read = source.Read(clip, filled, clip.Length - filled)) > 0) filled += read;
-        if (!withCut) return clip[..filled];
+        if (!withCut || gainDb < 0) return clip[..filled];
 
         var edited = new List<float>(filled);
         var local = cut with { Start = cut.Start - start, End = cut.End - start };

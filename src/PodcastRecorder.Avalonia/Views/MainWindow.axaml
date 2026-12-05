@@ -411,6 +411,11 @@
                                       ToolTip.Tip="{loc:T Edit_DetectFillersTip}" IsEnabled="{Binding IsIdle}" />
                             <CheckBox Content="{loc:T Edit_DetectRepeats}" IsChecked="{Binding DetectRepeats}" Margin="0,0,12,4"
                                       ToolTip.Tip="{loc:T Edit_DetectRepeatsTip}" IsEnabled="{Binding IsIdle}" />
+                            <StackPanel Orientation="Horizontal" ToolTip.Tip="{loc:T Edit_BreathsTip}" Margin="0,0,12,4">
+                                <TextBlock Text="{loc:T Edit_Breaths}" Classes="label" />
+                                <ComboBox ItemsSource="{Binding BreathOptions}" SelectedItem="{Binding SelectedBreathOption}"
+                                          DisplayMemberBinding="{ReflectionBinding DisplayName}" Width="150" />
+                            </StackPanel>
                             <TextBlock Text="{loc:T Edit_FillerWords}" Classes="label" />
                             <TextBox Text="{Binding FillerWords}" Width="320" Margin="0,0,12,4"
                                      ToolTip.Tip="{loc:T Edit_FillerWordsTip}" IsEnabled="{Binding DetectFillers}" />
@@ -430,6 +435,9 @@
                                 <TextBlock Text="{loc:T Edit_Fillers}" Classes="label" />
                                 <Button Content="{loc:T Edit_All}" Command="{Binding SelectFillersCommand}" CommandParameter="true" />
                                 <Button Content="{loc:T Edit_None}" Command="{Binding SelectFillersCommand}" CommandParameter="false" Margin="0,0,16,4" />
+                                <TextBlock Text="{loc:T Edit_BreathsSelect}" Classes="label" />
+                                <Button Content="{loc:T Edit_All}" Command="{Binding SelectBreathsCommand}" CommandParameter="true" />
+                                <Button Content="{loc:T Edit_None}" Command="{Binding SelectBreathsCommand}" CommandParameter="false" Margin="0,0,16,4" />
                                 <Button Content="{loc:T Edit_StopPreview, Prefix='■ '}" Command="{Binding StopPreviewCommand}"
                                         ToolTip.Tip="{loc:T Edit_PreviewHint}" Margin="0,0,24,4" />
                                 <CheckBox Content="{loc:T Edit_ReduceNoise}" IsChecked="{Binding ReduceNoise}" IsEnabled="{Binding CanChangeReduceNoise}"

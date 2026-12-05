@@ -328,7 +328,7 @@ her hücrenin köşesinde yazar)
   <data name="Edit_FileMissing" xml:space="preserve"><value>Dosya bulunamadı: {0}</value></data>
   <data name="Edit_FindingSilences" xml:space="preserve"><value>Sessizlikler aranıyor…</value></data>
   <data name="Edit_NothingFound" xml:space="preserve"><value>Kesilecek sessizlik, dolgu sesi ya da tekrar bulunamadı.</value></data>
-  <data name="Edit_Found" xml:space="preserve"><value>{0} sessizlik, {1} dolgu sesi ve {2} tekrar bulundu. Kalmasını istediklerinin işaretini kaldırın, sonra &quot;Dışa aktar&quot;.</value></data>
+  <data name="Edit_Found" xml:space="preserve"><value>{0} sessizlik, {1} dolgu sesi, {2} tekrar ve {3} nefes bulundu. Kalmasını istediklerinin işaretini kaldırın, sonra &quot;Dışa aktar&quot;.</value></data>
   <data name="Edit_Canceled" xml:space="preserve"><value>Analiz iptal edildi.</value></data>
   <data name="Edit_AnalyzeFailed" xml:space="preserve"><value>Analiz yapılamadı: {0}</value></data>
   <data name="Edit_Summary" xml:space="preserve"><value>{0} / {1} kesim seçili · {2} kısalır ({3} → {4})</value></data>
@@ -441,4 +441,12 @@ her hücrenin köşesinde yazar)
   <data name="Update_DownloadTip" xml:space="preserve"><value>Yeni sürümün bu bilgisayar için dosyasını indirir</value></data>
   <data name="Update_WhatsNewTip" xml:space="preserve"><value>Sürüm notlarını GitHub'da açar</value></data>
   <data name="Update_DismissTip" xml:space="preserve"><value>Bu sürüm için bir daha gösterme</value></data>
+  <data name="Edit_Breaths" xml:space="preserve"><value>Nefesler:</value></data>
+  <data name="Edit_BreathsTip" xml:space="preserve"><value>Kelimelerin arasındaki nefes seslerini bulur (perdesiz, hışırtılı, konuşmadan epey kısık sesler). &quot;Azalt&quot; nefesi yerinde bırakıp kısar; konuşma doğal kalır. &quot;Kes&quot; nefesi çıkarır, araya boşluk kalmayacaksa kısa bir oda sesi koyar. Whisper gerekmez; dökümü varsa kelimelerin içine dokunmaz.</value></data>
+  <data name="Edit_BreathOff" xml:space="preserve"><value>Dokunma</value></data>
+  <data name="Edit_BreathReduce" xml:space="preserve"><value>Azalt ({0:0} dB)</value></data>
+  <data name="Edit_BreathCut" xml:space="preserve"><value>Kes</value></data>
+  <data name="Edit_KindBreath" xml:space="preserve"><value>Nefes</value></data>
+  <data name="Edit_FindingBreaths" xml:space="preserve"><value>Nefesler aranıyor…</value></data>
+  <data name="Edit_BreathsSelect" xml:space="preserve"><value>Nefes:</value></data>
 </root>

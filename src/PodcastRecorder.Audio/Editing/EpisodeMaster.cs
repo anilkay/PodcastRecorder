@@ -100,6 +100,8 @@ public static class EpisodeMaster
                 sourceLength = reader.TotalTime;
                 cuts = CutList.Merge(regions, sourceLength);
                 var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
+                var reductions = CutList.Reductions(regions, sourceLength);
+                if (reductions.Count > 0) source = new ReducedFile(source, reductions);
                 using var denoised = options.ReduceNoise ? new DenoisedFile(source) : null;
                 source = (ISampleProvider?)denoised ?? source;
                 if (options.Mask is { } style) source = new MaskedFile(source, style);

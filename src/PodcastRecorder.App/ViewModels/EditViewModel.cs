@@ -21,6 +21,12 @@ public sealed record LoudnessPresetOption(string Id, string DisplayName)
     public override string ToString() => DisplayName;
 }
 
+/// <summary>What to do with breaths, as the "Düzenle" tab offers it.</summary>
+public sealed record BreathOption(BreathAction Action, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+
 /// <summary>One found cut in the "Düzenle" list.</summary>
 public partial class CutItemViewModel(CutRegion region, EditViewModel owner) : ObservableObject
 {
@@ -41,13 +47,14 @@ public partial class CutItemViewModel(CutRegion region, EditViewModel owner) : O
     {
         CutKind.Silence => "Edit_KindSilence",
         CutKind.Repeat => "Edit_KindRepeat",
+        CutKind.Breath => "Edit_KindBreath",
         _ => "Edit_KindFiller",
     });
 
-    /// <summary>What was heard: the filler as Whisper wrote it, or the level of the pause.</summary>
+    /// <summary>What was heard: the filler as Whisper wrote it, or the level of the pause or breath.</summary>
     public string Label => Region.Label;
 
-    /// <summary>Whisper's confidence for a filler; empty for a silence.</summary>
+    /// <summary>How sure the finding is (Whisper's confidence for a filler); empty for a silence.</summary>
     public string ConfidenceText => IsSilence ? "" : Loc.F("Edit_Confidence", Region.Confidence * 100);
 
     [RelayCommand]
@@ -97,6 +104,15 @@ public partial class EditViewModel : ObservableObject, IDisposable
         ReduceNoise = settings.ReduceNoise && IsNoiseReductionAvailable;
         MaskVoice = settings.MaskVoice;
         DetectRepeats = settings.DetectRepeats;
+        BreathReduceDb = Math.Clamp(settings.BreathReduceDb, -40, -1);
+        BreathOptions =
+        [
+            new BreathOption(BreathAction.Off, Loc.T("Edit_BreathOff")),
+            new BreathOption(BreathAction.Reduce, Loc.F("Edit_BreathReduce", BreathReduceDb)),
+            new BreathOption(BreathAction.Cut, Loc.T("Edit_BreathCut")),
+        ];
+        SelectedBreathOption = BreathOptions.FirstOrDefault(o => string.Equals(o.Action.ToString(), settings.BreathAction, StringComparison.OrdinalIgnoreCase))
+            ?? BreathOptions[1];
         NormalizeLoudness = settings.NormalizeLoudness;
         LevelVoice = settings.LevelVoice;
         LoudnessPresets = [.. LoudnessPreset.All.Select(p => new LoudnessPresetOption(p.Id, PresetName(p))),
@@ -174,6 +190,20 @@ public partial class EditViewModel : ObservableObject, IDisposable
     /// <summary>Also look for phrases said twice in a row and words started over.</summary>
     [ObservableProperty]
     public partial bool DetectRepeats { get; set; }
+
+    /// <summary>Leave the breaths between words alone, turn them down, or cut them.</summary>
+    public IReadOnlyList<BreathOption> BreathOptions { get; }
+
+    [ObservableProperty]
+    public partial BreathOption? SelectedBreathOption { get; set; }
+
+    /// <summary>Breaths found are listed whatever is picked; this decides what the export does with them.</summary>
+    partial void OnSelectedBreathOptionChanged(BreathOption? value) => CutsChanged();
+
+    private BreathAction Breaths => SelectedBreathOption?.Action ?? BreathAction.Off;
+
+    /// <summary>How far a reduced breath is turned down, in dB.</summary>
+    public double BreathReduceDb { get; }
 
     /// <summary>Automatic edit: bring the speech to the loudness of <see cref="SelectedLoudnessPreset"/>.</summary>
     [ObservableProperty]
@@ -366,6 +396,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
         // Fillers and repeats both come out of the same Whisper pass.
         bool fillers = DetectFillers || repeats;
         bool keepFillers = DetectFillers;
+        bool breaths = Breaths != BreathAction.Off;
         var fillerList = FillerMatcher.ParseList(FillerWords);
         // Silence detection is quick; most of the time goes to Whisper.
         double silenceShare = fillers ? 0.1 : 1;
@@ -385,12 +416,12 @@ public partial class EditViewModel : ObservableObject, IDisposable
                 return (total, SilenceDetector.DetectFile(path, options, silenceProgress, token));
             }, token);
             var found = silences.ToList();
+            IReadOnlyList<TimeRange>? words = null;
 
             if (fillers)
             {
                 var model = _whisperModel();
                 var language = string.IsNullOrWhiteSpace(_language()) ? "tr" : _language().Trim();
-                IReadOnlyList<TimeRange>? words = null;
                 try
                 {
                     using var detector = new FillerDetector(SpeechProviders.WhisperModelFolder, model);
@@ -411,6 +442,15 @@ public partial class EditViewModel : ObservableObject, IDisposable
                 found = [.. await Task.Run(() => CutRefiner.RefineFile(path, found, options.KeptGap, words, token), token)];
             }
 
+            if (breaths)
+            {
+                Status = Loc.T("Edit_FindingBreaths");
+                var others = found;
+                var breathProgress = new Progress<double>(p => Progress = p);
+                found.AddRange(await Task.Run(() => BreathDetector.WithoutOverlaps(
+                    BreathDetector.DetectFile(path, words, breathProgress, token), others), token));
+            }
+
             _length = length;
             AnalyzedPath = path;
             foreach (var region in found.OrderBy(r => r.Start)) Cuts.Add(new CutItemViewModel(region, this));
@@ -418,7 +458,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
             Status = Cuts.Count == 0
                 ? Loc.T("Edit_NothingFound")
                 : Loc.F("Edit_Found", found.Count(r => r.Kind == CutKind.Silence), found.Count(r => r.Kind == CutKind.Filler),
-                    found.Count(r => r.Kind == CutKind.Repeat));
+                    found.Count(r => r.Kind == CutKind.Repeat), found.Count(r => r.Kind == CutKind.Breath));
             return true;
         }
         catch (OperationCanceledException)
@@ -450,11 +490,15 @@ public partial class EditViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void SelectFillers(string? on) => SetKind(CutKind.Filler, on == "true");
 
+    [RelayCommand]
+    private void SelectBreaths(string? on) => SetKind(CutKind.Breath, on == "true");
+
     /// <summary>Repeats go with the fillers: both are found by Whisper.</summary>
     private void SetKind(CutKind kind, bool enabled)
     {
+        static CutKind Group(CutKind k) => k == CutKind.Repeat ? CutKind.Filler : k;
         _bulkChange = true;
-        foreach (var cut in Cuts.Where(c => (c.Region.Kind == CutKind.Silence) == (kind == CutKind.Silence))) cut.IsEnabled = enabled;
+        foreach (var cut in Cuts.Where(c => Group(c.Region.Kind) == Group(kind))) cut.IsEnabled = enabled;
         _bulkChange = false;
         CutsChanged();
     }
@@ -475,7 +519,15 @@ public partial class EditViewModel : ObservableObject, IDisposable
         SummaryText = Loc.F("Edit_Summary", picked.Count, Cuts.Count, FormatTime(removed), FormatTime(_length), FormatTime(_length - removed));
     }
 
-    private List<CutRegion> Regions() => Cuts.Where(c => c.IsEnabled).Select(c => c.Region with { Enabled = true }).ToList();
+    /// <summary>The ticked regions as the export takes them; breaths turned down or cut as picked.</summary>
+    private List<CutRegion> Regions() => Cuts
+        .Where(c => c.IsEnabled)
+        .Select(c => ForExport(c.Region with { Enabled = true }))
+        .Where(r => r.Enabled)
+        .ToList();
+
+    private CutRegion ForExport(CutRegion region) =>
+        region.Kind == CutKind.Breath ? BreathDetector.Apply(region, Breaths, BreathReduceDb) : region;
 
     /// <summary>Needs cuts to make, or noise reduction or masking on (which work without analysing first).</summary>
     private bool CanExport() => !IsBusy && SelectedEncoder is not null
@@ -660,8 +712,10 @@ public partial class EditViewModel : ObservableObject, IDisposable
 
         try
         {
-            var cut = new TimeRange(item.Region.Start, item.Region.End, item.Region.Pause);
-            var clip = await Task.Run(() => EditPreview.Render(path, cut, withCut));
+            var region = ForExport(item.Region);
+            var cut = new TimeRange(region.Start, region.End, region.Pause);
+            bool change = withCut && region.Enabled;
+            var clip = await Task.Run(() => EditPreview.Render(path, cut, change, gainDb: region.GainDb));
             _preview.Play(clip);
             IsPreviewing = true;
         }
@@ -690,6 +744,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
         settings.MaskVoice = MaskVoice;
         settings.EncoderId = SelectedEncoder?.Id ?? settings.EncoderId;
         settings.DetectRepeats = DetectRepeats;
+        settings.BreathAction = Breaths.ToString().ToLowerInvariant();
         settings.NormalizeLoudness = NormalizeLoudness;
         settings.LevelVoice = LevelVoice;
         settings.LoudnessPreset = SelectedLoudnessPreset?.Id ?? settings.LoudnessPreset;

@@ -559,6 +559,11 @@
                                       Margin="0,0,12,0" ToolTip="{loc:T Edit_DetectFillersTip}" IsEnabled="{Binding IsIdle}" />
                             <CheckBox Content="{loc:T Edit_DetectRepeats}" IsChecked="{Binding DetectRepeats}" VerticalAlignment="Center"
                                       Margin="0,0,12,0" ToolTip="{loc:T Edit_DetectRepeatsTip}" IsEnabled="{Binding IsIdle}" />
+                            <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_BreathsTip}" Margin="0,0,12,0">
+                                <TextBlock Text="{loc:T Edit_Breaths}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <ComboBox ItemsSource="{Binding BreathOptions}" SelectedItem="{Binding SelectedBreathOption}"
+                                          DisplayMemberPath="DisplayName" Width="130" VerticalAlignment="Center" />
+                            </StackPanel>
                             <TextBlock Text="{loc:T Edit_FillerWords}" VerticalAlignment="Center" Margin="0,0,6,0" />
                             <TextBox Text="{Binding FillerWords, UpdateSourceTrigger=PropertyChanged}" Width="320" Margin="0,0,12,0"
                                      VerticalContentAlignment="Center" ToolTip="{loc:T Edit_FillerWordsTip}" IsEnabled="{Binding DetectFillers}" />
@@ -581,6 +586,9 @@
                                 <TextBlock Text="{loc:T Edit_Fillers}" VerticalAlignment="Center" Margin="0,0,4,0" />
                                 <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_All}" Command="{Binding SelectFillersCommand}" CommandParameter="true" />
                                 <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_None}" Command="{Binding SelectFillersCommand}" CommandParameter="false" Margin="0,0,12,0" />
+                                <TextBlock Text="{loc:T Edit_BreathsSelect}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_All}" Command="{Binding SelectBreathsCommand}" CommandParameter="true" />
+                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_None}" Command="{Binding SelectBreathsCommand}" CommandParameter="false" Margin="0,0,12,0" />
                                 <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE71A;" Content="{loc:T Edit_StopPreview}" Command="{Binding StopPreviewCommand}"
                                         ToolTip="{loc:T Edit_PreviewHint}" Margin="0,0,24,0" />
                                 <CheckBox Content="{loc:T Edit_ReduceNoise}" IsChecked="{Binding ReduceNoise}" MinWidth="0" VerticalAlignment="Center" Margin="0,0,16,0"

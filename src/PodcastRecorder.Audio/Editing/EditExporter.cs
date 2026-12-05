@@ -59,6 +59,7 @@ public static class EditExporter
         TimeSpan length;
         using (var mix = AudioFiles.Open(tracks[0].SourcePath)) length = mix.TotalTime;
         var cuts = CutList.Merge(regions, length);
+        var reductions = CutList.Reductions(regions, length);
 
         var written = new List<string>();
         try
@@ -67,7 +68,7 @@ public static class EditExporter
             {
                 int index = i;
                 var part = progress is null ? null : new SyncProgress(p => progress.Report((index + p) / tracks.Count));
-                ExportTrack(tracks[i], cuts, crossfade, part, cancellationToken);
+                ExportTrack(tracks[i], cuts, crossfade, part, cancellationToken, reductions);
                 written.Add(tracks[i].Output.Path);
             }
         }
@@ -80,11 +81,14 @@ public static class EditExporter
         return written;
     }
 
-    /// <summary>Writes one edited file, in the app's mix format, and copies the original's tags into it.</summary>
+    /// <summary>
+    /// Writes one edited file, in the app's mix format, and copies the original's tags into it.
+    /// <paramref name="reductions"/> are turned down (breaths) before anything is cut.
+    /// </summary>
     /// <returns>The number of frames written.</returns>
     public static long ExportTrack(
         EditTrack track, IReadOnlyList<TimeRange> cuts, TimeSpan crossfade,
-        IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+        IProgress<double>? progress = null, CancellationToken cancellationToken = default, IReadOnlyList<GainRange>? reductions = null)
     {
         if (string.Equals(Path.GetFullPath(track.SourcePath), Path.GetFullPath(track.Output.Path), StringComparison.OrdinalIgnoreCase))
         {
@@ -97,6 +101,7 @@ public static class EditExporter
             using var reader = AudioFiles.Open(track.SourcePath);
             using var encoder = track.Output.Encoder;
             var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
+            if (reductions is { Count: > 0 }) source = new ReducedFile(source, reductions);
             using var denoised = track.ReduceNoise ? new DenoisedFile(source) : null;
             source = (ISampleProvider?)denoised ?? source;
             if (track.Mask is { } style) source = new MaskedFile(source, style);

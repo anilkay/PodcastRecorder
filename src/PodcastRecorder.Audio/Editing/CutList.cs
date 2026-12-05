@@ -6,13 +6,14 @@ public static class CutList
     /// <summary>
     /// The enabled regions clamped to the recording, sorted, with overlapping ones (a filler inside
     /// a silence) and ones closer than <paramref name="joinGap"/> merged, so no sliver of audio is
-    /// left between two cuts.
+    /// left between two cuts. Regions that are only turned down (<see cref="CutRegion.IsReduction"/>)
+    /// are not cuts and are left out; see <see cref="Reductions"/>.
     /// </summary>
     public static IReadOnlyList<TimeRange> Merge(IEnumerable<CutRegion> regions, TimeSpan length, TimeSpan joinGap = default)
     {
         var merged = new List<TimeRange>();
         var sorted = regions
-            .Where(r => r.Enabled)
+            .Where(r => r.Enabled && !r.IsReduction)
             .Select(r => new TimeRange(Clamp(r.Start, length), Clamp(r.End, length), r.Pause))
             .Where(r => r.End > r.Start)
             .OrderBy(r => r.Start);
@@ -23,6 +24,35 @@ public static class CutList
             {
                 var last = merged[^1];
                 merged[^1] = last with { End = range.End > last.End ? range.End : last.End, Pause = Max(range.Pause, last.Pause) };
+            }
+            else
+            {
+                merged.Add(range);
+            }
+        }
+
+        return merged;
+    }
+
+    /// <summary>
+    /// The enabled regions that are only turned down, clamped to the recording and sorted;
+    /// overlapping ones are joined, the lower gain winning.
+    /// </summary>
+    public static IReadOnlyList<GainRange> Reductions(IEnumerable<CutRegion> regions, TimeSpan length)
+    {
+        var merged = new List<GainRange>();
+        var sorted = regions
+            .Where(r => r.Enabled && r.IsReduction)
+            .Select(r => new GainRange(Clamp(r.Start, length), Clamp(r.End, length), r.GainDb))
+            .Where(r => r.End > r.Start)
+            .OrderBy(r => r.Start);
+
+        foreach (var range in sorted)
+        {
+            if (merged.Count > 0 && range.Start <= merged[^1].End)
+            {
+                var last = merged[^1];
+                merged[^1] = last with { End = Max(range.End, last.End), GainDb = Math.Min(range.GainDb, last.GainDb) };
             }
             else
             {

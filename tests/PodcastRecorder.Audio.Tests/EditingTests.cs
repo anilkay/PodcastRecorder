@@ -304,11 +304,35 @@ internal sealed class Synth(float[] samples)
     public static Synth Silence(double seconds) => Generate(seconds, _ => 0f);
 
     /// <summary>White noise at about <paramref name="levelDb"/> dBFS RMS.</summary>
-    public static Synth Noise(double seconds, double levelDb)
+    public static Synth Noise(double seconds, double levelDb, int seed = 1)
     {
-        var random = new Random(1);
+        var random = new Random(seed);
         double amplitude = Math.Pow(10, levelDb / 20) * Math.Sqrt(3); // uniform noise: RMS = amplitude / √3
         return Generate(seconds, _ => (float)(amplitude * (random.NextDouble() * 2 - 1)));
+    }
+
+    /// <summary>A pitched, vowel-like sound: <paramref name="pitch"/> and its next seven harmonics, each quieter.</summary>
+    public static Synth Harmonics(double seconds, double pitch, double level) =>
+        Generate(seconds, f =>
+        {
+            double t = (double)f / AudioFormat.SampleRate, sum = 0;
+            for (int h = 1; h <= 8; h++) sum += Math.Sin(2 * Math.PI * pitch * h * t) / h;
+            return (float)(level * sum);
+        });
+
+    /// <summary>Faded in and out with a sine-shaped envelope, like a breath.</summary>
+    public Synth Swell()
+    {
+        long frames = Samples.Length / 2;
+        var shaped = (float[])Samples.Clone();
+        for (long f = 0; f < frames; f++)
+        {
+            float gain = (float)Math.Sin(Math.PI * (f + 0.5) / frames);
+            shaped[f * 2] *= gain;
+            shaped[f * 2 + 1] *= gain;
+        }
+
+        return new Synth(shaped);
     }
 
     /// <summary>Each frame holds a value derived from its own index, so a shifted frame is easy to spot.</summary>
