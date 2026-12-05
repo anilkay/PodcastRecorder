@@ -132,6 +132,20 @@ Windows'ta Media Foundation AAC kodlayıcısıyla, Linux ve macOS'ta ffmpeg ile 
 
 WMA, Windows Media Foundation kodlayıcısıyla yazılır. Media Foundation dosyayı bütün olarak kodladığından kayıt önce yanına geçici bir WAV (`.wma.kayit.wav`) olarak yazılır ve durdurulunca WMA'ya çevrilir; çevirme başarısız olursa kayıt `.wav` olarak saklanır. Windows Server'da "Media Foundation" özelliği gerekebilir.
 
+## Windows'ta kurulum
+
+[Releases](https://github.com/anilkay/PodcastRecorder/releases) sayfasındaki `PodcastRecorder-<sürüm>-win-x64.msi` dosyasını indirip çift tıklayın. Uygulama `C:\Program Files\Podcast Recorder` klasörüne kurulur, Başlat menüsüne "Podcast Recorder" kısayolu eklenir; .NET kurmak gerekmez. Yeni bir sürümün MSI'ı eskisinin üzerine kurulur (eski sürüm kendiliğinden kaldırılır, ayarlar ve kayıtlar kalır). Kaldırmak için Ayarlar › Uygulamalar › Yüklü uygulamalar › Podcast Recorder › Kaldır.
+
+Yükleyici kod imzalı olmadığı için Windows SmartScreen ilk açılışta "Windows bilgisayarınızı korudu" uyarısı gösterebilir: **Ek bilgi › Yine de çalıştır**. Kurmadan kullanmak isterseniz aynı sürüm `PodcastRecorder-<sürüm>-win-x64.zip` olarak da var; açıp `PodcastRecorder.exe`'yi çalıştırın.
+
+MSI yerelde de derlenebilir (yalnızca Windows'ta; [WiX Toolset](https://wixtoolset.org/) NuGet'ten kendiliğinden iner):
+
+```powershell
+dotnet build src/PodcastRecorder.Installer -c Release
+```
+
+Çıktı: `src/PodcastRecorder.Installer/bin/x64/Release/PodcastRecorder-<sürüm>-win-x64.msi`.
+
 ## Linux ve macOS (Avalonia sürümü)
 
 `src/PodcastRecorder.Avalonia` aynı uygulamanın Avalonia ile yazılmış, Windows, Linux ve macOS'ta çalışan sürümüdür. ViewModel'ler ve ayarlar WPF uygulamasıyla ortaktır (aynı dosyalar derlenir), yalnızca arayüz ve birkaç platform servisi ayrıdır. Ses Windows'ta yine WASAPI ile, Linux ve macOS'ta PortAudio ile (ALSA, PulseAudio/PipeWire, Core Audio) çalınır ve kaydedilir.
@@ -191,7 +205,7 @@ dotnet test
 
 ## Sürüm çıkarmak
 
-Sürüm numarası `Directory.Build.props` içindeki `<Version>` alanındadır. `v` ile başlayan bir tag push edildiğinde GitHub Actions testleri çalıştırır, uygulamayı .NET kurulumu gerektirmeyen (self-contained) win-x64 olarak yayınlar ve zip'i GitHub Releases'a ekler. Avalonia sürümü de linux-x64 için `.tar.gz` ve tek dosyalık `PodcastRecorder-<sürüm>-x86_64.AppImage` (`src/PodcastRecorder.Avalonia/linux/package-appimage.sh`), osx-arm64 (Apple Silicon) ve osx-x64 (Intel) için zip'lenmiş `Podcast Recorder.app` olarak eklenir (`src/PodcastRecorder.Avalonia/macOS/package-app.sh`):
+Sürüm numarası `Directory.Build.props` içindeki `<Version>` alanındadır. `v` ile başlayan bir tag push edildiğinde GitHub Actions testleri çalıştırır, uygulamayı .NET kurulumu gerektirmeyen (self-contained) win-x64 olarak yayınlar, zip'ini ve MSI yükleyicisini (`src/PodcastRecorder.Installer`) GitHub Releases'a ekler. Avalonia sürümü de linux-x64 için `.tar.gz` ve tek dosyalık `PodcastRecorder-<sürüm>-x86_64.AppImage` (`src/PodcastRecorder.Avalonia/linux/package-appimage.sh`), osx-arm64 (Apple Silicon) ve osx-x64 (Intel) için zip'lenmiş `Podcast Recorder.app` olarak eklenir (`src/PodcastRecorder.Avalonia/macOS/package-app.sh`):
 
 ```powershell
 git tag v0.0.1
@@ -207,6 +221,7 @@ git push origin v0.0.1
 | `src/PodcastRecorder.Audio.PortAudio` | Linux ve macOS ses cihazları (PortAudio); Windows'ta `WasapiBackend` kullanılır |
 | `src/PodcastRecorder.App` | WPF arayüzü (MVVM, CommunityToolkit.Mvvm); ViewModel'ler Avalonia sürümüyle ortak |
 | `src/PodcastRecorder.Avalonia` | Windows, Linux ve macOS için Avalonia arayüzü |
+| `src/PodcastRecorder.Installer` | WPF uygulamasının Windows yükleyicisi (WiX, MSI); solution'da değil, ayrı derlenir |
 | `tests/PodcastRecorder.Audio.Tests` | Ses motoru birim testleri (xUnit) |
 
 ### Ses akışı

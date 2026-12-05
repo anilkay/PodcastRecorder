@@ -1,0 +1,52 @@
+<!--
+  Podcast Recorder MSI: per-machine install to Program Files\Podcast Recorder, a Start menu
+  shortcut, and an entry in Settings › Apps for uninstalling.
+  UpgradeCode must never change: it is how a newer MSI finds and replaces the installed version.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Podcast Recorder"
+           Manufacturer="anilkay"
+           Version="$(ProductVersion)"
+           UpgradeCode="b0112c32-7c4b-4a9d-9929-70e5ed469c70"
+           Scope="perMachine"
+           Language="1055">
+
+    <!-- Installing a newer version removes the old one first; an older MSI over a newer install stops with this message. -->
+    <MajorUpgrade DowngradeErrorMessage="Podcast Recorder'ın daha yeni bir sürümü zaten kurulu. / A newer version of Podcast Recorder is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Icon and links in Settings › Apps / Programs and Features. -->
+    <Icon Id="logo.ico" SourceFile="$(LogoIco)" />
+    <Property Id="ARPPRODUCTICON" Value="logo.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/anilkay/PodcastRecorder" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/anilkay/PodcastRecorder/issues" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Podcast Recorder" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Podcast Recorder">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <!-- The exe with the Start menu shortcut. The shortcut lives in the exe's component, so it goes away with it. -->
+      <Component>
+        <File Id="AppExe" Name="PodcastRecorder.exe" Source="!(bindpath.app)PodcastRecorder.exe" KeyPath="yes">
+          <Shortcut Id="AppShortcut"
+                    Directory="ProgramMenuFolder"
+                    Name="Podcast Recorder"
+                    Description="Podcast kaydı / Podcast recorder"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Icon="logo.ico"
+                    Advertise="yes" />
+        </File>
+      </Component>
+      <!-- Everything else dotnet publish wrote (self-contained runtime, native libraries, satellite assemblies). -->
+      <Files Include="!(bindpath.app)**">
+        <Exclude Files="!(bindpath.app)PodcastRecorder.exe" />
+      </Files>
+    </ComponentGroup>
+  </Package>
+</Wix>

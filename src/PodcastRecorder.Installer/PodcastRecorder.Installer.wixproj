@@ -1,0 +1,48 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+
+  <!--
+    Windows installer (MSI) for the WPF app. Build it with
+      dotnet build src/PodcastRecorder.Installer -c Release
+    which publishes the app self-contained for win-x64 first and writes
+    bin/x64/Release/PodcastRecorder-<version>-win-x64.msi.
+    Pass -p:AppPublishDir=<folder> to package a folder that is already published (release.yml does).
+    Not in PodcastRecorder.slnx: WiX only builds on Windows.
+  -->
+  <PropertyGroup>
+    <OutputName>PodcastRecorder-$(Version)-win-x64</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Platform>x64</Platform>
+    <!-- One obj folder per version: WiX's up-to-date check doesn't notice that the MSI's name changed. -->
+    <IntermediateOutputPath>obj\$(Platform)\$(Configuration)\$(Version)\</IntermediateOutputPath>
+    <AppProject>..\PodcastRecorder.App\PodcastRecorder.App.csproj</AppProject>
+  </PropertyGroup>
+
+  <!-- AppDir is the folder that gets packaged (AppPublishDir can't be rewritten when it comes from the command line). -->
+  <PropertyGroup Condition="'$(AppPublishDir)' == ''">
+    <PublishAppFirst>true</PublishAppFirst>
+    <AppDir>$(MSBuildProjectDirectory)\obj\app\$(Configuration)\</AppDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AppPublishDir)' != ''">
+    <AppDir>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(AppPublishDir)'))'))</AppDir>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);ProductVersion=$(Version);LogoIco=$(MSBuildProjectDirectory)\..\..\assets\logo\logo.ico</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <BindPath Include="$(AppDir)" BindName="app" />
+  </ItemGroup>
+
+  <Target Name="PublishApp" BeforeTargets="BeforeBuild" Condition="'$(PublishAppFirst)' == 'true'">
+    <RemoveDir Directories="$(AppDir)" />
+    <MSBuild Projects="$(AppProject)" Targets="Restore" Properties="RuntimeIdentifier=win-x64;SelfContained=true;Configuration=$(Configuration)" />
+    <MSBuild Projects="$(AppProject)" Targets="Publish"
+             Properties="RuntimeIdentifier=win-x64;SelfContained=true;Configuration=$(Configuration);Version=$(Version);PublishDir=$(AppDir)" />
+  </Target>
+
+  <Target Name="CheckAppPublished" BeforeTargets="BeforeBuild" AfterTargets="PublishApp">
+    <Error Condition="!Exists('$(AppDir)PodcastRecorder.exe')" Text="PodcastRecorder.exe not found in $(AppDir); publish the app there first." />
+  </Target>
+
+</Project>

@@ -15,6 +15,8 @@ jobs:
           global-json-file: global.json
       - run: dotnet build --configuration Release
       - run: dotnet test --configuration Release --no-build
+      # The MSI installer (release.yml attaches it to releases); catches WiX errors before a tag does.
+      - run: dotnet build src/PodcastRecorder.Installer --configuration Release
 
   # The Avalonia app and the audio engine on Linux and macOS.
   cross-platform:
