@@ -235,6 +235,8 @@ public sealed class LiveStreamSettings
 
     public string StreamName { get; set; } = "";
 
+    public bool PanelExpanded { get; set; } = true;
+
     public bool IsConfigured => !string.IsNullOrWhiteSpace(Host) && ProtectedPassword is not null;
 }
 

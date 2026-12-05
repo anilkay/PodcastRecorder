@@ -57,8 +57,10 @@ shown in each pad&apos;s corner)
   Esc             Stop all jingles</value></data>
   <data name="Help_Title" xml:space="preserve"><value>Keyboard shortcuts</value></data>
   <data name="Live_CanliYayinAyarlari" xml:space="preserve"><value>Live stream settings</value></data>
+  <data name="Live_CollapsePanel" xml:space="preserve"><value>Collapse live stream panel</value></data>
   <data name="Live_ConnectionLostReconnecting" xml:space="preserve"><value>Connection lost, reconnecting…</value></data>
   <data name="Live_DinleyicilerinGorduguAdIstegeBagli" xml:space="preserve"><value>The name listeners see (optional)</value></data>
+  <data name="Live_ExpandPanel" xml:space="preserve"><value>Expand live stream panel</value></data>
   <data name="Live_IcecastTeGeneldeSource" xml:space="preserve"><value>Usually &quot;source&quot; on Icecast</value></data>
   <data name="Live_Kalite" xml:space="preserve"><value>Quality:</value></data>
   <data name="Live_KaydaGidenSesMasterBir" xml:space="preserve"><value>The recorded sound (Master) is sent to an Icecast server as MP3. Get these details from your streaming server.</value></data>

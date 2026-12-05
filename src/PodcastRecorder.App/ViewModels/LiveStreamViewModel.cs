@@ -30,6 +30,7 @@ public partial class LiveStreamViewModel : ObservableObject
         _dialog = dialog;
         _isOutputRunning = isOutputRunning;
         _ui = ui;
+        IsExpanded = settings.PanelExpanded;
         _streamer.Faulted += (_, ex) => _ui.Post(_ =>
         {
             State = _streamer.State;
@@ -54,6 +55,14 @@ public partial class LiveStreamViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string? Message { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsExpanded { get; set; } = true;
+
+    partial void OnIsExpandedChanged(bool value) => _settings.PanelExpanded = value;
+
+    [RelayCommand]
+    private void ToggleExpanded() => IsExpanded = !IsExpanded;
 
     public bool IsLive => State == LiveState.Live;
 
@@ -97,6 +106,7 @@ public partial class LiveStreamViewModel : ObservableObject
 
         var target = new IcecastSettings(
             _settings.Host, _settings.Port, _settings.Mount, _settings.User, password, _settings.BitrateKbps, _settings.StreamName);
+        IsExpanded = true;
         Message = null;
         _reportedDrops = 0;
         ElapsedText = "00:00:00";

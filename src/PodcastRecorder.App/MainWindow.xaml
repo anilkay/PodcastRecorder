@@ -826,10 +826,15 @@
             </Border>
 
             <!-- Live stream -->
-            <Border DockPanel.Dock="Right" Width="372" Margin="8,0,0,0" DataContext="{Binding Live}">
+            <Border DockPanel.Dock="Right" Margin="8,0,0,0" DataContext="{Binding Live}">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource PanelBorder}">
+                        <Setter Property="Width" Value="372" />
                         <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsExpanded}" Value="False">
+                                <Setter Property="Width" Value="44" />
+                                <Setter Property="Padding" Value="4,10" />
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding IsLive}" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource RecordSoftBrush}" />
                                 <Setter Property="BorderBrush" Value="{DynamicResource RecordBrush}" />
@@ -837,25 +842,58 @@
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{loc:T Main_CanliYayin}" Style="{StaticResource PanelTitle}" />
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-                        <Ellipse Width="10" Height="10" Fill="{DynamicResource RecordBrush}" Margin="0,0,8,0" VerticalAlignment="Center"
-                                 Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <TextBlock Text="{Binding ElapsedText}" FontFamily="Consolas" FontSize="18" VerticalAlignment="Center"
-                                   Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{Binding TargetText}" Foreground="{DynamicResource MutedTextBrush}"
-                               TextTrimming="CharacterEllipsis" ToolTip="{Binding TargetText}" Margin="0,4,0,8" />
-                    <WrapPanel DockPanel.Dock="Top">
-                        <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE93E;" Content="{loc:T Main_YayinaBasla}" Command="{Binding StartCommand}"
-                                ToolTip="{loc:T Main_MasterSesiniIcecastSunucusunaGonder}" />
-                        <Button Style="{StaticResource DangerButton}" services:ButtonAssist.Icon="&#xE71A;" Content="{loc:T Main_YayiniDurdur}" Command="{Binding StopCommand}" ToolTip="Ctrl+Shift+L" />
-                        <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE713;" Content="{loc:T Main_Ayarlar2}" Command="{Binding EditSettingsCommand}" Margin="0" />
-                    </WrapPanel>
-                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource MutedTextBrush}" />
-                </DockPanel>
+                <Grid>
+                    <DockPanel Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel DockPanel.Dock="Top">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE76C;"
+                                    Command="{Binding ToggleExpandedCommand}" ToolTip="{loc:T Live_CollapsePanel}"
+                                    MinHeight="24" MinWidth="24" Padding="4,2" Margin="0" VerticalAlignment="Top" />
+                            <TextBlock Text="{loc:T Main_CanliYayin}" Style="{StaticResource PanelTitle}" />
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                            <Ellipse Width="10" Height="10" Fill="{DynamicResource RecordBrush}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="{Binding ElapsedText}" FontFamily="Consolas" FontSize="18" VerticalAlignment="Center"
+                                       Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding TargetText}" Foreground="{DynamicResource MutedTextBrush}"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding TargetText}" Margin="0,4,0,8" />
+                        <WrapPanel DockPanel.Dock="Top">
+                            <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE93E;" Content="{loc:T Main_YayinaBasla}" Command="{Binding StartCommand}"
+                                    ToolTip="{loc:T Main_MasterSesiniIcecastSunucusunaGonder}" />
+                            <Button Style="{StaticResource DangerButton}" services:ButtonAssist.Icon="&#xE71A;" Content="{loc:T Main_YayiniDurdur}" Command="{Binding StopCommand}" ToolTip="Ctrl+Shift+L" />
+                            <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE713;" Content="{loc:T Main_Ayarlar2}" Command="{Binding EditSettingsCommand}" Margin="0" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource MutedTextBrush}" />
+                    </DockPanel>
+
+                    <Button Command="{Binding ToggleExpandedCommand}" ToolTip="{loc:T Live_ExpandPanel}"
+                            Margin="0" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsExpanded}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="&#xE76B;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                       HorizontalAlignment="Center" Margin="0,0,0,10" />
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource RecordBrush}" HorizontalAlignment="Center" Margin="0,0,0,8"
+                                     Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{loc:T Main_CanliYayin}" FontWeight="SemiBold" HorizontalAlignment="Center">
+                                <TextBlock.LayoutTransform>
+                                    <RotateTransform Angle="-90" />
+                                </TextBlock.LayoutTransform>
+                            </TextBlock>
+                        </StackPanel>
+                    </Button>
+                </Grid>
             </Border>
 
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -889,7 +927,7 @@
                         ToolTip="{loc:T Main_KaydaYazilacakBaslikSunucuProgram}" />
             </StackPanel>
             <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource MutedTextBrush}"
-                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                       TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}" VerticalAlignment="Center" />
         </DockPanel>
     </Grid>
 </Window>

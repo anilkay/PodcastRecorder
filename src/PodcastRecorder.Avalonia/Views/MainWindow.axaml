@@ -629,27 +629,59 @@
             </Border>
 
             <!-- Live stream -->
-            <Border DockPanel.Dock="Right" Width="320" Margin="8,0,0,0" Classes="panel" x:DataType="vm:LiveStreamViewModel"
-                    DataContext="{Binding Live}" Classes.alert="{Binding IsLive}">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{loc:T Main_CanliYayin}" Classes="title" />
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-                        <Ellipse Width="10" Height="10" Fill="{DynamicResource RecordBrush}" Margin="0,0,8,0" VerticalAlignment="Center"
-                                 IsVisible="{Binding IsLive}" />
-                        <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <TextBlock Text="{Binding ElapsedText}" FontFamily="{StaticResource MonoFont}" FontSize="18" VerticalAlignment="Center"
-                                   IsVisible="{Binding IsLive}" />
-                    </StackPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{Binding TargetText}" Classes="muted"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TargetText}" Margin="0,4,0,8" />
-                    <WrapPanel DockPanel.Dock="Top">
-                        <Button Content="{loc:T Main_YayinaBasla}" Command="{Binding StartCommand}" FontWeight="SemiBold"
-                                ToolTip.Tip="{loc:T Main_MasterSesiniIcecastSunucusunaGonder}" />
-                        <Button Content="{loc:T Main_YayiniDurdur}" Command="{Binding StopCommand}" ToolTip.Tip="Ctrl+Shift+L" />
-                        <Button Content="{loc:T Main_Ayarlar2}" Command="{Binding EditSettingsCommand}" Margin="0,0,0,4" />
-                    </WrapPanel>
-                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,8,0,0" Classes="muted" />
-                </DockPanel>
+            <Border DockPanel.Dock="Right" Margin="8,0,0,0" Classes="panel" x:DataType="vm:LiveStreamViewModel"
+                    DataContext="{Binding Live}" Classes.alert="{Binding IsLive}" Classes.collapsed="{Binding !IsExpanded}">
+                <Border.Styles>
+                    <Style Selector="Border">
+                        <Setter Property="Width" Value="320" />
+                    </Style>
+                    <Style Selector="Border.collapsed">
+                        <Setter Property="Width" Value="44" />
+                        <Setter Property="Padding" Value="4,10" />
+                    </Style>
+                </Border.Styles>
+                <Grid>
+                    <DockPanel IsVisible="{Binding IsExpanded}">
+                        <DockPanel DockPanel.Dock="Top">
+                            <Button DockPanel.Dock="Right" Content="›" Command="{Binding ToggleExpandedCommand}"
+                                    ToolTip.Tip="{loc:T Live_CollapsePanel}" Padding="6,0" MinWidth="0" Margin="0" VerticalAlignment="Top" />
+                            <TextBlock Text="{loc:T Main_CanliYayin}" Classes="title" />
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                            <Ellipse Width="10" Height="10" Fill="{DynamicResource RecordBrush}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     IsVisible="{Binding IsLive}" />
+                            <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="{Binding ElapsedText}" FontFamily="{StaticResource MonoFont}" FontSize="18" VerticalAlignment="Center"
+                                       IsVisible="{Binding IsLive}" />
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding TargetText}" Classes="muted"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TargetText}" Margin="0,4,0,8" />
+                        <WrapPanel DockPanel.Dock="Top">
+                            <Button Content="{loc:T Main_YayinaBasla}" Command="{Binding StartCommand}" FontWeight="SemiBold"
+                                    ToolTip.Tip="{loc:T Main_MasterSesiniIcecastSunucusunaGonder}" />
+                            <Button Content="{loc:T Main_YayiniDurdur}" Command="{Binding StopCommand}" ToolTip.Tip="Ctrl+Shift+L" />
+                            <Button Content="{loc:T Main_Ayarlar2}" Command="{Binding EditSettingsCommand}" Margin="0,0,0,4" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,8,0,0" Classes="muted" />
+                    </DockPanel>
+
+                    <Button IsVisible="{Binding !IsExpanded}" Command="{Binding ToggleExpandedCommand}"
+                            ToolTip.Tip="{loc:T Live_ExpandPanel}" Background="Transparent" BorderThickness="0"
+                            Padding="0" Margin="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                        <StackPanel Orientation="Vertical" Spacing="8" HorizontalAlignment="Center">
+                            <TextBlock Text="‹" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource RecordBrush}" HorizontalAlignment="Center"
+                                     IsVisible="{Binding IsLive}" />
+                            <LayoutTransformControl HorizontalAlignment="Center">
+                                <LayoutTransformControl.LayoutTransform>
+                                    <RotateTransform Angle="-90" />
+                                </LayoutTransformControl.LayoutTransform>
+                                <TextBlock Text="{loc:T Main_CanliYayin}" FontWeight="SemiBold" />
+                            </LayoutTransformControl>
+                        </StackPanel>
+                    </Button>
+                </Grid>
             </Border>
 
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -710,7 +742,8 @@
                 <Button Content="{loc:T Main_DosyaBilgileri}" Click="RecordingTags_Click" Margin="0"
                         ToolTip.Tip="{loc:T Main_KaydaYazilacakBaslikSunucuProgram}" />
             </StackPanel>
-            <TextBlock Text="{Binding StatusMessage}" Classes="muted" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding StatusMessage}" Classes="muted" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding StatusMessage}" VerticalAlignment="Center" />
         </DockPanel>
     </Grid>
 </Window>
