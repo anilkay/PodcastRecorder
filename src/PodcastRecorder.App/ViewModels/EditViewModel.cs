@@ -376,12 +376,17 @@ public partial class EditViewModel : ObservableObject, IDisposable
             {
                 var model = _whisperModel();
                 var language = string.IsNullOrWhiteSpace(_language()) ? "tr" : _language().Trim();
+                IReadOnlyList<TimeRange>? words = null;
                 try
                 {
                     using var detector = new FillerDetector(SpeechProviders.WhisperModelFolder, model);
                     var result = await Task.Run(() => detector.DetectFileAsync(path, fillerList, language, progress: fillerProgress, cancellationToken: token), token);
                     if (keepFillers) found.AddRange(result.Fillers);
                     if (repeats) found.AddRange(RepeatMatcher.Match(result.Words, fillerList));
+                    words = result.Words
+                        .Where(w => w.End > w.Start && w.Text.Any(char.IsLetterOrDigit))
+                        .Select(w => new TimeRange(w.Start, w.End))
+                        .ToList();
                 }
                 catch (Exception ex) when (silencesIfWhisperFails && ex is not OperationCanceledException)
                 {
@@ -389,7 +394,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
                 }
 
                 // Whisper's word times are rough: the cut edges are moved onto the audio itself.
-                found = [.. await Task.Run(() => CutRefiner.RefineFile(path, found, options.KeptGap, token), token)];
+                found = [.. await Task.Run(() => CutRefiner.RefineFile(path, found, options.KeptGap, words, token), token)];
             }
 
             _length = length;
