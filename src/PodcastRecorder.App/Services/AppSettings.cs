@@ -70,7 +70,7 @@ public sealed class AppSettings
     /// <summary>Clean the microphones with RNNoise while recording.</summary>
     public bool NoiseReductionEnabled { get; set; }
 
-    /// <summary>How masked voices sound (live and in the Düzenle tab).</summary>
+    /// <summary>The mask style last picked; Ctrl+K switches every microphone between it and no mask.</summary>
     public VoiceMaskStyle VoiceMaskStyle { get; set; } = VoiceMaskStyle.Deep;
 
     public List<string> Playlist { get; set; } = [];
@@ -173,7 +173,11 @@ public sealed class EditSettings
     /// <summary>Clean the edited copy with RNNoise.</summary>
     public bool ReduceNoise { get; set; }
 
-    /// <summary>Disguise the voice in the edited copy and in the automatic edit.</summary>
+    /// <summary>How the voice in the edited copy and in the automatic edit is disguised; null leaves it as it is.</summary>
+    public VoiceMaskStyle? Mask { get; set; }
+
+    /// <summary>On/off from 0.0.18; read once and moved into <see cref="Mask"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MaskVoice { get; set; }
 
     /// <summary>Also find phrases said twice in a row and words started over (needs Whisper).</summary>
@@ -235,7 +239,11 @@ public sealed class MicrophoneSettings
 
     public bool MonitorEnabled { get; set; }
 
-    /// <summary>The voice on this microphone is disguised.</summary>
+    /// <summary>How the voice on this microphone is disguised; null when it is not.</summary>
+    public VoiceMaskStyle? Mask { get; set; }
+
+    /// <summary>On/off from 0.0.18, when one style was shared by every microphone; read once and moved into <see cref="Mask"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Masked { get; set; }
 }
 

@@ -146,10 +146,14 @@
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         </Style>
 
-        <Style Selector="ToggleButton.mask">
-            <Setter Property="MinWidth" Value="0" />
+        <Style Selector="Border.mask">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
         </Style>
-        <Style Selector="ToggleButton.mask:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Style Selector="Border.mask.masked">
             <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
         </Style>

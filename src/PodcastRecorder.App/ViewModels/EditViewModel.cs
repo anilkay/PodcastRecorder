@@ -102,7 +102,8 @@ public partial class EditViewModel : ObservableObject, IDisposable
         FillerWords = settings.FillerWords;
         IncludeStems = settings.IncludeStems;
         ReduceNoise = settings.ReduceNoise && IsNoiseReductionAvailable;
-        MaskVoice = settings.MaskVoice;
+        // 0.0.18 kept only on/off, with the record bar's style (Kalın unless changed).
+        Mask = MaskOption.For(settings.Mask ?? (settings.MaskVoice ? VoiceMaskStyle.Deep : null));
         DetectRepeats = settings.DetectRepeats;
         BreathReduceDb = Math.Clamp(settings.BreathReduceDb, -40, -1);
         BreathOptions =
@@ -162,15 +163,18 @@ public partial class EditViewModel : ObservableObject, IDisposable
 
     public string ReduceNoiseTip => Loc.T(IsNoiseReductionAvailable ? "Edit_ReduceNoiseTip" : "Main_NoiseReductionUnavailable");
 
+    public IReadOnlyList<MaskOption> MaskOptions => MaskOption.All;
+
     /// <summary>Also disguise the voice in the edited copy (and in the automatic edit); with no cuts ticked, the copy is only masked.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
-    public partial bool MaskVoice { get; set; }
+    public partial MaskOption Mask { get; set; } = MaskOption.None;
 
-    /// <summary>How the voice is masked: the style picked next to the "Maskele" switch.</summary>
-    public VoiceMaskStyle MaskStyle { get; set; } = VoiceMaskStyle.Deep;
-
-    private VoiceMaskStyle? Mask => MaskVoice ? MaskStyle : null;
+    partial void OnMaskChanged(MaskOption oldValue, MaskOption newValue)
+    {
+        // A combo box clears its selection while its items are replaced (a language switch).
+        if ((object?)newValue is null) Mask = oldValue ?? MaskOption.None;
+    }
 
     [ObservableProperty]
     public partial double SilenceThresholdDb { get; set; }
@@ -531,7 +535,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
 
     /// <summary>Needs cuts to make, or noise reduction or masking on (which work without analysing first).</summary>
     private bool CanExport() => !IsBusy && SelectedEncoder is not null
-        && ((AnalyzedPath is not null && Cuts.Any(c => c.IsEnabled)) || ((ReduceNoise || MaskVoice) && SourcePath is not null));
+        && ((AnalyzedPath is not null && Cuts.Any(c => c.IsEnabled)) || ((ReduceNoise || Mask.Style is not null) && SourcePath is not null));
 
     [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task Export()
@@ -558,7 +562,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
         var tracks = sources.Select(source =>
         {
             var encoder = format.Create();
-            return new EditTrack(source, new RecordingTarget(EditExporter.EditedPath(source, encoder.FileExtension), encoder), reduceNoise, Mask);
+            return new EditTrack(source, new RecordingTarget(EditExporter.EditedPath(source, encoder.FileExtension), encoder), reduceNoise, Mask.Style);
         }).ToList();
 
         try
@@ -609,7 +613,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
             var options = new MasterOptions
             {
                 ReduceNoise = ReduceNoise && IsNoiseReductionAvailable,
-                Mask = Mask,
+                Mask = Mask.Style,
                 Normalize = NormalizeLoudness,
                 TargetLufs = preset.TargetLufs,
                 Level = LevelVoice,
@@ -741,7 +745,8 @@ public partial class EditViewModel : ObservableObject, IDisposable
         settings.FillerWords = FillerWords;
         settings.IncludeStems = IncludeStems;
         if (IsNoiseReductionAvailable) settings.ReduceNoise = ReduceNoise;
-        settings.MaskVoice = MaskVoice;
+        settings.Mask = Mask.Style;
+        settings.MaskVoice = false;
         settings.EncoderId = SelectedEncoder?.Id ?? settings.EncoderId;
         settings.DetectRepeats = DetectRepeats;
         settings.BreathAction = Breaths.ToString().ToLowerInvariant();

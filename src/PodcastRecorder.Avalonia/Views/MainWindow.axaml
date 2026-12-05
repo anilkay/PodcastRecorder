@@ -48,8 +48,15 @@
                     <ToggleButton Classes="onair" IsChecked="{Binding IsMicrophoneLive}" Content="{Binding MicrophoneButtonText}"
                                   Margin="10,0,0,0"
                                   ToolTip.Tip="{loc:T Main_KapaliykenMikrofonKaydaGirmezAcikken}" />
-                    <ToggleButton Classes="onair mask" IsChecked="{Binding IsVoiceMasked}" Content="{Binding MaskButtonText}"
-                                  Margin="6,0,0,0" ToolTip.Tip="{loc:T Mask_Tip}" />
+                    <Border Classes="mask" Classes.masked="{Binding IsVoiceMasked}" Margin="6,0,0,0" ToolTip.Tip="{loc:T Mask_Tip}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:T Mask_Label}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}"
+                                      DisplayMemberBinding="{ReflectionBinding Name}" Width="110" VerticalAlignment="Center" />
+                            <TextBlock Text="{loc:T Mask_Mixed}" Classes="muted" FontStyle="Italic" VerticalAlignment="Center" Margin="8,0,0,0"
+                                       ToolTip.Tip="{loc:T Mask_MixedTip}" IsVisible="{Binding IsMaskMixed}" />
+                        </StackPanel>
+                    </Border>
                     <TextBlock Text="{Binding ElapsedText}" FontFamily="{StaticResource MonoFont}" FontSize="28" FontWeight="SemiBold"
                                VerticalAlignment="Center" Margin="14,0,10,0" />
                     <TextBlock Text="{Binding StateText}" Classes="muted" VerticalAlignment="Center" FontWeight="SemiBold" />
@@ -132,11 +139,6 @@
                 <Button Content="{loc:T Main_Ekle}" Command="{Binding AddMicrophoneCommand}" Margin="0,0,16,4" />
                 <CheckBox Content="{loc:T Main_NoiseReduction}" IsChecked="{Binding NoiseReductionEnabled}" IsEnabled="{Binding IsNoiseReductionAvailable}"
                           Margin="0,0,16,4" ToolTip.Tip="{Binding NoiseReductionTip}" ToolTip.ShowOnDisabled="True" />
-                <StackPanel Orientation="Horizontal" ToolTip.Tip="{loc:T Mask_StyleTip}" Margin="0,0,16,4">
-                    <TextBlock Text="{loc:T Mask_Style}" Classes="label" />
-                    <ComboBox ItemsSource="{Binding MaskStyles}" SelectedItem="{Binding SelectedMaskStyle}"
-                              DisplayMemberBinding="{ReflectionBinding Name}" Width="150" />
-                </StackPanel>
                 <TextBlock Text="{loc:T Main_DinlemeCikisiKulaklik}" Classes="label" />
                 <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" DisplayMemberBinding="{ReflectionBinding Name}"
                           Width="220" IsEnabled="{Binding IsIdle}" Margin="0,0,16,4" />
@@ -360,8 +362,11 @@
                             </StackPanel>
                             <CheckBox Content="{loc:T Edit_ReduceNoise}" IsChecked="{Binding ReduceNoise}" IsEnabled="{Binding CanChangeReduceNoise}"
                                       Margin="6,0,16,4" ToolTip.Tip="{Binding ReduceNoiseTip}" ToolTip.ShowOnDisabled="True" />
-                            <CheckBox Content="{loc:T Edit_MaskVoice}" IsChecked="{Binding MaskVoice}" IsEnabled="{Binding IsIdle}"
-                                      Margin="0,0,16,4" ToolTip.Tip="{loc:T Edit_MaskVoiceTip}" />
+                            <StackPanel Orientation="Horizontal" ToolTip.Tip="{loc:T Edit_MaskVoiceTip}" IsEnabled="{Binding IsIdle}" Margin="0,0,16,4">
+                                <TextBlock Text="{loc:T Mask_Label}" Classes="label" />
+                                <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}"
+                                          DisplayMemberBinding="{ReflectionBinding Name}" Width="110" />
+                            </StackPanel>
                             <StackPanel Orientation="Horizontal" ToolTip.Tip="{loc:T Edit_IntroTip}" Margin="0,0,16,4">
                                 <TextBlock Text="{loc:T Edit_Intro}" Classes="label" />
                                 <TextBlock Text="{Binding IntroName}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"
@@ -442,8 +447,11 @@
                                         ToolTip.Tip="{loc:T Edit_PreviewHint}" Margin="0,0,24,4" />
                                 <CheckBox Content="{loc:T Edit_ReduceNoise}" IsChecked="{Binding ReduceNoise}" IsEnabled="{Binding CanChangeReduceNoise}"
                                           Margin="0,0,16,4" ToolTip.Tip="{Binding ReduceNoiseTip}" ToolTip.ShowOnDisabled="True" />
-                                <CheckBox Content="{loc:T Edit_MaskVoice}" IsChecked="{Binding MaskVoice}" IsEnabled="{Binding IsIdle}"
-                                          Margin="0,0,16,4" ToolTip.Tip="{loc:T Edit_MaskVoiceTip}" />
+                                <StackPanel Orientation="Horizontal" ToolTip.Tip="{loc:T Edit_MaskVoiceTip}" IsEnabled="{Binding IsIdle}" Margin="0,0,16,4">
+                                    <TextBlock Text="{loc:T Mask_Label}" Classes="label" />
+                                    <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}"
+                                              DisplayMemberBinding="{ReflectionBinding Name}" Width="110" />
+                                </StackPanel>
                                 <TextBlock Text="{loc:T Main_Format}" Classes="label" />
                                 <ComboBox ItemsSource="{x:Static vm:EditViewModel.Encoders}" SelectedItem="{Binding SelectedEncoder}"
                                           DisplayMemberBinding="{ReflectionBinding DisplayName}" Width="150" Margin="0,0,8,4" />
@@ -736,8 +744,11 @@
                                     </DockPanel>
                                     <TextBlock DockPanel.Dock="Top" Text="{Binding DeviceName}" FontSize="11" Classes="muted"
                                                TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" ToolTip.Tip="{Binding DeviceName}" />
-                                    <CheckBox DockPanel.Dock="Bottom" Content="{loc:T Strip_Mask}" IsChecked="{Binding IsMasked}" Margin="0,4,0,0"
-                                              ToolTip.Tip="{loc:T Strip_MaskTip}" IsVisible="{Binding CanMask}" />
+                                    <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" ToolTip.Tip="{loc:T Strip_MaskTip}" IsVisible="{Binding CanMask}">
+                                        <TextBlock Text="{loc:T Strip_Mask}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}"
+                                                  DisplayMemberBinding="{ReflectionBinding Name}" MinWidth="0" HorizontalAlignment="Stretch" />
+                                    </DockPanel>
                                     <CheckBox DockPanel.Dock="Bottom" Content="{loc:T Main_Kulaklik}" IsChecked="{Binding MonitorEnabled}" Margin="0,4,0,0"
                                               ToolTip.Tip="{loc:T Strip_KulakliktaDuyKapaliykenDeKayda}" />
                                     <ToggleButton DockPanel.Dock="Bottom" Content="{loc:T Strip_Sessiz}" IsChecked="{Binding IsMuted}" Margin="0,6,0,0"

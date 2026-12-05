@@ -47,11 +47,16 @@ public partial class ChannelStripViewModel : ObservableObject
     [ObservableProperty]
     public partial bool MonitorEnabled { get; set; }
 
-    /// <summary>The voice on this microphone is disguised (only microphone strips can be masked).</summary>
+    /// <summary>How the voice on this microphone is disguised, or Yok (only microphone strips can be masked).</summary>
     [ObservableProperty]
-    public partial bool IsMasked { get; set; }
+    [NotifyPropertyChangedFor(nameof(IsMasked))]
+    public partial MaskOption Mask { get; set; } = MaskOption.None;
 
-    /// <summary>Called when <see cref="IsMasked"/> changes; set for microphone strips.</summary>
+    public bool IsMasked => Mask.Style is not null;
+
+    public IReadOnlyList<MaskOption> MaskOptions => MaskOption.All;
+
+    /// <summary>Called when <see cref="Mask"/> changes; set for microphone strips.</summary>
     public Action<ChannelStripViewModel>? MaskChanged { get; init; }
 
     public bool CanMask => MaskChanged is not null;
@@ -62,7 +67,17 @@ public partial class ChannelStripViewModel : ObservableObject
 
     partial void OnMonitorEnabledChanged(bool value) => Channel.MonitorEnabled = value;
 
-    partial void OnIsMaskedChanged(bool value) => MaskChanged?.Invoke(this);
+    partial void OnMaskChanged(MaskOption oldValue, MaskOption newValue)
+    {
+        // A combo box clears its selection while its items are replaced (a language switch).
+        if ((object?)newValue is null)
+        {
+            Mask = oldValue ?? MaskOption.None;
+            return;
+        }
+
+        MaskChanged?.Invoke(this);
+    }
 
     [RelayCommand]
     private void Remove() => _remove?.Invoke(this);

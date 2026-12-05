@@ -77,8 +77,11 @@
                         </DockPanel>
                         <TextBlock DockPanel.Dock="Top" Text="{Binding DeviceName}" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"
                                    TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" ToolTip="{Binding DeviceName}" />
-                        <CheckBox DockPanel.Dock="Bottom" Content="{loc:T Strip_Mask}" IsChecked="{Binding IsMasked}" Margin="0,4,0,0"
-                                  ToolTip="{loc:T Strip_MaskTip}" Visibility="{Binding CanMask, Converter={StaticResource BoolToVisibility}}" />
+                        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" ToolTip="{loc:T Strip_MaskTip}"
+                                   Visibility="{Binding CanMask, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{loc:T Strip_Mask}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}" DisplayMemberPath="Name" MinWidth="0" />
+                        </DockPanel>
                         <CheckBox DockPanel.Dock="Bottom" Content="{loc:T Main_Kulaklik}" IsChecked="{Binding MonitorEnabled}" Margin="0,4,0,0"
                                   ToolTip="{loc:T Strip_KulakliktaDuyKapaliykenDeKayda}" />
                         <ToggleButton DockPanel.Dock="Bottom" Style="{StaticResource MuteToggle}" Content="{loc:T Strip_Sessiz}" IsChecked="{Binding IsMuted}"

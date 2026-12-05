@@ -125,27 +125,32 @@ public class VoiceMaskingTests
     }
 
     [Fact]
-    public void The_engine_masks_one_microphone_and_not_the_other()
+    public void The_engine_masks_each_microphone_with_its_own_style()
     {
-        using var engine = new AudioEngine { VoiceMaskStyle = VoiceMaskStyle.Robot };
+        using var engine = new AudioEngine();
         var host = engine.AddMicrophone(new ConstantSource(0.25f), "Host");
         var guest = engine.AddMicrophone(new ConstantSource(0.25f), "Guest");
+        Assert.Null(engine.MaskOf(host));
+        Assert.Null(engine.MaskOf(guest));
 
-        engine.SetMasked(guest, true);
-        Assert.False(engine.IsMasked(host));
-        Assert.True(engine.IsMasked(guest));
+        engine.SetMask(guest, VoiceMaskStyle.Robot);
+        Assert.Null(engine.MaskOf(host));
+        Assert.Equal(VoiceMaskStyle.Robot, engine.MaskOf(guest));
         var guestMasker = Assert.IsType<MaskedSource>(guest.Source).Masker;
+        Assert.True(guestMasker.Enabled);
         Assert.Equal(VoiceMaskStyle.Robot, guestMasker.Style);
 
-        // The style follows the engine while on air.
-        engine.VoiceMaskStyle = VoiceMaskStyle.High;
-        Assert.Equal(VoiceMaskStyle.High, guestMasker.Style);
-        Assert.Equal(VoiceMaskStyle.High, Assert.IsType<MaskedSource>(host.Source).Masker.Style);
+        // Another style on air, and a different one on the other microphone.
+        engine.SetMask(guest, VoiceMaskStyle.High);
+        engine.SetMask(host, VoiceMaskStyle.Deep);
+        Assert.Equal(VoiceMaskStyle.High, engine.MaskOf(guest));
+        Assert.Equal(VoiceMaskStyle.Deep, engine.MaskOf(host));
 
-        engine.SetMasked(guest, false);
-        Assert.False(engine.IsMasked(guest));
+        engine.SetMask(guest, null);
+        Assert.Null(engine.MaskOf(guest));
+        Assert.False(guestMasker.Enabled);
         engine.RemoveMicrophone(guest);
-        Assert.False(engine.IsMasked(guest));
+        Assert.Null(engine.MaskOf(guest));
         engine.RemoveMicrophone(host);
     }
 

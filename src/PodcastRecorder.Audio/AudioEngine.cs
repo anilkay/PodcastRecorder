@@ -41,7 +41,6 @@ public sealed class AudioEngine : IDisposable
     private int _voiceHoldFrames;
     private bool _voiceDucked;
     private bool _noiseReduction;
-    private VoiceMaskStyle _maskStyle = VoiceMaskStyle.Deep;
 
     public AudioEngine(AudioFileOpener? opener = null)
     {
@@ -164,27 +163,20 @@ public sealed class AudioEngine : IDisposable
         }
     }
 
-    /// <summary>How masked microphones sound; can be changed while on air.</summary>
-    public VoiceMaskStyle VoiceMaskStyle
-    {
-        get => _maskStyle;
-        set
-        {
-            _maskStyle = value;
-            foreach (var masker in _maskers.Values) masker.Masker.Style = value;
-        }
-    }
-
-    /// <summary>Whether <paramref name="channel"/>'s voice is masked.</summary>
-    public bool IsMasked(MixerChannel channel) => _maskers.TryGetValue(channel, out var masker) && masker.Masker.Enabled;
+    /// <summary>How <paramref name="channel"/>'s voice is masked; null when it is not.</summary>
+    public VoiceMaskStyle? MaskOf(MixerChannel channel) =>
+        _maskers.TryGetValue(channel, out var masker) && masker.Masker.Enabled ? masker.Masker.Style : null;
 
     /// <summary>
-    /// Disguises (or stops disguising) one microphone's voice. It is masked before the mix, so the
-    /// recording, its tracks, the backup, the stream and the headphones only ever get the masked voice.
+    /// Disguises one microphone's voice with <paramref name="style"/>, or stops disguising it (null);
+    /// can be changed while on air. It is masked before the mix, so the recording, its tracks, the
+    /// backup, the stream and the headphones only ever get the masked voice.
     /// </summary>
-    public void SetMasked(MixerChannel channel, bool masked)
+    public void SetMask(MixerChannel channel, VoiceMaskStyle? style)
     {
-        if (_maskers.TryGetValue(channel, out var masker)) masker.Masker.Enabled = masked;
+        if (!_maskers.TryGetValue(channel, out var masker)) return;
+        if (style is { } s) masker.Masker.Style = s;
+        masker.Masker.Enabled = style is not null;
     }
 
     /// <summary>Raised when the output device stops, with the error if it failed.</summary>
@@ -198,7 +190,7 @@ public sealed class AudioEngine : IDisposable
     {
         DenoisedSource? denoiser = CreateDenoiser(microphone);
         // Masked after the noise reduction: RNNoise is trained on natural voices.
-        var masker = new MaskedSource((ISampleProvider?)denoiser ?? microphone, _maskStyle);
+        var masker = new MaskedSource((ISampleProvider?)denoiser ?? microphone);
         var channel = new MixerChannel(name, masker, monitorEnabled: false);
         channel.FadeTo(_microphoneLive ? 1f : 0f, TimeSpan.Zero);
         _microphones[channel] = microphone;

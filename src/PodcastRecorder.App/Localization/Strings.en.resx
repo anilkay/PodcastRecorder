@@ -38,7 +38,7 @@
   Ctrl+Shift+R    Stop recording and save
   Ctrl+M          Microphone off / on
   Ctrl+B          Drop a chapter marker (MP3/M4A/FLAC chapters)
-  Ctrl+K          Mask / unmask the voice
+  Ctrl+K          Voice mask on / off
 
 Live stream
   Ctrl+L          Go live
@@ -421,19 +421,6 @@ shown in each pad&apos;s corner)
   <data name="Main_RecordingBackup" xml:space="preserve"><value> (+ backup)</value></data>
   <data name="Main_BackupFailed" xml:space="preserve"><value> · Could not open the backup: {0}</value></data>
   <data name="Main_BackupError" xml:space="preserve"><value>The backup stopped (the recording goes on): {0}</value></data>
-  <data name="Mask_Off" xml:space="preserve"><value>Mask voice</value></data>
-  <data name="Mask_On" xml:space="preserve"><value>Voice MASKED</value></data>
-  <data name="Mask_Tip" xml:space="preserve"><value>Disguises the speaker's voice so they cannot be recognised, while every word stays clear (like an anonymous interview). The mask sits on the microphone: the recording, its tracks, the backup, the stream and the headphones only get the masked voice, and the real voice is never written anywhere. To mask just one microphone (a guest's), use the Mask box on its strip. (Ctrl+K)</value></data>
-  <data name="Mask_Style" xml:space="preserve"><value>Mask</value></data>
-  <data name="Mask_StyleTip" xml:space="preserve"><value>How the masked voice sounds. Deep: pitch and timbre five semitones down, the anonymous-interview voice. High: five semitones up. Robot: nothing of the speaker's pitch is left, the words come out in a monotone robot voice. Can be changed while recording.</value></data>
-  <data name="Mask_Deep" xml:space="preserve"><value>Deep (anonymous)</value></data>
-  <data name="Mask_High" xml:space="preserve"><value>High</value></data>
-  <data name="Mask_Robot" xml:space="preserve"><value>Robot</value></data>
-  <data name="Mask_NoMicrophone" xml:space="preserve"><value>There is no microphone to mask; add a microphone first.</value></data>
-  <data name="Strip_Mask" xml:space="preserve"><value>Mask</value></data>
-  <data name="Strip_MaskTip" xml:space="preserve"><value>Masks the voice on this microphone; only the masked voice reaches the recording and the stream. Ctrl+K masks every microphone at once.</value></data>
-  <data name="Edit_MaskVoice" xml:space="preserve"><value>Mask the voice</value></data>
-  <data name="Edit_MaskVoiceTip" xml:space="preserve"><value>Disguises the voice in the edited copy (and in the automatic edit) with the mask style picked on the Record tab. With no cuts ticked it only writes a masked copy; no analysis needed. The original file is left as it is.</value></data>
   <data name="Update_Available" xml:space="preserve"><value>A new version is out: {0} (you have {1})</value></data>
   <data name="Update_Download" xml:space="preserve"><value>Download</value></data>
   <data name="Update_WhatsNew" xml:space="preserve"><value>What's new</value></data>
@@ -449,4 +436,17 @@ shown in each pad&apos;s corner)
   <data name="Edit_KindBreath" xml:space="preserve"><value>Breath</value></data>
   <data name="Edit_FindingBreaths" xml:space="preserve"><value>Looking for breaths…</value></data>
   <data name="Edit_BreathsSelect" xml:space="preserve"><value>Breaths:</value></data>
+  <data name="Mask_None" xml:space="preserve"><value>None</value></data>
+  <data name="Mask_Deep" xml:space="preserve"><value>Deep</value></data>
+  <data name="Mask_High" xml:space="preserve"><value>High</value></data>
+  <data name="Mask_Robot" xml:space="preserve"><value>Robot</value></data>
+  <data name="Mask_Label" xml:space="preserve"><value>Voice mask</value></data>
+  <data name="Mask_Mixed" xml:space="preserve"><value>per microphone</value></data>
+  <data name="Mask_Status" xml:space="preserve"><value>Voice mask: {0}</value></data>
+  <data name="Mask_Tip" xml:space="preserve"><value>Disguises the speaker's voice so they cannot be recognised, while every word stays clear. None: the voice as it is. Deep: five semitones down (the anonymous-interview voice). High: five semitones up. Robot: nothing of the speaker's pitch is left. The choice here applies to every microphone; to mask just one (a guest's), use the Mask box on its strip. The recording, its tracks, the backup, the stream and the headphones only get the masked voice. Ctrl+K switches the mask on and off.</value></data>
+  <data name="Mask_MixedTip" xml:space="preserve"><value>The microphones have different masks; each one's is shown on its strip. A mask picked here is applied to all of them.</value></data>
+  <data name="Mask_NoMicrophone" xml:space="preserve"><value>There is no microphone to mask; add a microphone first.</value></data>
+  <data name="Strip_Mask" xml:space="preserve"><value>Mask</value></data>
+  <data name="Strip_MaskTip" xml:space="preserve"><value>The voice mask of this microphone only. With None the voice stays as it is.</value></data>
+  <data name="Edit_MaskVoiceTip" xml:space="preserve"><value>Disguises the voice in the edited copy (and in the automatic edit). With None the voice stays as it is. With no cuts ticked it only writes a masked copy; no analysis needed. The original file is left as it is.</value></data>
 </root>

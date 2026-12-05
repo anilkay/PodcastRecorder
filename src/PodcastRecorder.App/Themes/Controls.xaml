@@ -209,20 +209,18 @@
         </Style.Triggers>
     </Style>
 
-    <!-- The voice mask switch: accent-coloured while voices are masked. -->
-    <Style x:Key="MaskToggle" TargetType="ToggleButton" BasedOn="{StaticResource AppToggleButton}">
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+    <!-- The voice mask picker on the record bar: accent-coloured while a voice is masked. -->
+    <Style x:Key="MaskPanel" TargetType="Border">
         <Setter Property="Height" Value="38" />
-        <Setter Property="Padding" Value="14,0" />
-        <Setter Property="services:ButtonAssist.Icon" Value="&#xE72E;" />
-        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Style.Triggers>
-            <Trigger Property="IsChecked" Value="True">
+            <DataTrigger Binding="{Binding IsVoiceMasked}" Value="True">
                 <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-            </Trigger>
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 
