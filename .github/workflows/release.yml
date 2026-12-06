@@ -1,7 +1,7 @@
 name: release
 
-# Push a tag such as v0.0.1 to build, test and publish a release: the Windows (WPF) app as a zip and
-# an MSI installer, the Avalonia app for Linux as a tar.gz and an AppImage, and for macOS as a zipped .app bundle.
+# Push a tag such as v0.0.1 to build, test and publish a release: the Windows (WPF) app as a zip,
+# an MSI installer and an MSIX package, the Avalonia app for Linux as a tar.gz and an AppImage, and for macOS as a zipped .app bundle.
 on:
   push:
     tags: ['v*']
@@ -79,6 +79,9 @@ jobs:
           dotnet build src/PodcastRecorder.Installer --configuration Release -p:Version=$version `
             -p:AppPublishDir="$PWD/publish/PodcastRecorder"
           Copy-Item "src/PodcastRecorder.Installer/bin/x64/Release/PodcastRecorder-$version-win-x64.msi" .
+          # And as an MSIX (unsigned: installs with Add-AppxPackage -AllowUnsigned, see README).
+          ./src/PodcastRecorder.Msix/build-msix.ps1 -PublishDir publish/PodcastRecorder -Version $version `
+            -Output "PodcastRecorder-$version-win-x64.msix"
       - uses: actions/download-artifact@v7
         with:
           merge-multiple: true
@@ -87,5 +90,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create '${{ github.ref_name }}' (Get-ChildItem PodcastRecorder-*.msi, PodcastRecorder-*.zip, PodcastRecorder-*.tar.gz, PodcastRecorder-*.AppImage).FullName `
+          gh release create '${{ github.ref_name }}' (Get-ChildItem PodcastRecorder-*.msi, PodcastRecorder-*.msix, PodcastRecorder-*.zip, PodcastRecorder-*.tar.gz, PodcastRecorder-*.AppImage).FullName `
             --title 'Podcast Recorder ${{ github.ref_name }}' --generate-notes

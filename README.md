@@ -148,6 +148,16 @@ dotnet build src/PodcastRecorder.Installer -c Release
 
 Çıktı: `src/PodcastRecorder.Installer/bin/x64/Release/PodcastRecorder-<sürüm>-win-x64.msi`.
 
+### MSIX paketi (deneme)
+
+Release'te `PodcastRecorder-<sürüm>-win-x64.msix` da var. MSIX, Windows'un yeni paket biçimidir: temiz kurulup temiz kaldırılır, uygulama Başlat menüsünde ve Ayarlar › Gizlilik › Mikrofon listesinde kendi adıyla görünür. Paket henüz imzalı olmadığından çift tıklayınca kurulmaz; **yönetici olarak açılmış** PowerShell'de kurulur (`-AllowUnsigned` Windows 11'de var; Windows 10'da çalışmayabilir):
+
+```powershell
+Add-AppxPackage -Path .\PodcastRecorder-0.0.19-win-x64.msix -AllowUnsigned
+```
+
+Yeni sürüm aynı komutla eskisinin üzerine kurulur; kaldırmak için Ayarlar › Uygulamalar. MSIX sürümünün kaydettiği ayarlar kendi paket klasörüne yazılır, MSI ile kurulmuş sürümle paylaşılmaz. İkisinden birini seçin; çoğu kullanıcı için MSI daha kolaydır. İmzalı MSIX (çift tıklayınca kurulan) için kod imzalama sertifikası gerekir. Paket `src/PodcastRecorder.Msix/build-msix.ps1` ile yayınlanmış klasörden üretilir (Windows SDK'daki `makeappx.exe` ile).
+
 ## Linux ve macOS (Avalonia sürümü)
 
 `src/PodcastRecorder.Avalonia` aynı uygulamanın Avalonia ile yazılmış, Windows, Linux ve macOS'ta çalışan sürümüdür. ViewModel'ler ve ayarlar WPF uygulamasıyla ortaktır (aynı dosyalar derlenir), yalnızca arayüz ve birkaç platform servisi ayrıdır. Ses Windows'ta yine WASAPI ile, Linux ve macOS'ta PortAudio ile (ALSA, PulseAudio/PipeWire, Core Audio) çalınır ve kaydedilir.
@@ -224,6 +234,7 @@ git push origin v0.0.1
 | `src/PodcastRecorder.App` | WPF arayüzü (MVVM, CommunityToolkit.Mvvm); ViewModel'ler Avalonia sürümüyle ortak |
 | `src/PodcastRecorder.Avalonia` | Windows, Linux ve macOS için Avalonia arayüzü |
 | `src/PodcastRecorder.Installer` | WPF uygulamasının Windows yükleyicisi (WiX, MSI); solution'da değil, ayrı derlenir |
+| `src/PodcastRecorder.Msix` | MSIX paketi: manifest, simgeler ve `build-msix.ps1` |
 | `tests/PodcastRecorder.Audio.Tests` | Ses motoru birim testleri (xUnit) |
 
 ### Ses akışı

@@ -17,6 +17,9 @@ jobs:
       - run: dotnet test --configuration Release --no-build
       # The MSI installer (release.yml attaches it to releases); catches WiX errors before a tag does.
       - run: dotnet build src/PodcastRecorder.Installer --configuration Release
+      # The MSIX package, from the folder the installer build just published.
+      - run: ./src/PodcastRecorder.Msix/build-msix.ps1 -PublishDir src/PodcastRecorder.Installer/obj/app/Release -Version 0.0.0 -Output check.msix
+        shell: pwsh
 
   # The Avalonia app and the audio engine on Linux and macOS.
   cross-platform:
