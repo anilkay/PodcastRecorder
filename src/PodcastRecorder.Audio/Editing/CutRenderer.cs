@@ -81,7 +81,10 @@ internal static class CutRenderer
         {
             if (merged.Count > 0 && cut.Start - merged[^1].End < Math.Max(fadeFrames, 1))
             {
-                merged[^1] = (merged[^1].Start, Math.Max(merged[^1].End, cut.End), Math.Max(merged[^1].Pause, cut.Pause));
+                var last = merged[^1];
+                long end = Math.Max(last.End, cut.End);
+                long pause = cut.End <= last.End ? last.Pause : Math.Min(last.Pause, cut.Pause);
+                merged[^1] = (last.Start, end, pause);
             }
             else
             {
@@ -106,8 +109,7 @@ internal static class CutRenderer
             else
             {
                 long half = Math.Min(fadeFrames / 2, Math.Min(keptBefore, keptAfter) / 2);
-                // The room tone fades in and out over the crossfade, so it is never shorter than one.
-                spans.Add(new CutSpan(SpanKind.Inside, a, b, half, pause > 0 ? Math.Max(pause, half * 2) : 0));
+                spans.Add(new CutSpan(SpanKind.Inside, a, b, half, pause));
             }
         }
 
@@ -178,15 +180,23 @@ internal static class CutRenderer
             Span<float> mixed = stackalloc float[channels];
             if (pause > 0)
             {
-                // Out of the cut into room tone, the room tone itself, then into what follows.
+                // Fade strictly before [a, b) into room tone, hold room tone for `pause`, then fade into [b, ...).
                 var tone = room.Take(pause + length);
                 for (long k = 0; k < pause + length; k++)
                 {
                     for (int c = 0; c < channels; c++)
                     {
                         float sample = tone[k * channels + c];
-                        if (k < length) sample = sample * Gain(k, length, rising: true) + tailA[k * channels + c] * Gain(k, length, rising: false);
-                        else if (k >= pause) sample = sample * Gain(k - pause, length, rising: false) + headB[(k - pause) * channels + c] * Gain(k - pause, length, rising: true);
+                        if (k < fade)
+                        {
+                            sample = sample * Ramp(k, fade, rising: true) + tailA[k * channels + c] * Ramp(k, fade, rising: false);
+                        }
+                        else if (k >= pause + fade)
+                        {
+                            long j = k - (pause + fade);
+                            sample = sample * Ramp(j, fade, rising: false) + headB[(fade + j) * channels + c] * Ramp(j, fade, rising: true);
+                        }
+
                         mixed[c] = sample;
                     }
 
@@ -196,14 +206,14 @@ internal static class CutRenderer
                 return;
             }
 
+            float fadeOutGain, fadeInGain;
             for (long k = 0; k < length; k++)
             {
-                double t = (k + 0.5) / length * Math.PI / 2;
-                float fadeOut = (float)Math.Cos(t);
-                float fadeIn = (float)Math.Sin(t);
+                fadeOutGain = Ramp(k, length, rising: false);
+                fadeInGain = Ramp(k, length, rising: true);
                 for (int c = 0; c < channels; c++)
                 {
-                    mixed[c] = tailA[k * channels + c] * fadeOut + headB[k * channels + c] * fadeIn;
+                    mixed[c] = tailA[k * channels + c] * fadeOutGain + headB[k * channels + c] * fadeInGain;
                 }
 
                 output.Add(mixed, 1f);
@@ -222,14 +232,13 @@ internal static class CutRenderer
             }
         }
 
-        private static float Gain(long k, long length, bool rising) => Ramp(k, length, rising);
-
-        /// <summary>Equal-power gain at step <paramref name="k"/> of a fade <paramref name="length"/> frames long.</summary>
-        private static float Ramp(long k, long length, bool rising)
+        /// <summary>S-curve equal-power gain at step <paramref name="k"/> of a fade <paramref name="length"/> frames long.</summary>
+        internal static float Ramp(long k, long length, bool rising)
         {
             if (length <= 0) return 1f;
-            double t = (k + 0.5) / length * Math.PI / 2;
-            return (float)(rising ? Math.Sin(t) : Math.Cos(t));
+            double u = 0.5 - 0.5 * Math.Cos(Math.PI * (k + 0.5) / length);
+            double angle = u * (Math.PI / 2);
+            return (float)(rising ? Math.Sin(angle) : Math.Cos(angle));
         }
     }
 
@@ -240,15 +249,21 @@ internal static class CutRenderer
     internal sealed class RoomTone
     {
         /// <summary>Louder than this, in dBFS RMS, is not room tone but speech or music.</summary>
-        private const double LoudestDb = -40;
+        private const double LoudestDb = -32;
+
+        /// <summary>Quieter than this, in dBFS RMS, is digital silence (e.g. a muted mic), not room tone.</summary>
+        private const double QuietestDb = -92;
 
         private readonly int _channels;
         private readonly int _blockFrames;
         private readonly int _blocks;
+        private readonly int _shortBlocks;
         private readonly float[] _ring;
         private readonly double[] _blockEnergy;
         private float[]? _best;
         private double _bestEnergy = double.MaxValue;
+        private float[]? _shortBest;
+        private double _shortBestEnergy = double.MaxValue;
         private double _blockSum;
         private int _inBlock;
         private int _block;
@@ -260,6 +275,7 @@ internal static class CutRenderer
             _channels = channels;
             _blockFrames = Math.Max(1, (int)(rate * blockSeconds));
             _blocks = Math.Max(1, (int)Math.Round(windowSeconds / blockSeconds));
+            _shortBlocks = Math.Clamp((int)Math.Round(0.08 / blockSeconds), 1, _blocks);
             _ring = new float[_blockFrames * _blocks * channels];
             _blockEnergy = new double[_blocks];
         }
@@ -280,11 +296,59 @@ internal static class CutRenderer
             _blockSum = 0;
             _inBlock = 0;
             _block = (_block + 1) % _blocks;
+            if (_block == 0)
+            {
+                _windowEnergy = 0;
+                for (int i = 0; i < _blocks; i++) _windowEnergy += _blockEnergy[i];
+            }
+            else if (_windowEnergy < 0)
+            {
+                _windowEnergy = 0;
+            }
+
             if (_filled < _blocks) _filled++;
+
+            double minMeanSquare = Math.Pow(10, QuietestDb / 10);
+            double maxMeanSquare = Math.Pow(10, LoudestDb / 10);
+            double minBlockEnergy = minMeanSquare * _blockFrames * _channels;
+
+            if (_filled >= _shortBlocks)
+            {
+                double shortEnergy = 0;
+                bool hasDigitalSilence = false;
+                for (int i = 1; i <= _shortBlocks; i++)
+                {
+                    double blockEnergy = _blockEnergy[(_block - i + _blocks) % _blocks];
+                    if (blockEnergy < minBlockEnergy)
+                    {
+                        hasDigitalSilence = true;
+                        break;
+                    }
+
+                    shortEnergy += blockEnergy;
+                }
+
+                double shortMeanSquare = shortEnergy / (_shortBlocks * _blockFrames * _channels);
+                if (!hasDigitalSilence && shortEnergy < _shortBestEnergy && shortMeanSquare <= maxMeanSquare)
+                {
+                    _shortBestEnergy = shortEnergy;
+                    int shortLen = _shortBlocks * _blockFrames * _channels;
+                    _shortBest ??= new float[shortLen];
+                    int first = (_block - _shortBlocks + _blocks) % _blocks * _blockFrames * _channels;
+                    int tail = Math.Min(shortLen, _ring.Length - first);
+                    Array.Copy(_ring, first, _shortBest, 0, tail);
+                    if (tail < shortLen) Array.Copy(_ring, 0, _shortBest, tail, shortLen - tail);
+                }
+            }
+
             if (_filled < _blocks || _windowEnergy >= _bestEnergy) return;
 
-            double meanSquare = _windowEnergy / (_ring.Length);
-            if (meanSquare > Math.Pow(10, LoudestDb / 10)) return;
+            double meanSquare = _windowEnergy / _ring.Length;
+            if (meanSquare < minMeanSquare || meanSquare > maxMeanSquare) return;
+            for (int i = 0; i < _blocks; i++)
+            {
+                if (_blockEnergy[i] < minBlockEnergy) return;
+            }
 
             _bestEnergy = _windowEnergy;
             _best ??= new float[_ring.Length];
@@ -298,19 +362,20 @@ internal static class CutRenderer
         public float[] Take(long frames)
         {
             var tone = new float[frames * _channels];
-            if (_best is null) return tone;
+            var source = _best ?? _shortBest;
+            if (source is null) return tone;
 
-            long kept = _best.Length / _channels;
+            long kept = source.Length / _channels;
             long fade = Math.Min(kept / 4, _blockFrames);
-            long step = kept - fade;
+            long step = Math.Max(1, kept - fade);
             for (long start = 0; start < frames; start += step)
             {
                 for (long k = 0; k < kept && start + k < frames; k++)
                 {
                     double gain = 1;
-                    if (start > 0 && k < fade) gain = Math.Sin((k + 0.5) / fade * Math.PI / 2);
-                    else if (k >= step && start + step < frames) gain = Math.Cos((k - step + 0.5) / fade * Math.PI / 2);
-                    for (int c = 0; c < _channels; c++) tone[(start + k) * _channels + c] += (float)(_best[k * _channels + c] * gain);
+                    if (start > 0 && k < fade) gain = CutSpan.Ramp(k, fade, rising: true);
+                    else if (k >= step && start + step < frames) gain = CutSpan.Ramp(k - step, fade, rising: false);
+                    for (int c = 0; c < _channels; c++) tone[(start + k) * _channels + c] += (float)(source[k * _channels + c] * gain);
                 }
             }
 

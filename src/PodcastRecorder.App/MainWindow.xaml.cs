@@ -66,6 +66,8 @@ public partial class MainWindow : Window
     /// <summary>A ⚙ Ayarlar button: scroll even when the settings were already open on that tab.</summary>
     private void ServiceSettingsButton_Click(object sender, RoutedEventArgs e) => ScrollToServiceSettings();
 
+    private void AiClose_Click(object sender, RoutedEventArgs e) => AiExpander.IsExpanded = false;
+
     private void ScrollToServiceSettings() =>
         Dispatcher.BeginInvoke(() =>
         {

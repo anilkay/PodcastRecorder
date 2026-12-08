@@ -229,6 +229,45 @@ public class AutoEditTests
         Assert.Empty(RepeatMatcher.Match(words, Fillers));
     }
 
+    [Theory]
+    [InlineData("Geliyor mu?", "Geliyor")]
+    [InlineData("Evet.", "Evet,")]
+    [InlineData("Harika!", "Harika")]
+    public void Repeats_do_not_cut_across_sentence_endings(string first, string second)
+    {
+        var words = Words(first, second, "devam");
+
+        Assert.Empty(RepeatMatcher.Match(words, Fillers));
+    }
+
+    [Fact]
+    public void Repeats_still_cut_across_ellipses()
+    {
+        var words = new List<TimedWord>
+        {
+            new(TimeSpan.FromSeconds(0.0), TimeSpan.FromSeconds(0.4), "Şimdi...", 0.9),
+            new(TimeSpan.FromSeconds(0.8), TimeSpan.FromSeconds(1.2), "şimdi", 0.9),
+            new(TimeSpan.FromSeconds(1.3), TimeSpan.FromSeconds(1.8), "başlıyoruz", 0.9),
+        };
+
+        var cut = Assert.Single(RepeatMatcher.Match(words, Fillers));
+        Assert.Equal(words[1].Start, cut.End);
+    }
+
+    [Fact]
+    public void Punctuation_token_between_identical_words_is_not_treated_as_a_filler()
+    {
+        var words = new List<TimedWord>
+        {
+            new(TimeSpan.FromSeconds(0.0), TimeSpan.FromSeconds(0.3), "Yavaş", 0.9),
+            new(TimeSpan.FromSeconds(0.3), TimeSpan.FromSeconds(0.32), ",", 0.9),
+            new(TimeSpan.FromSeconds(0.35), TimeSpan.FromSeconds(0.65), "yavaş", 0.9),
+            new(TimeSpan.FromSeconds(0.7), TimeSpan.FromSeconds(1.0), "yürüdük", 0.9),
+        };
+
+        Assert.Empty(RepeatMatcher.Match(words, Fillers));
+    }
+
     /// <summary>Words 0.4 s long with 0.1 s between them.</summary>
     private static List<TimedWord> Words(params string[] texts) =>
         texts.Select((text, i) => new TimedWord(TimeSpan.FromSeconds(i * 0.5), TimeSpan.FromSeconds(i * 0.5 + 0.4), text, 0.9)).ToList();

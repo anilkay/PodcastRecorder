@@ -39,6 +39,12 @@ public partial class CutItemViewModel(CutRegion region, EditViewModel owner) : O
 
     public bool IsSilence => Region.Kind == CutKind.Silence;
 
+    public bool IsFiller => Region.Kind == CutKind.Filler;
+
+    public bool IsRepeat => Region.Kind == CutKind.Repeat;
+
+    public bool IsBreath => Region.Kind == CutKind.Breath;
+
     public string StartText => EditViewModel.FormatTime(Region.Start);
 
     public string DurationText => Loc.F("Edit_SecondsShort", Region.Duration.TotalSeconds);
@@ -401,6 +407,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
         bool fillers = DetectFillers || repeats;
         bool keepFillers = DetectFillers;
         bool breaths = Breaths != BreathAction.Off;
+        bool reduceNoise = ReduceNoise && IsNoiseReductionAvailable;
         var fillerList = FillerMatcher.ParseList(FillerWords);
         // Silence detection is quick; most of the time goes to Whisper.
         double silenceShare = fillers ? 0.1 : 1;
@@ -417,7 +424,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
             {
                 TimeSpan total;
                 using (var reader = AudioFiles.Open(path)) total = reader.TotalTime;
-                return (total, SilenceDetector.DetectFile(path, options, silenceProgress, token));
+                return (total, SilenceDetector.DetectFile(path, options, silenceProgress, token, reduceNoise));
             }, token);
             var found = silences.ToList();
             IReadOnlyList<TimeRange>? words = null;
@@ -425,7 +432,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
             if (fillers)
             {
                 var model = _whisperModel();
-                var language = string.IsNullOrWhiteSpace(_language()) ? "tr" : _language().Trim();
+                var language = string.IsNullOrWhiteSpace(_language()) ? null : _language().Trim();
                 try
                 {
                     using var detector = new FillerDetector(SpeechProviders.WhisperModelFolder, model);
@@ -443,7 +450,8 @@ public partial class EditViewModel : ObservableObject, IDisposable
                 }
 
                 // Whisper's word times are rough: the cut edges are moved onto the audio itself.
-                found = [.. await Task.Run(() => CutRefiner.RefineFile(path, found, options.KeptGap, words, token), token)];
+                found = [.. await Task.Run(() => CutRefiner.RefineFile(path, found, options.KeptGap, words, token, reduceNoise), token)];
+                found = Deduplicate(found);
             }
 
             if (breaths)
@@ -452,7 +460,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
                 var others = found;
                 var breathProgress = new Progress<double>(p => Progress = p);
                 found.AddRange(await Task.Run(() => BreathDetector.WithoutOverlaps(
-                    BreathDetector.DetectFile(path, words, breathProgress, token), others), token));
+                    BreathDetector.DetectFile(path, words, breathProgress, token, reduceNoise), others), token));
             }
 
             _length = length;
@@ -519,8 +527,42 @@ public partial class EditViewModel : ObservableObject, IDisposable
         }
 
         var picked = Regions();
-        var removed = CutList.TotalRemoved(picked, _length);
+        var removed = CutList.TotalRemoved(picked, _length, EditExporter.DefaultCrossfade);
         SummaryText = Loc.F("Edit_Summary", picked.Count, Cuts.Count, FormatTime(removed), FormatTime(_length), FormatTime(_length - removed));
+    }
+
+    /// <summary>Drops fillers already inside a repeat cut and Whisper hallucinations inside a silence cut.</summary>
+    internal static List<CutRegion> Deduplicate(IReadOnlyList<CutRegion> regions)
+    {
+        var silences = regions.Where(r => r.Kind == CutKind.Silence).ToList();
+        var activeRepeats = regions
+            .Where(r => r.Kind == CutKind.Repeat && !silences.Any(s => r.Start >= s.Start && r.End <= s.End))
+            .ToList();
+        var result = new List<CutRegion>(regions.Count);
+        foreach (var r in regions)
+        {
+            if (r.Kind is CutKind.Filler or CutKind.Repeat && silences.Any(s => r.Start >= s.Start && r.End <= s.End))
+            {
+                continue;
+            }
+
+            if (r.Kind == CutKind.Filler && r.Duration > TimeSpan.Zero
+                && activeRepeats.Any(rep => Overlap(r.Start, r.End, rep.Start, rep.End) > r.Duration / 2))
+            {
+                continue;
+            }
+
+            result.Add(r);
+        }
+
+        return result;
+    }
+
+    private static TimeSpan Overlap(TimeSpan aStart, TimeSpan aEnd, TimeSpan bStart, TimeSpan bEnd)
+    {
+        var start = aStart > bStart ? aStart : bStart;
+        var end = aEnd < bEnd ? aEnd : bEnd;
+        return end > start ? end - start : TimeSpan.Zero;
     }
 
     /// <summary>The ticked regions as the export takes them; breaths turned down or cut as picked.</summary>

@@ -54,6 +54,22 @@ public class SilenceDetectorTests
 
         Assert.Equal(1.0, region.Duration.TotalSeconds, 0.041);
     }
+
+    [Fact]
+    public void Trailing_decay_and_pre_sentence_breath_inside_a_pause_are_preserved()
+    {
+        // Word 0-1s, pause 1-2.5s (< -40 dB everywhere) with 240 ms trailing decay (-43 dB) and 240 ms breath (-43 dB) around -60 dB room, then word 2.5-3.5s.
+        var audio = Synth.Tone(1)
+            .Then(Synth.Noise(0.24, -43))
+            .Then(Synth.Noise(1.02, -60))
+            .Then(Synth.Noise(0.24, -43))
+            .Then(Synth.Tone(1));
+
+        var region = Assert.Single(SilenceDetector.Detect(audio.Provider(), new SilenceOptions()));
+
+        Assert.True(region.Start.TotalSeconds >= 1.24, $"cut trimmed trailing decay at {region.Start.TotalSeconds:F3}s");
+        Assert.True(region.End.TotalSeconds <= 2.26, $"cut trimmed pre-sentence breath at {region.End.TotalSeconds:F3}s");
+    }
 }
 
 public class CutListTests
@@ -98,6 +114,34 @@ public class CutListTests
 
         Assert.Equal((4.95, 5.55), (free.Start.TotalSeconds, free.End.TotalSeconds));
         Assert.Equal((4.98, 5.51), (tight.Start.TotalSeconds, tight.End.TotalSeconds));
+    }
+
+    [Fact]
+    public void Merging_a_silence_with_a_tight_filler_does_not_add_extra_pause()
+    {
+        CutRegion[] regions =
+        [
+            new(S(1.0), S(2.0), CutKind.Silence),
+            new(S(2.0), S(2.5), CutKind.Filler, Pause: S(0.18)),
+        ];
+
+        var cut = Assert.Single(CutList.Merge(regions, Length));
+
+        Assert.Equal(TimeSpan.Zero, cut.Pause);
+    }
+
+    [Fact]
+    public void Merging_two_adjacent_tight_fillers_keeps_a_pause()
+    {
+        CutRegion[] regions =
+        [
+            new(S(1.0), S(1.4), CutKind.Filler, Pause: S(0.18)),
+            new(S(1.41), S(1.8), CutKind.Filler, Pause: S(0.18)),
+        ];
+
+        var cut = Assert.Single(CutList.Merge(regions, Length, joinGap: S(0.035)));
+
+        Assert.Equal(S(0.18), cut.Pause);
     }
 
     private static CutRegion Region(double start, double end, CutKind kind, bool enabled = true) =>
@@ -278,6 +322,53 @@ public class EditExporterTests
         Assert.All(monitor, s => Assert.Equal(0.25f, s, 5));
         Assert.All(recording.Samples, s => Assert.Equal(0f, s));
         Assert.False(engine.Preview.IsPlaying);
+    }
+
+    [Fact]
+    public void Pause_splice_does_not_leak_cut_audio()
+    {
+        // Room noise around a loud filler [1.5, 2.0): nothing from inside [1.5, 2.0) should leak into fades or the pause.
+        using var source = Synth.Noise(1.5, -60).Then(Synth.Tone(0.5, 1000, level: 0.8)).Then(Synth.Noise(1.0, -60)).WriteTemp();
+        var cut = new TimeRange(TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(2.0), TimeSpan.FromSeconds(0.18));
+        using var output = new TempFile(".wav");
+
+        EditExporter.ExportTrack(new EditTrack(source.Path, Target(output.Path)), [cut], TimeSpan.FromMilliseconds(35));
+
+        var samples = Read(output.Path);
+        float peak = samples.Max(Math.Abs);
+        Assert.True(peak < 0.01f, $"cut audio leaked into output with peak {peak}");
+    }
+
+    [Fact]
+    public void RoomTone_ignores_digital_zeros_captures_untreated_room_and_short_fallback()
+    {
+        int rate = AudioFormat.SampleRate;
+        int channels = AudioFormat.Channels;
+
+        var room = new CutRenderer.RoomTone(rate, channels);
+        Feed(room, Synth.Silence(0.5));
+        Feed(room, Synth.Noise(0.5, -35));
+        var untreated = room.Take(rate / 10);
+        Assert.InRange(RmsDb(untreated), -38, -32);
+
+        var early = new CutRenderer.RoomTone(rate, channels);
+        Feed(early, Synth.Noise(0.12, -50));
+        var fallback = early.Take(rate / 10);
+        Assert.InRange(RmsDb(fallback), -53, -47);
+    }
+
+    private static void Feed(CutRenderer.RoomTone room, Synth synth)
+    {
+        for (int i = 0; i < synth.Samples.Length; i += AudioFormat.Channels)
+        {
+            room.Add(synth.Samples.AsSpan(i, AudioFormat.Channels));
+        }
+    }
+
+    private static double RmsDb(float[] samples)
+    {
+        double meanSquare = samples.Average(s => (double)s * s);
+        return meanSquare > 0 ? 10 * Math.Log10(meanSquare) : -120;
     }
 
     private static TimeRange Range(double start, double end) => new(TimeSpan.FromSeconds(start), TimeSpan.FromSeconds(end));

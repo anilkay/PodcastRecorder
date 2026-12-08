@@ -23,7 +23,8 @@ public static class CutList
             if (merged.Count > 0 && range.Start - merged[^1].End <= joinGap)
             {
                 var last = merged[^1];
-                merged[^1] = last with { End = range.End > last.End ? range.End : last.End, Pause = Max(range.Pause, last.Pause) };
+                var pause = range.End <= last.End ? last.Pause : Min(range.Pause, last.Pause);
+                merged[^1] = last with { End = range.End > last.End ? range.End : last.End, Pause = pause };
             }
             else
             {

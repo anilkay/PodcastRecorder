@@ -166,10 +166,22 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public partial string RecordingFolder { get; set; } = "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MasterVolumeText))]
     public partial double MasterVolume { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MonitorVolumeText))]
     public partial double MonitorVolume { get; set; }
+
+    public string MasterVolumeText => ChannelStripViewModel.FormatGain(MasterVolume);
+
+    public string MonitorVolumeText => ChannelStripViewModel.FormatGain(MonitorVolume);
+
+    [RelayCommand]
+    private void ResetMasterVolume() => MasterVolume = 1.0;
+
+    [RelayCommand]
+    private void ResetMonitorVolume() => MonitorVolume = 1.0;
 
     /// <summary>The on-air switch: off silences the microphone, on opens it and ducks the music.</summary>
     [ObservableProperty]

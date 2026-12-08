@@ -6,10 +6,12 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:PodcastRecorder.App.ViewModels"
+        xmlns:controls="clr-namespace:PodcastRecorder.App.Controls"
         xmlns:services="clr-namespace:PodcastRecorder.App.Services"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
-        Title="Podcast Recorder" Height="820" Width="1280" MinHeight="640" MinWidth="1000"
+        Title="Podcast Recorder" Height="840" Width="1300" MinHeight="660" MinWidth="1000"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}" FontSize="13">
     <!-- Keyboard shortcuts. Jingle pad keys (1-8, Q-I, A-K, Z-M by grid position) are handled in code-behind. -->
     <Window.InputBindings>
@@ -38,8 +40,8 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Recording bar -->
-        <Border Grid.Row="0" Padding="12,10">
+        <!-- Row 0: Studio Transport Bar (transport, mic/mask, timer capsule, LUFS capsule) -->
+        <Border Grid.Row="0" Padding="12,8">
             <Border.Style>
                 <Style TargetType="Border" BasedOn="{StaticResource PanelBorder}">
                     <Style.Triggers>
@@ -55,7 +57,6 @@
                     <!-- The app logo; the name and version are in the title bar and its tooltip. -->
                     <Image Source="{StaticResource LogoImage}" Width="28" Height="28" Margin="0,0,12,0" VerticalAlignment="Center"
                            ToolTip="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" />
-                    <!-- Red outline with a red dot; filled red with a pulsing white dot while recording. -->
                     <Button Style="{StaticResource RecordButton}" Command="{Binding StartRecordingCommand}" ToolTip="{loc:T Main_KaydiBaslatCtrlR}">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="11" Height="11" Margin="0,0,8,0" VerticalAlignment="Center">
@@ -110,170 +111,226 @@
                     <Button Style="{StaticResource TransportButton}" services:ButtonAssist.Icon="&#xE71A;" Command="{Binding StopRecordingCommand}"
                             Content="{loc:T Main_Durdur}" ToolTip="{loc:T Main_KaydiDurdurVeDosyayiKaydet}" />
                     <Button Style="{StaticResource TransportButton}" services:ButtonAssist.Icon="&#xE7C1;" Command="{Binding AddChapterMarkerCommand}"
-                            Content="{Binding ChapterButtonText}" ToolTip="{loc:T Main_ChapterMarkerTip}" />
+                            Content="{Binding ChapterButtonText}" Margin="0" ToolTip="{loc:T Main_ChapterMarkerTip}" />
+
+                    <Border Style="{StaticResource VerticalDivider}" Height="28" Margin="12,0" />
+
                     <ToggleButton Style="{StaticResource MicrophoneToggle}" IsChecked="{Binding IsMicrophoneLive}"
-                                  Content="{Binding MicrophoneButtonText}" Margin="6,0,0,0"
+                                  Content="{Binding MicrophoneButtonText}"
                                   ToolTip="{loc:T Main_KapaliykenMikrofonKaydaGirmezAcikken}" />
-                    <Border Style="{StaticResource MaskPanel}" Margin="6,0,0,0" ToolTip="{loc:T Mask_Tip}">
+                    <Border Style="{StaticResource MaskPanel}" ToolTip="{loc:T Mask_Tip}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{loc:T Mask_Label}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
                             <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}" DisplayMemberPath="Name"
-                                      Width="96" VerticalAlignment="Center" />
+                                      Width="92" VerticalAlignment="Center" />
                             <TextBlock Text="{loc:T Mask_Mixed}" VerticalAlignment="Center" Margin="8,0,0,0" FontStyle="Italic"
                                        Foreground="{DynamicResource MutedTextBrush}" ToolTip="{loc:T Mask_MixedTip}"
                                        Visibility="{Binding IsMaskMixed, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </Border>
-                    <TextBlock Text="{Binding ElapsedText}" FontFamily="Consolas" FontSize="28" FontWeight="SemiBold"
-                               VerticalAlignment="Center" Margin="14,0,10,0" />
-                    <TextBlock Text="{Binding StateText}" VerticalAlignment="Center" FontWeight="SemiBold"
-                               Foreground="{DynamicResource MutedTextBrush}" />
-                    <StackPanel VerticalAlignment="Center" Margin="14,0,16,0"
-                                ToolTip="{loc:T Main_SesYuksekligiEbuR128Anlik}">
-                        <TextBlock>
-                            <Run Text="{loc:T Main_Anlik}" Foreground="{DynamicResource MutedTextBrush}" />
-                            <Run Text="{Binding MomentaryLoudnessText, Mode=OneWay}" FontWeight="SemiBold" />
-                        </TextBlock>
-                        <TextBlock>
-                            <Run Text="{loc:T Main_Kayit}" Foreground="{DynamicResource MutedTextBrush}" />
-                            <Run Text="{Binding IntegratedLoudnessText, Mode=OneWay}" FontWeight="SemiBold" />
-                        </TextBlock>
-                    </StackPanel>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="{loc:T Main_Format}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <ComboBox ItemsSource="{Binding Encoders}" SelectedItem="{Binding SelectedEncoder}"
-                              DisplayMemberPath="DisplayName" Width="120" IsEnabled="{Binding IsIdle}" Margin="0,0,8,0" />
-                    <CheckBox Content="{loc:T Main_NormalizeEt}" IsChecked="{Binding NormalizeOnStop}" IsEnabled="{Binding IsIdle}"
-                              VerticalAlignment="Center" Margin="0,0,8,0" MinWidth="0"
-                              ToolTip="{loc:T Main_16LufsENormalizeEt}" />
-                    <CheckBox Content="{loc:T Main_AyriIzler}" IsChecked="{Binding RecordStems}" IsEnabled="{Binding IsIdle}"
-                              VerticalAlignment="Center" MinWidth="0"
-                              ToolTip="{loc:T Main_KarisimaEkOlarakHerKanali}" />
+                    <!-- Timer capsule -->
+                    <Border Style="{StaticResource SubPanelBorder}" Padding="10,4" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource MutedTextBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource RecordBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StateText}" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,-2" />
+                                <TextBlock Text="{Binding ElapsedText}" FontFamily="Consolas" FontSize="22" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- LUFS readout capsule -->
+                    <Border Style="{StaticResource SubPanelBorder}" Padding="10,4"
+                            ToolTip="{loc:T Main_SesYuksekligiEbuR128Anlik}">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock FontSize="12">
+                                <Run Text="{loc:T Main_Anlik}" Foreground="{DynamicResource MutedTextBrush}" />
+                                <Run Text=" " />
+                                <Run Text="{Binding MomentaryLoudnessText, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <TextBlock FontSize="12">
+                                <Run Text="{loc:T Main_Kayit}" Foreground="{DynamicResource MutedTextBrush}" />
+                                <Run Text=" " />
+                                <Run Text="{Binding IntegratedLoudnessText, Mode=OneWay}" FontFamily="Consolas" FontWeight="SemiBold" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- Devices and AI tools -->
+        <!-- Row 1: Update banner, pre-recording check, setup card, and AI expander -->
         <StackPanel Grid.Row="1">
-        <!-- "Yeni sürüm çıktı": shown when GitHub has a newer release. -->
-        <Border Style="{StaticResource PanelBorder}" Padding="12,6" Margin="0,10,0,0"
-                Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}"
-                Visibility="{Binding IsUpdateVisible, Converter={StaticResource BoolToVisibility}}">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:T Update_Dismiss}"
-                        Command="{Binding DismissUpdateCommand}" ToolTip="{loc:T Update_DismissTip}" Margin="0" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:T Update_WhatsNew}"
-                        Command="{Binding OpenUpdatePageCommand}" ToolTip="{loc:T Update_WhatsNewTip}" Margin="0,0,4,0" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE896;" Content="{loc:T Update_Download}"
-                        Command="{Binding DownloadUpdateCommand}" ToolTip="{loc:T Update_DownloadTip}" Margin="0,0,8,0" />
-                <TextBlock Text="{Binding UpdateText}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-            </DockPanel>
-        </Border>
-        <!-- Pre-recording check: the countdown while it runs, then one line per result. -->
-        <Border Style="{StaticResource PanelBorder}" Padding="12,8" Margin="0,10,0,0"
-                Visibility="{Binding IsCheckPanelVisible, Converter={StaticResource BoolToVisibility}}">
-            <DockPanel>
-                <DockPanel DockPanel.Dock="Top">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:T Check_Close}"
-                            Command="{Binding CloseCheckCommand}" />
-                    <TextBlock VerticalAlignment="Center">
-                        <Run Text="{loc:T Check_Title}" FontWeight="SemiBold" />
-                        <Run Text="  " />
-                        <Run Text="{Binding CheckSummary, Mode=OneWay}" Foreground="{DynamicResource MutedTextBrush}" />
-                    </TextBlock>
+            <!-- "Yeni sürüm çıktı": shown when GitHub has a newer release. -->
+            <Border Style="{StaticResource PanelBorder}" Padding="12,6" Margin="0,8,0,0"
+                    Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}"
+                    Visibility="{Binding IsUpdateVisible, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:T Update_Dismiss}"
+                            Command="{Binding DismissUpdateCommand}" ToolTip="{loc:T Update_DismissTip}" Margin="0" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:T Update_WhatsNew}"
+                            Command="{Binding OpenUpdatePageCommand}" ToolTip="{loc:T Update_WhatsNewTip}" Margin="0,0,4,0" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE896;" Content="{loc:T Update_Download}"
+                            Command="{Binding DownloadUpdateCommand}" ToolTip="{loc:T Update_DownloadTip}" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding UpdateText}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
-                <StackPanel DockPanel.Dock="Top" Margin="0,6,0,0" Visibility="{Binding IsChecking, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding CheckPrompt}" FontSize="16" FontWeight="SemiBold" />
-                    <ProgressBar Height="6" Minimum="0" Maximum="1" Value="{Binding CheckProgress, Mode=OneWay}" Margin="0,6,0,0" />
-                </StackPanel>
-                <ItemsControl ItemsSource="{Binding CheckResults}" Margin="0,4,0,0">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel Margin="0,2">
-                                <TextBlock DockPanel.Dock="Left" Text="{Binding Symbol}" FontWeight="Bold" Width="18">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{DynamicResource LiveBrush}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
-                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding IsProblem}" Value="True">
-                                                    <Setter Property="Foreground" Value="{DynamicResource RecordBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                            </DockPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </DockPanel>
-        </Border>
-        <WrapPanel Orientation="Horizontal" Margin="4,10,0,6">
-            <Button Command="{Binding ToggleCheckCommand}" Content="{Binding CheckButtonText}" services:ButtonAssist.Icon="&#xE9D9;"
-                    Margin="0,0,8,0" ToolTip="{loc:T Check_ButtonTip}" />
-            <CheckBox Content="{loc:T Main_Backup}" IsChecked="{Binding BackupRecording}" IsEnabled="{Binding IsIdle}"
-                      VerticalAlignment="Center" MinWidth="0" Margin="0,0,16,0" ToolTip="{loc:T Main_BackupTip}" />
-            <TextBlock Text="{loc:T Main_MikrofonEkle}" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding InputToAdd}" DisplayMemberPath="Name"
-                      Width="210" IsEnabled="{Binding IsIdle}" Margin="0,0,6,0" />
-            <Button Content="{loc:T Main_Ekle}" services:ButtonAssist.Icon="&#xE710;" Command="{Binding AddMicrophoneCommand}" Margin="0,0,16,0" />
-            <CheckBox Content="{loc:T Main_NoiseReduction}" IsChecked="{Binding NoiseReductionEnabled}" IsEnabled="{Binding IsNoiseReductionAvailable}"
-                      MinWidth="0" VerticalAlignment="Center" Margin="0,0,16,0"
-                      ToolTip="{Binding NoiseReductionTip}" ToolTipService.ShowOnDisabled="True" />
-            <TextBlock Text="{loc:T Main_DinlemeCikisiKulaklik}" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="Name"
-                      Width="220" IsEnabled="{Binding IsIdle}" Margin="0,0,16,0" />
-            <CheckBox Content="{loc:T Main_Ducking}" IsChecked="{Binding DuckingEnabled}" MinWidth="0"
-                      VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{loc:T Main_MikrofonAcikkenYaDaKonusunca}" />
-            <Slider Minimum="-30" Maximum="-3" Value="{Binding DuckLevelDb}" Width="100" VerticalAlignment="Center"
-                    SmallChange="1" LargeChange="3" IsSnapToTickEnabled="True" TickFrequency="1"
-                    IsEnabled="{Binding DuckingEnabled}" ToolTip="{loc:T Main_MikrofonAcikkenMuziginSeviyesi}" />
-            <TextBlock Text="{Binding DuckLevelDb, StringFormat={}{0:0} dB}" VerticalAlignment="Center" Margin="6,0,16,0" />
-            <ComboBox ItemsSource="{Binding DuckingModes}" SelectedItem="{Binding SelectedDuckingMode}" DisplayMemberPath="Name"
-                      Width="160" IsEnabled="{Binding DuckingEnabled}" Margin="0,0,8,0" />
-            <StackPanel Orientation="Horizontal" Visibility="{Binding IsVoiceDucking, Converter={StaticResource BoolToVisibility}}"
-                        ToolTip="{loc:T Main_MikrofonBuSeviyeyiGecinceKonusma}">
-                <TextBlock Text="{loc:T Main_Esik}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <Slider Minimum="-60" Maximum="-10" Value="{Binding VoiceThresholdDb}" Width="100" VerticalAlignment="Center"
-                        IsSnapToTickEnabled="True" TickFrequency="1" />
-                <TextBlock Text="{Binding VoiceThresholdDb, StringFormat={}{0:0} dB}" VerticalAlignment="Center" Margin="6,0,6,0" />
-                <Ellipse Width="10" Height="10" VerticalAlignment="Center" ToolTip="{loc:T Main_KonusmaAlgilandi}">
-                    <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                            <Setter Property="Fill" Value="{DynamicResource BorderBrush}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsVoiceDetected}" Value="True">
-                                    <Setter Property="Fill" Value="{DynamicResource LiveBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Ellipse.Style>
-                </Ellipse>
-            </StackPanel>
-        </WrapPanel>
+            </Border>
 
-        <Expander x:Name="AiExpander" Margin="0,0,0,10" DataContext="{Binding Ai}">
-            <Expander.Header>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{loc:T Main_YapayZekaYaziyaCevirmeVe}" FontWeight="SemiBold" />
-                    <TextBlock Text="{loc:T Main_TranskriptCikariliyor}" Foreground="{DynamicResource MutedTextBrush}"
-                               Visibility="{Binding IsTranscribing, Converter={StaticResource BoolToVisibility}}" />
-                </StackPanel>
-            </Expander.Header>
-            <TextBlock Text="{loc:T Main_AraclarAsagidaKlasorGezginiVe}"
-                       Foreground="{DynamicResource MutedTextBrush}" FontSize="12" />
-        </Expander>
+            <!-- Pre-recording check: the countdown while it runs, then one line per result. -->
+            <Border Style="{StaticResource PanelBorder}" Padding="12,8" Margin="0,8,0,0"
+                    Visibility="{Binding IsCheckPanelVisible, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:T Check_Close}"
+                                Command="{Binding CloseCheckCommand}" Margin="0" />
+                        <TextBlock VerticalAlignment="Center">
+                            <Run Text="{loc:T Check_Title}" FontWeight="SemiBold" />
+                            <Run Text="  " />
+                            <Run Text="{Binding CheckSummary, Mode=OneWay}" Foreground="{DynamicResource MutedTextBrush}" />
+                        </TextBlock>
+                    </DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,6,0,0" Visibility="{Binding IsChecking, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding CheckPrompt}" FontSize="16" FontWeight="SemiBold" />
+                        <ProgressBar Height="6" Minimum="0" Maximum="1" Value="{Binding CheckProgress, Mode=OneWay}" Margin="0,6,0,0" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding CheckResults}" Margin="0,4,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,2">
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Symbol}" FontWeight="Bold" Width="18">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource LiveBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsProblem}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource RecordBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+
+            <!-- Setup & Device Strip -->
+            <Border Style="{StaticResource SubPanelBorder}" Margin="0,8,0,6" Padding="10,6">
+                <WrapPanel Orientation="Horizontal">
+                    <!-- Recording format & options -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2">
+                        <TextBlock Text="{loc:T Main_Format}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox ItemsSource="{Binding Encoders}" SelectedItem="{Binding SelectedEncoder}"
+                                  DisplayMemberPath="DisplayName" Width="120" IsEnabled="{Binding IsIdle}" Margin="0,0,10,0" />
+                        <CheckBox Content="{loc:T Main_NormalizeEt}" IsChecked="{Binding NormalizeOnStop}" IsEnabled="{Binding IsIdle}"
+                                  VerticalAlignment="Center" Margin="0,0,10,0" MinWidth="0" ToolTip="{loc:T Main_16LufsENormalizeEt}" />
+                        <CheckBox Content="{loc:T Main_AyriIzler}" IsChecked="{Binding RecordStems}" IsEnabled="{Binding IsIdle}"
+                                  VerticalAlignment="Center" Margin="0,0,10,0" MinWidth="0" ToolTip="{loc:T Main_KarisimaEkOlarakHerKanali}" />
+                        <CheckBox Content="{loc:T Main_Backup}" IsChecked="{Binding BackupRecording}" IsEnabled="{Binding IsIdle}"
+                                  VerticalAlignment="Center" MinWidth="0" Margin="0,0,10,0" ToolTip="{loc:T Main_BackupTip}" />
+                        <Button Command="{Binding ToggleCheckCommand}" Content="{Binding CheckButtonText}" services:ButtonAssist.Icon="&#xE9D9;"
+                                Margin="0" ToolTip="{loc:T Check_ButtonTip}" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource VerticalDivider}" Height="22" Margin="10,2" />
+
+                    <!-- Microphones, RNNoise, Headphones -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2">
+                        <TextBlock Text="{loc:T Main_MikrofonEkle}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding InputToAdd}" DisplayMemberPath="Name"
+                                  Width="180" IsEnabled="{Binding IsIdle}" Margin="0,0,6,0" />
+                        <Button Content="{loc:T Main_Ekle}" services:ButtonAssist.Icon="&#xE710;" Command="{Binding AddMicrophoneCommand}" Margin="0,0,12,0" />
+                        <CheckBox Content="{loc:T Main_NoiseReduction}" IsChecked="{Binding NoiseReductionEnabled}" IsEnabled="{Binding IsNoiseReductionAvailable}"
+                                  MinWidth="0" VerticalAlignment="Center" Margin="0,0,12,0"
+                                  ToolTip="{Binding NoiseReductionTip}" ToolTipService.ShowOnDisabled="True" />
+                        <TextBlock Text="{loc:T Main_DinlemeCikisiKulaklik}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="Name"
+                                  Width="185" IsEnabled="{Binding IsIdle}" Margin="0" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource VerticalDivider}" Height="22" Margin="10,2" />
+
+                    <!-- Ducking -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2">
+                        <CheckBox Content="{loc:T Main_Ducking}" IsChecked="{Binding DuckingEnabled}" MinWidth="0"
+                                  VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="{loc:T Main_MikrofonAcikkenYaDaKonusunca}" />
+                        <Slider Minimum="-30" Maximum="-3" Value="{Binding DuckLevelDb}" Width="90" VerticalAlignment="Center"
+                                SmallChange="1" LargeChange="3" IsSnapToTickEnabled="True" TickFrequency="1"
+                                IsEnabled="{Binding DuckingEnabled}" ToolTip="{loc:T Main_MikrofonAcikkenMuziginSeviyesi}" />
+                        <TextBlock Text="{Binding DuckLevelDb, StringFormat={}{0:0} dB}" FontFamily="Consolas" VerticalAlignment="Center" Margin="6,0,10,0" />
+                        <ComboBox ItemsSource="{Binding DuckingModes}" SelectedItem="{Binding SelectedDuckingMode}" DisplayMemberPath="Name"
+                                  Width="150" IsEnabled="{Binding DuckingEnabled}" Margin="0,0,8,0" />
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsVoiceDucking, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="{loc:T Main_MikrofonBuSeviyeyiGecinceKonusma}">
+                            <TextBlock Text="{loc:T Main_Esik}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Slider Minimum="-60" Maximum="-10" Value="{Binding VoiceThresholdDb}" Width="90" VerticalAlignment="Center"
+                                    IsSnapToTickEnabled="True" TickFrequency="1" />
+                            <TextBlock Text="{Binding VoiceThresholdDb, StringFormat={}{0:0} dB}" FontFamily="Consolas" VerticalAlignment="Center" Margin="6,0,6,0" />
+                            <Ellipse Width="10" Height="10" VerticalAlignment="Center" ToolTip="{loc:T Main_KonusmaAlgilandi}">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource BorderBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsVoiceDetected}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource LiveBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                        </StackPanel>
+                    </StackPanel>
+                </WrapPanel>
+            </Border>
+
+            <Expander x:Name="AiExpander" Margin="0,0,0,6" DataContext="{Binding Ai}">
+                <Expander.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE99A;" FontFamily="{StaticResource IconFont}" FontSize="14"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{loc:T Main_YapayZekaYaziyaCevirmeVe}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:T Main_TranskriptCikariliyor}" Foreground="{DynamicResource AccentBrush}"
+                                   Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"
+                                   Visibility="{Binding IsTranscribing, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Expander.Header>
+            </Expander>
         </StackPanel>
 
-        <!-- Recording (folder browser, playlist, jingle pad) and Düzenle tabs -->
-        <TabControl Grid.Row="2" Padding="0,8,0,0" BorderThickness="0" Background="Transparent" SelectedIndex="{Binding SelectedTab}">
-            <TabItem Header="{loc:T Main_TabRecord}">
+        <!-- Row 2: Recording (folder browser, playlist, jingle pad) and Düzenle tabs -->
+        <TabControl Grid.Row="2" Padding="0,8,0,0" BorderThickness="0" Background="Transparent"
+                    ItemContainerStyle="{StaticResource StudioTabItem}" SelectedIndex="{Binding SelectedTab}">
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE720;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,7,0" />
+                        <TextBlock Text="{loc:T Main_TabRecord}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -283,17 +340,22 @@
                         <ColumnDefinition Width="1.3*" />
                     </Grid.ColumnDefinitions>
 
+                    <!-- Browser -->
                     <Border Grid.Column="0" Style="{StaticResource PanelBorder}" DataContext="{Binding Browser}">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="{loc:T Main_KlasorGezgini}" Style="{StaticResource PanelTitle}" />
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
-                                <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE838;" Content="{loc:T Main_KlasorSec}" Command="{Binding ChooseFolderCommand}" />
-                                <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE74A;" Content="{loc:T Main_UstKlasor}" Command="{Binding UpCommand}" />
-                            </StackPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="{Binding CurrentFolder}" Foreground="{DynamicResource MutedTextBrush}"
-                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentFolder}" Margin="0,0,0,6" />
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE838;" Content="{loc:T Main_KlasorSec}" Command="{Binding ChooseFolderCommand}" />
+                                    <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE74A;" Content="{loc:T Main_UstKlasor}" Command="{Binding UpCommand}" Margin="0" />
+                                </StackPanel>
+                                <TextBlock Text="{loc:T Main_KlasorGezgini}" Style="{StaticResource PanelTitle}" Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <Border DockPanel.Dock="Top" Style="{StaticResource SubPanelBorder}" Padding="8,5" Margin="0,0,0,8">
+                                <TextBlock Text="{Binding CurrentFolder}" Foreground="{DynamicResource MutedTextBrush}"
+                                           FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding CurrentFolder}" />
+                            </Border>
                             <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Style="{StaticResource ErrorText}" />
-                            <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                            <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                        Text="{loc:T Main_CiftTikKlasoreGirYa}" />
                             <ListBox x:Name="BrowserList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
                                      PreviewMouseLeftButtonDown="BrowserList_PreviewMouseLeftButtonDown"
@@ -304,8 +366,8 @@
                                 </ListBox.InputBindings>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Icon}" Margin="0,0,6,0" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,1">
+                                            <TextBlock Text="{Binding Icon}" Margin="0,0,8,0" />
                                             <TextBlock Text="{Binding Name}" />
                                         </StackPanel>
                                     </DataTemplate>
@@ -314,10 +376,11 @@
                         </DockPanel>
                     </Border>
 
+                    <!-- Playlist -->
                     <Border Grid.Column="2" Style="{StaticResource PanelBorder}" DataContext="{Binding Playlist}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="{loc:T Main_CalmaListesi}" Style="{StaticResource PanelTitle}" />
-                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                                 <WrapPanel.Resources>
                                     <Style TargetType="Button" BasedOn="{StaticResource GhostButton}" />
                                 </WrapPanel.Resources>
@@ -328,67 +391,85 @@
                                 <Button services:ButtonAssist.Icon="&#xE70E;" Command="{Binding MoveUpCommand}" ToolTip="{loc:T Main_YukariTasi}" />
                                 <Button services:ButtonAssist.Icon="&#xE70D;" Command="{Binding MoveDownCommand}" ToolTip="{loc:T Main_AsagiTasi}" />
                                 <Button services:ButtonAssist.Icon="&#xE74D;" Content="{loc:T Main_Kaldir}" Command="{Binding RemoveCommand}" />
-                                <Button services:ButtonAssist.Icon="&#xE894;" Content="{loc:T Main_Temizle}" Command="{Binding ClearCommand}" />
+                                <Button services:ButtonAssist.Icon="&#xE894;" Content="{loc:T Main_Temizle}" Command="{Binding ClearCommand}" Margin="0" />
                             </WrapPanel>
-                            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                                <ProgressBar Height="6" Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
-                                             Foreground="{DynamicResource AccentBrush}" BorderThickness="0" />
-                                <DockPanel Margin="0,4,0,0">
-                                    <CheckBox DockPanel.Dock="Right" Content="{loc:T Main_BitinceSonrakineGec}" IsChecked="{Binding AutoAdvance}" />
-                                    <TextBlock Text="{Binding PositionText}" FontFamily="Consolas" />
-                                </DockPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
-                                            ToolTip="{loc:T Main_SarkilarArasindaBindirmeSuresi0}">
-                                    <TextBlock Text="{loc:T Main_Crossfade}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                    <Slider Minimum="0" Maximum="10" Value="{Binding CrossfadeSeconds}" Width="140" VerticalAlignment="Center"
-                                            IsSnapToTickEnabled="True" TickFrequency="0.5" SmallChange="0.5" LargeChange="1" />
-                                    <TextBlock Text="{Binding CrossfadeSeconds, StringFormat={loc:T Main_SecondsFormat}}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                            <Border DockPanel.Dock="Bottom" Style="{StaticResource SubPanelBorder}" Padding="10,8" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <ProgressBar Height="6" Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
+                                                 Foreground="{DynamicResource AccentBrush}" BorderThickness="0" />
+                                    <DockPanel Margin="0,6,0,0">
+                                        <CheckBox DockPanel.Dock="Right" Content="{loc:T Main_BitinceSonrakineGec}" IsChecked="{Binding AutoAdvance}" />
+                                        <TextBlock Text="{Binding PositionText}" FontFamily="Consolas" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
+                                                ToolTip="{loc:T Main_SarkilarArasindaBindirmeSuresi0}">
+                                        <TextBlock Text="{loc:T Main_Crossfade}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <Slider Minimum="0" Maximum="10" Value="{Binding CrossfadeSeconds}" Width="140" VerticalAlignment="Center"
+                                                IsSnapToTickEnabled="True" TickFrequency="0.5" SmallChange="0.5" LargeChange="1" />
+                                        <TextBlock Text="{Binding CrossfadeSeconds, StringFormat={loc:T Main_SecondsFormat}}" FontFamily="Consolas" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource ErrorText}" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource ErrorText}" />
-                            </StackPanel>
-                            <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AllowDrop="True"
-                                     DragOver="FileDrop_DragOver" Drop="Playlist_Drop">
-                                <ListBox.InputBindings>
-                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding PlayCommand}" />
-                                    <KeyBinding Key="Enter" Command="{Binding PlayCommand}" />
-                                    <KeyBinding Key="Delete" Command="{Binding RemoveCommand}" />
-                                </ListBox.InputBindings>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="▶ " Foreground="{DynamicResource AccentBrush}"
-                                                       Visibility="{Binding IsPlaying, Converter={StaticResource BoolToVisibility}}" />
-                                            <TextBlock Text="{Binding Title}" ToolTip="{Binding FilePath}">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                                                                <Setter Property="FontWeight" Value="SemiBold" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                            </Border>
+                            <Grid>
+                                <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AllowDrop="True"
+                                         DragOver="FileDrop_DragOver" Drop="Playlist_Drop">
+                                    <ListBox.InputBindings>
+                                        <MouseBinding Gesture="LeftDoubleClick" Command="{Binding PlayCommand}" />
+                                        <KeyBinding Key="Enter" Command="{Binding PlayCommand}" />
+                                        <KeyBinding Key="Delete" Command="{Binding RemoveCommand}" />
+                                    </ListBox.InputBindings>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,1">
+                                                <TextBlock Text="▶ " Foreground="{DynamicResource AccentBrush}"
+                                                           Visibility="{Binding IsPlaying, Converter={StaticResource BoolToVisibility}}" />
+                                                <TextBlock Text="{Binding Title}" ToolTip="{Binding FilePath}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Text="{loc:T Playlist_Empty}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"
+                                           TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
                         </DockPanel>
                     </Border>
 
+                    <!-- Jingle Pad -->
                     <Border Grid.Column="4" Style="{StaticResource PanelBorder}" DataContext="{Binding Jingles}">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                     <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE710;" Content="{loc:T Main_Sekme}"
                                             Command="{Binding NewBankCommand}" ToolTip="{loc:T Main_YeniJingleSekmesi}" />
                                     <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE74D;" Content="{loc:T Main_Sil}"
                                             Command="{Binding RemoveBankCommand}" ToolTip="{loc:T Main_SekmeyiSil}" />
-                                    <Button services:ButtonAssist.Icon="&#xE71A;" Content="{loc:T Main_TumunuDurdur}" Command="{Binding StopAllCommand}" Margin="4,0,0,0"
-                                            ToolTip="{loc:T Main_CalanButunJingleLariDurdur}" />
+                                    <Button Style="{StaticResource DangerButton}" services:ButtonAssist.Icon="&#xE71A;" Content="{loc:T Main_TumunuDurdur}"
+                                            Command="{Binding StopAllCommand}" Margin="4,0,0,0" ToolTip="{loc:T Main_CalanButunJingleLariDurdur}" />
                                 </StackPanel>
-                                <!-- The usage hint is a tooltip so the pads get the height. -->
-                                <TextBlock Text="{loc:T Main_JinglePaneli}" Style="{StaticResource PanelTitle}"
+                                <TextBlock Text="{loc:T Main_JinglePaneli}" Style="{StaticResource PanelTitle}" Margin="0" VerticalAlignment="Center"
                                            ToolTip="{loc:T Main_TiklaYaDaKosedekiTusa}" />
                             </DockPanel>
                             <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Style="{StaticResource ErrorText}" />
@@ -401,16 +482,18 @@
                                 <TabControl.ContentTemplate>
                                     <DataTemplate>
                                         <DockPanel Margin="0,6,0,0">
-                                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
-                                                <TextBlock Text="{loc:T Main_Ad}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="96" Margin="0,0,10,0" />
-                                                <TextBlock Text="{loc:T Main_Satir}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Rows}"
-                                                          Width="72" Margin="0,0,12,0" />
-                                                <TextBlock Text="{loc:T Main_Sutun}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Columns}"
-                                                          Width="72" />
-                                            </StackPanel>
+                                            <Border DockPanel.Dock="Top" Style="{StaticResource SubPanelBorder}" Padding="8,5" Margin="0,0,0,6">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{loc:T Main_Ad}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="96" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{loc:T Main_Satir}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                    <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Rows}"
+                                                              Width="68" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{loc:T Main_Sutun}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                    <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Columns}"
+                                                              Width="68" />
+                                                </StackPanel>
+                                            </Border>
                                             <ItemsControl ItemsSource="{Binding Cells}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -430,17 +513,25 @@
                                                             </Button.ContextMenu>
                                                             <Button.Template>
                                                                 <ControlTemplate TargetType="Button">
-                                                                    <Border x:Name="Cell" CornerRadius="6" BorderThickness="1"
-                                                                            BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource PanelBrush}" Padding="6">
+                                                                    <Border x:Name="Cell" CornerRadius="8" BorderThickness="1"
+                                                                            BorderBrush="{DynamicResource BtnBorderBrush}" Background="{DynamicResource BtnBackgroundBrush}" Padding="6">
                                                                         <Grid>
-                                                                            <TextBlock x:Name="KeyLabel" Text="{Binding Shortcut}" FontSize="10" FontWeight="SemiBold"
-                                                                                       HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-2,-4,0,0"
-                                                                                       Foreground="{DynamicResource MutedTextBrush}" />
+                                                                            <Border x:Name="KeyPill" Background="{DynamicResource SubPanelBrush}" CornerRadius="4"
+                                                                                    Padding="4,1" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                                                <TextBlock x:Name="KeyLabel" Text="{Binding Shortcut}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold"
+                                                                                           Foreground="{DynamicResource MutedTextBrush}" />
+                                                                            </Border>
                                                                             <TextBlock x:Name="Label" Text="{Binding Title}" TextWrapping="Wrap" TextAlignment="Center"
-                                                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                                                       FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,12,0,0" />
                                                                         </Grid>
                                                                     </Border>
                                                                     <ControlTemplate.Triggers>
+                                                                        <DataTrigger Binding="{Binding HasFile}" Value="False">
+                                                                            <Setter TargetName="Cell" Property="Background" Value="{DynamicResource SubPanelBrush}" />
+                                                                            <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+                                                                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                                                                            <Setter TargetName="Label" Property="FontWeight" Value="Normal" />
+                                                                        </DataTrigger>
                                                                         <Trigger Property="IsMouseOver" Value="True">
                                                                             <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                                                             <Setter TargetName="Cell" Property="Background" Value="{DynamicResource BtnHoverBrush}" />
@@ -448,12 +539,10 @@
                                                                         <Trigger Property="IsPressed" Value="True">
                                                                             <Setter TargetName="Cell" Property="Background" Value="{DynamicResource BtnPressedBrush}" />
                                                                         </Trigger>
-                                                                        <DataTrigger Binding="{Binding HasFile}" Value="False">
-                                                                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-                                                                        </DataTrigger>
                                                                         <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                                                                            <Setter TargetName="Cell" Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                                            <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                                            <Setter TargetName="Cell" Property="Background" Value="{DynamicResource AccentFillBrush}" />
+                                                                            <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource AccentFillBrush}" />
+                                                                            <Setter TargetName="KeyPill" Property="Background" Value="{DynamicResource AccentFillPressedBrush}" />
                                                                             <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
                                                                             <Setter TargetName="KeyLabel" Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
                                                                             <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
@@ -475,172 +564,201 @@
             </TabItem>
 
             <!-- Cutting silences and filler sounds out of a recording -->
-            <TabItem Header="{loc:T Main_TabEdit}">
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8C6;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,7,0" />
+                        <TextBlock Text="{loc:T Main_TabEdit}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
                 <Border Style="{StaticResource PanelBorder}" DataContext="{Binding Edit}">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="{loc:T Edit_Title}" Style="{StaticResource PanelTitle}" />
+                        <!-- Header + source picker -->
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:T Edit_Recording}" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,6,0" />
+                                <Border Style="{StaticResource SubPanelBorder}" Padding="8,4" Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding SourceName}" ToolTip="{Binding SourcePath}" FontWeight="SemiBold"
+                                               MaxWidth="420" TextTrimming="CharacterEllipsis" />
+                                </Border>
+                                <Button services:ButtonAssist.Icon="&#xE8E5;" Content="{loc:T Edit_ChooseFile}" Command="{Binding ChooseFileCommand}" Margin="0,0,12,0" />
+                                <CheckBox Content="{Binding StemsText}" IsChecked="{Binding IncludeStems}" VerticalAlignment="Center"
+                                          ToolTip="{loc:T Edit_IncludeStemsTip}" Margin="0"
+                                          Visibility="{Binding HasStems, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                            <TextBlock Text="{loc:T Edit_Title}" Style="{StaticResource PanelTitle}" Margin="0" VerticalAlignment="Center" />
+                        </DockPanel>
 
-                        <!-- The recording -->
-                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                            <TextBlock Text="{loc:T Edit_Recording}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding SourceName}" ToolTip="{Binding SourcePath}" FontWeight="SemiBold"
-                                       VerticalAlignment="Center" Margin="0,0,10,0" MaxWidth="460" TextTrimming="CharacterEllipsis" />
-                            <Button services:ButtonAssist.Icon="&#xE8E5;" Content="{loc:T Edit_ChooseFile}" Command="{Binding ChooseFileCommand}" Margin="0,0,16,0" />
-                            <CheckBox Content="{Binding StemsText}" IsChecked="{Binding IncludeStems}" VerticalAlignment="Center"
-                                      ToolTip="{loc:T Edit_IncludeStemsTip}"
-                                      Visibility="{Binding HasStems, Converter={StaticResource BoolToVisibility}}" />
-                        </WrapPanel>
+                        <!-- Card 1: One-click Auto-Edit -->
+                        <Border DockPanel.Dock="Top" Style="{StaticResource SubPanelBorder}" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="{loc:T Edit_AutoSection}" Style="{StaticResource SectionLabel}" />
+                                <WrapPanel>
+                                    <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE945;" Content="{loc:T Edit_AutoButton}"
+                                            Command="{Binding AutoEditCommand}" ToolTip="{loc:T Edit_AutoTip}" Margin="0,0,14,0" />
+                                    <CheckBox Content="{loc:T Edit_Level}" IsChecked="{Binding LevelVoice}" MinWidth="0" VerticalAlignment="Center"
+                                              Margin="0,0,14,0" ToolTip="{loc:T Edit_LevelTip}" IsEnabled="{Binding IsIdle}" />
+                                    <CheckBox Content="{loc:T Edit_Normalize}" IsChecked="{Binding NormalizeLoudness}" MinWidth="0" VerticalAlignment="Center"
+                                              Margin="0,0,6,0" ToolTip="{loc:T Edit_NormalizeTip}" IsEnabled="{Binding IsIdle}" />
+                                    <ComboBox ItemsSource="{Binding LoudnessPresets}" SelectedItem="{Binding SelectedLoudnessPreset}"
+                                              DisplayMemberPath="DisplayName" Width="210" IsEnabled="{Binding CanChangeLoudness}"
+                                              ToolTip="{loc:T Edit_PresetTip}" Margin="0,0,6,0" />
+                                    <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_CustomLufsTip}" Margin="0,0,10,0"
+                                                Visibility="{Binding IsCustomLoudness, Converter={StaticResource BoolToVisibility}}" IsEnabled="{Binding CanChangeLoudness}">
+                                        <Slider Minimum="-24" Maximum="-10" Value="{Binding CustomLufs}" Width="96" VerticalAlignment="Center"
+                                                IsSnapToTickEnabled="True" TickFrequency="0.5" SmallChange="0.5" LargeChange="1" />
+                                        <TextBlock Text="{Binding CustomLufs, StringFormat={}{0:0.0} LUFS}" FontFamily="Consolas" VerticalAlignment="Center" Margin="6,0,0,0" MinWidth="64" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_IntroTip}" Margin="0,0,12,0">
+                                        <TextBlock Text="{loc:T Edit_Intro}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding IntroName}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"
+                                                   MaxWidth="140" TextTrimming="CharacterEllipsis" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_ChooseMusic}" Command="{Binding ChooseIntroCommand}" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_ClearMusic}" Command="{Binding ClearIntroCommand}"
+                                                Visibility="{Binding HasIntro, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_OutroTip}" Margin="0,0,12,0">
+                                        <TextBlock Text="{loc:T Edit_Outro}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding OutroName}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"
+                                                   MaxWidth="140" TextTrimming="CharacterEllipsis" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_ChooseMusic}" Command="{Binding ChooseOutroCommand}" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_ClearMusic}" Command="{Binding ClearOutroCommand}"
+                                                Visibility="{Binding HasOutro, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:T Main_Format}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <ComboBox ItemsSource="{x:Static vm:EditViewModel.Encoders}" SelectedItem="{Binding SelectedAutoEncoder}"
+                                              DisplayMemberPath="DisplayName" Width="145" IsEnabled="{Binding IsIdle}" Margin="0,0,12,0" />
+                                    <CheckBox Content="{loc:T Edit_AutoOnStop}" IsChecked="{Binding AutoEditOnStop}" MinWidth="0" VerticalAlignment="Center"
+                                              ToolTip="{loc:T Edit_AutoOnStopTip}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
 
-                        <!-- The one-button edit: everything below, without asking -->
-                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                            <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE945;" Content="{loc:T Edit_AutoButton}"
-                                    Command="{Binding AutoEditCommand}" ToolTip="{loc:T Edit_AutoTip}" Margin="0,0,16,0" />
-                            <CheckBox Content="{loc:T Edit_Level}" IsChecked="{Binding LevelVoice}" MinWidth="0" VerticalAlignment="Center"
-                                      Margin="0,0,16,0" ToolTip="{loc:T Edit_LevelTip}" IsEnabled="{Binding IsIdle}" />
-                            <CheckBox Content="{loc:T Edit_Normalize}" IsChecked="{Binding NormalizeLoudness}" MinWidth="0" VerticalAlignment="Center"
-                                      Margin="0,0,6,0" ToolTip="{loc:T Edit_NormalizeTip}" IsEnabled="{Binding IsIdle}" />
-                            <ComboBox ItemsSource="{Binding LoudnessPresets}" SelectedItem="{Binding SelectedLoudnessPreset}"
-                                      DisplayMemberPath="DisplayName" Width="210" IsEnabled="{Binding CanChangeLoudness}"
-                                      ToolTip="{loc:T Edit_PresetTip}" Margin="0,0,6,0" />
-                            <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_CustomLufsTip}" Margin="0,0,10,0"
-                                        Visibility="{Binding IsCustomLoudness, Converter={StaticResource BoolToVisibility}}" IsEnabled="{Binding CanChangeLoudness}">
-                                <Slider Minimum="-24" Maximum="-10" Value="{Binding CustomLufs}" Width="100" VerticalAlignment="Center"
-                                        IsSnapToTickEnabled="True" TickFrequency="0.5" SmallChange="0.5" LargeChange="1" />
-                                <TextBlock Text="{Binding CustomLufs, StringFormat={}{0:0.0} LUFS}" VerticalAlignment="Center" Margin="6,0,0,0" MinWidth="64" />
+                        <!-- Card 2: Cleanup & Cut Detection Settings (single ReduceNoise & Mask controls) -->
+                        <Border DockPanel.Dock="Top" Style="{StaticResource SubPanelBorder}" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="{loc:T Edit_AnalysisSection}" Style="{StaticResource SectionLabel}" />
+                                <WrapPanel Margin="0,0,0,6">
+                                    <CheckBox Content="{loc:T Edit_ReduceNoise}" IsChecked="{Binding ReduceNoise}" MinWidth="0" VerticalAlignment="Center" Margin="0,0,16,0"
+                                              IsEnabled="{Binding CanChangeReduceNoise}" ToolTip="{Binding ReduceNoiseTip}" ToolTipService.ShowOnDisabled="True" />
+                                    <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_MaskVoiceTip}" IsEnabled="{Binding IsIdle}" Margin="0,0,16,0">
+                                        <TextBlock Text="{loc:T Mask_Label}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}" DisplayMemberPath="Name" Width="96" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsIdle}" ToolTip="{loc:T Edit_ThresholdTip}" Margin="0,0,14,0">
+                                        <TextBlock Text="{loc:T Edit_Threshold}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <Slider Minimum="-60" Maximum="-20" Value="{Binding SilenceThresholdDb}" Width="100" VerticalAlignment="Center"
+                                                IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="5" />
+                                        <TextBlock Text="{Binding SilenceThresholdDb, StringFormat={}{0:0} dB}" FontFamily="Consolas" VerticalAlignment="Center" Margin="6,0,0,0" MinWidth="44" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsIdle}" ToolTip="{loc:T Edit_MinSilenceTip}" Margin="0,0,14,0">
+                                        <TextBlock Text="{loc:T Edit_MinSilence}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <Slider Minimum="0.3" Maximum="3" Value="{Binding MinimumSilenceSeconds}" Width="100" VerticalAlignment="Center"
+                                                IsSnapToTickEnabled="True" TickFrequency="0.1" SmallChange="0.1" LargeChange="0.5" />
+                                        <TextBlock Text="{Binding MinimumSilenceSeconds, StringFormat={loc:T Main_SecondsFormat}}" FontFamily="Consolas" VerticalAlignment="Center" Margin="6,0,0,0" MinWidth="44" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsIdle}" ToolTip="{loc:T Edit_KeptGapTip}">
+                                        <TextBlock Text="{loc:T Edit_KeptGap}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <Slider Minimum="0.1" Maximum="1" Value="{Binding KeptGapSeconds}" Width="100" VerticalAlignment="Center"
+                                                IsSnapToTickEnabled="True" TickFrequency="0.05" SmallChange="0.05" LargeChange="0.1" />
+                                        <TextBlock Text="{Binding KeptGapSeconds, StringFormat={loc:T Edit_SecondsShort}}" FontFamily="Consolas" VerticalAlignment="Center" Margin="6,0,0,0" MinWidth="50" />
+                                    </StackPanel>
+                                </WrapPanel>
+                                <WrapPanel>
+                                    <CheckBox Content="{loc:T Edit_DetectFillers}" IsChecked="{Binding DetectFillers}" VerticalAlignment="Center"
+                                              Margin="0,0,12,0" ToolTip="{loc:T Edit_DetectFillersTip}" IsEnabled="{Binding IsIdle}" />
+                                    <CheckBox Content="{loc:T Edit_DetectRepeats}" IsChecked="{Binding DetectRepeats}" VerticalAlignment="Center"
+                                              Margin="0,0,12,0" ToolTip="{loc:T Edit_DetectRepeatsTip}" IsEnabled="{Binding IsIdle}" />
+                                    <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_BreathsTip}" Margin="0,0,12,0">
+                                        <TextBlock Text="{loc:T Edit_Breaths}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <ComboBox ItemsSource="{Binding BreathOptions}" SelectedItem="{Binding SelectedBreathOption}"
+                                                  DisplayMemberPath="DisplayName" Width="130" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Text="{loc:T Edit_FillerWords}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBox Text="{Binding FillerWords, UpdateSourceTrigger=PropertyChanged}" Width="300" Margin="0,0,12,0"
+                                             VerticalContentAlignment="Center" ToolTip="{loc:T Edit_FillerWordsTip}" IsEnabled="{Binding DetectFillers}" />
+                                    <Button services:ButtonAssist.Icon="&#xE721;" Content="{loc:T Edit_Analyze}" Command="{Binding AnalyzeCommand}" />
+                                    <Button services:ButtonAssist.Icon="&#xE711;" Content="{loc:T Main_Iptal}" Command="{Binding CancelCommand}" Margin="0" />
+                                </WrapPanel>
                             </StackPanel>
-                            <CheckBox Content="{loc:T Edit_ReduceNoise}" IsChecked="{Binding ReduceNoise}" MinWidth="0" VerticalAlignment="Center" Margin="6,0,16,0"
-                                      IsEnabled="{Binding CanChangeReduceNoise}" ToolTip="{Binding ReduceNoiseTip}" ToolTipService.ShowOnDisabled="True" />
-                            <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_MaskVoiceTip}" IsEnabled="{Binding IsIdle}" Margin="0,0,16,0">
-                                <TextBlock Text="{loc:T Mask_Label}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}" DisplayMemberPath="Name" Width="96" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_IntroTip}" Margin="0,0,16,0">
-                                <TextBlock Text="{loc:T Edit_Intro}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="{Binding IntroName}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"
-                                           MaxWidth="160" TextTrimming="CharacterEllipsis" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_ChooseMusic}" Command="{Binding ChooseIntroCommand}" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_ClearMusic}" Command="{Binding ClearIntroCommand}"
-                                        Visibility="{Binding HasIntro, Converter={StaticResource BoolToVisibility}}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_OutroTip}" Margin="0,0,16,0">
-                                <TextBlock Text="{loc:T Edit_Outro}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBlock Text="{Binding OutroName}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"
-                                           MaxWidth="160" TextTrimming="CharacterEllipsis" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_ChooseMusic}" Command="{Binding ChooseOutroCommand}" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_ClearMusic}" Command="{Binding ClearOutroCommand}"
-                                        Visibility="{Binding HasOutro, Converter={StaticResource BoolToVisibility}}" />
-                            </StackPanel>
-                            <TextBlock Text="{loc:T Main_Format}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox ItemsSource="{x:Static vm:EditViewModel.Encoders}" SelectedItem="{Binding SelectedAutoEncoder}"
-                                      DisplayMemberPath="DisplayName" Width="150" IsEnabled="{Binding IsIdle}" Margin="0,0,16,0" />
-                            <CheckBox Content="{loc:T Edit_AutoOnStop}" IsChecked="{Binding AutoEditOnStop}" MinWidth="0" VerticalAlignment="Center"
-                                      ToolTip="{loc:T Edit_AutoOnStopTip}" />
-                        </WrapPanel>
+                        </Border>
 
-                        <!-- How silences are found -->
-                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6" IsEnabled="{Binding IsIdle}">
-                            <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_ThresholdTip}" Margin="0,0,16,0">
-                                <TextBlock Text="{loc:T Edit_Threshold}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <Slider Minimum="-60" Maximum="-20" Value="{Binding SilenceThresholdDb}" Width="110" VerticalAlignment="Center"
-                                        IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="5" />
-                                <TextBlock Text="{Binding SilenceThresholdDb, StringFormat={}{0:0} dB}" VerticalAlignment="Center" Margin="6,0,0,0" MinWidth="44" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_MinSilenceTip}" Margin="0,0,16,0">
-                                <TextBlock Text="{loc:T Edit_MinSilence}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <Slider Minimum="0.3" Maximum="3" Value="{Binding MinimumSilenceSeconds}" Width="110" VerticalAlignment="Center"
-                                        IsSnapToTickEnabled="True" TickFrequency="0.1" SmallChange="0.1" LargeChange="0.5" />
-                                <TextBlock Text="{Binding MinimumSilenceSeconds, StringFormat={loc:T Main_SecondsFormat}}" VerticalAlignment="Center" Margin="6,0,0,0" MinWidth="44" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_KeptGapTip}">
-                                <TextBlock Text="{loc:T Edit_KeptGap}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <Slider Minimum="0.1" Maximum="1" Value="{Binding KeptGapSeconds}" Width="110" VerticalAlignment="Center"
-                                        IsSnapToTickEnabled="True" TickFrequency="0.05" SmallChange="0.05" LargeChange="0.1" />
-                                <TextBlock Text="{Binding KeptGapSeconds, StringFormat={loc:T Edit_SecondsShort}}" VerticalAlignment="Center" Margin="6,0,0,0" MinWidth="50" />
-                            </StackPanel>
-                        </WrapPanel>
-
-                        <!-- Fillers, and the analysis -->
-                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                            <CheckBox Content="{loc:T Edit_DetectFillers}" IsChecked="{Binding DetectFillers}" VerticalAlignment="Center"
-                                      Margin="0,0,12,0" ToolTip="{loc:T Edit_DetectFillersTip}" IsEnabled="{Binding IsIdle}" />
-                            <CheckBox Content="{loc:T Edit_DetectRepeats}" IsChecked="{Binding DetectRepeats}" VerticalAlignment="Center"
-                                      Margin="0,0,12,0" ToolTip="{loc:T Edit_DetectRepeatsTip}" IsEnabled="{Binding IsIdle}" />
-                            <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_BreathsTip}" Margin="0,0,12,0">
-                                <TextBlock Text="{loc:T Edit_Breaths}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <ComboBox ItemsSource="{Binding BreathOptions}" SelectedItem="{Binding SelectedBreathOption}"
-                                          DisplayMemberPath="DisplayName" Width="130" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock Text="{loc:T Edit_FillerWords}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBox Text="{Binding FillerWords, UpdateSourceTrigger=PropertyChanged}" Width="320" Margin="0,0,12,0"
-                                     VerticalContentAlignment="Center" ToolTip="{loc:T Edit_FillerWordsTip}" IsEnabled="{Binding DetectFillers}" />
-                            <Button services:ButtonAssist.Icon="&#xE721;" Content="{loc:T Edit_Analyze}" Command="{Binding AnalyzeCommand}" />
-                            <Button services:ButtonAssist.Icon="&#xE711;" Content="{loc:T Main_Iptal}" Command="{Binding CancelCommand}" />
-                        </WrapPanel>
                         <ProgressBar DockPanel.Dock="Top" Height="6" Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
                                      Foreground="{DynamicResource AccentBrush}" BorderThickness="0" Margin="0,0,0,4"
                                      Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,6"
                                    Foreground="{DynamicResource MutedTextBrush}" />
 
-                        <!-- Selection, time saved and export -->
-                        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                            <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" Margin="0,0,0,6" />
-                            <WrapPanel>
-                                <TextBlock Text="{loc:T Edit_Silences}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_All}" Command="{Binding SelectSilencesCommand}" CommandParameter="true" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_None}" Command="{Binding SelectSilencesCommand}" CommandParameter="false" Margin="0,0,12,0" />
-                                <TextBlock Text="{loc:T Edit_Fillers}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_All}" Command="{Binding SelectFillersCommand}" CommandParameter="true" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_None}" Command="{Binding SelectFillersCommand}" CommandParameter="false" Margin="0,0,12,0" />
-                                <TextBlock Text="{loc:T Edit_BreathsSelect}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_All}" Command="{Binding SelectBreathsCommand}" CommandParameter="true" />
-                                <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_None}" Command="{Binding SelectBreathsCommand}" CommandParameter="false" Margin="0,0,12,0" />
-                                <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE71A;" Content="{loc:T Edit_StopPreview}" Command="{Binding StopPreviewCommand}"
-                                        ToolTip="{loc:T Edit_PreviewHint}" Margin="0,0,24,0" />
-                                <CheckBox Content="{loc:T Edit_ReduceNoise}" IsChecked="{Binding ReduceNoise}" MinWidth="0" VerticalAlignment="Center" Margin="0,0,16,0"
-                                          IsEnabled="{Binding CanChangeReduceNoise}" ToolTip="{Binding ReduceNoiseTip}" ToolTipService.ShowOnDisabled="True" />
-                                <StackPanel Orientation="Horizontal" ToolTip="{loc:T Edit_MaskVoiceTip}" IsEnabled="{Binding IsIdle}" Margin="0,0,16,0">
-                                    <TextBlock Text="{loc:T Mask_Label}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                    <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}" DisplayMemberPath="Name" Width="96" />
-                                </StackPanel>
-                                <TextBlock Text="{loc:T Main_Format}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <ComboBox ItemsSource="{x:Static vm:EditViewModel.Encoders}" SelectedItem="{Binding SelectedEncoder}"
-                                          DisplayMemberPath="DisplayName" Width="150" Margin="0,0,8,0" />
-                                <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE74E;" Content="{loc:T Edit_Export}"
-                                        Command="{Binding ExportCommand}" ToolTip="{loc:T Edit_ExportTip}" />
-                                <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE838;" Content="{loc:T Edit_RevealExport}"
-                                        Command="{Binding RevealExportCommand}" />
-                            </WrapPanel>
-                        </StackPanel>
+                        <!-- Selection, time saved and export bar -->
+                        <Border DockPanel.Dock="Bottom" Style="{StaticResource SubPanelBorder}" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:T Main_Format}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <ComboBox ItemsSource="{x:Static vm:EditViewModel.Encoders}" SelectedItem="{Binding SelectedEncoder}"
+                                                  DisplayMemberPath="DisplayName" Width="145" Margin="0,0,8,0" />
+                                        <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE74E;" Content="{loc:T Edit_Export}"
+                                                Command="{Binding ExportCommand}" ToolTip="{loc:T Edit_ExportTip}" />
+                                        <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE838;" Content="{loc:T Edit_RevealExport}"
+                                                Command="{Binding RevealExportCommand}" Margin="0" />
+                                    </StackPanel>
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{loc:T Edit_Silences}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_All}" Command="{Binding SelectSilencesCommand}" CommandParameter="true" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_None}" Command="{Binding SelectSilencesCommand}" CommandParameter="false" Margin="0,0,12,0" />
+                                        <TextBlock Text="{loc:T Edit_Fillers}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_All}" Command="{Binding SelectFillersCommand}" CommandParameter="true" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_None}" Command="{Binding SelectFillersCommand}" CommandParameter="false" Margin="0,0,12,0" />
+                                        <TextBlock Text="{loc:T Edit_BreathsSelect}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_All}" Command="{Binding SelectBreathsCommand}" CommandParameter="true" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{loc:T Edit_None}" Command="{Binding SelectBreathsCommand}" CommandParameter="false" Margin="0,0,12,0" />
+                                        <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE71A;" Content="{loc:T Edit_StopPreview}" Command="{Binding StopPreviewCommand}"
+                                                ToolTip="{loc:T Edit_PreviewHint}" />
+                                    </WrapPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
 
-                        <!-- The cuts found; the column widths match the item template below. -->
-                        <Grid DockPanel.Dock="Top" Margin="13,0,6,4" TextElement.Foreground="{DynamicResource MutedTextBrush}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="34" />
-                                <ColumnDefinition Width="90" />
-                                <ColumnDefinition Width="80" />
-                                <ColumnDefinition Width="100" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="70" />
-                                <ColumnDefinition Width="220" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="1" Text="{loc:T Edit_ColTime}" />
-                            <TextBlock Grid.Column="2" Text="{loc:T Edit_ColDuration}" />
-                            <TextBlock Grid.Column="3" Text="{loc:T Edit_ColKind}" />
-                            <TextBlock Grid.Column="4" Text="{loc:T Edit_ColText}" />
-                            <TextBlock Grid.Column="5" Text="{loc:T Edit_ColConfidence}" />
-                        </Grid>
+                        <!-- Cuts list column header -->
+                        <Border DockPanel.Dock="Top" Background="{DynamicResource SubPanelBrush}" CornerRadius="6" Padding="13,5,6,5" Margin="0,0,0,4">
+                            <Grid TextElement.Foreground="{DynamicResource MutedTextBrush}" TextElement.FontSize="12" TextElement.FontWeight="SemiBold">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="34" />
+                                    <ColumnDefinition Width="90" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="220" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="1" Text="{loc:T Edit_ColTime}" />
+                                <TextBlock Grid.Column="2" Text="{loc:T Edit_ColDuration}" />
+                                <TextBlock Grid.Column="3" Text="{loc:T Edit_ColKind}" />
+                                <TextBlock Grid.Column="4" Text="{loc:T Edit_ColText}" />
+                                <TextBlock Grid.Column="5" Text="{loc:T Edit_ColConfidence}" />
+                            </Grid>
+                        </Border>
                         <Grid>
                             <ListBox ItemsSource="{Binding Cuts}" HorizontalContentAlignment="Stretch"
                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid>
+                                        <Grid Margin="0,1">
+                                            <Grid.Style>
+                                                <Style TargetType="Grid">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                                            <Setter Property="Opacity" Value="0.45" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Grid.Style>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="34" />
                                                 <ColumnDefinition Width="90" />
                                                 <ColumnDefinition Width="80" />
-                                                <ColumnDefinition Width="100" />
+                                                <ColumnDefinition Width="110" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="70" />
                                                 <ColumnDefinition Width="220" />
@@ -648,7 +766,42 @@
                                             <CheckBox Grid.Column="0" IsChecked="{Binding IsEnabled}" MinWidth="0" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding StartText}" FontFamily="Consolas" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="2" Text="{Binding DurationText}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="{Binding KindName}" VerticalAlignment="Center" />
+                                            <Border Grid.Column="3" CornerRadius="4" Padding="7,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource BadgeSilenceBg}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsFiller}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource BadgeFillerBg}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsRepeat}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource BadgeRepeatBg}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsBreath}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource BadgeBreathBg}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding KindName}" FontSize="11.5" FontWeight="SemiBold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource BadgeSilenceFg}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsFiller}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource BadgeFillerFg}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsRepeat}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource BadgeRepeatFg}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsBreath}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource BadgeBreathFg}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
                                             <TextBlock Grid.Column="4" Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Column="5" Text="{Binding ConfidenceText}" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource MutedTextBrush}" />
@@ -656,14 +809,14 @@
                                                 <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE768;" Content="{loc:T Edit_Original}"
                                                         Command="{Binding PlayOriginalCommand}" ToolTip="{loc:T Edit_PlayOriginalTip}" MinHeight="26" Padding="6,2" />
                                                 <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE8C6;" Content="{loc:T Edit_Cut}"
-                                                        Command="{Binding PlayEditedCommand}" ToolTip="{loc:T Edit_PlayEditedTip}" MinHeight="26" Padding="6,2" />
+                                                        Command="{Binding PlayEditedCommand}" ToolTip="{loc:T Edit_PlayEditedTip}" MinHeight="26" Padding="6,2" Margin="0" />
                                             </StackPanel>
                                         </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
                             <TextBlock Text="{loc:T Edit_Empty}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False">
+                                       TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -686,6 +839,11 @@
                 Visibility="{Binding IsExpanded, ElementName=AiExpander, Converter={StaticResource BoolToVisibility}}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE711;"
+                                Content="{loc:T Ai_ClosePanel}" Click="AiClose_Click" Margin="0" />
+                        <TextBlock Text="{loc:T Main_YapayZekaYaziyaCevirmeVe}" Style="{StaticResource PanelTitle}" Margin="0" VerticalAlignment="Center" />
+                    </DockPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -694,61 +852,65 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Speech to text -->
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="{loc:T Main_KonusmayiYaziyaCevirTranskript}" Style="{StaticResource PanelTitle}" />
-                            <WrapPanel>
-                                <TextBlock Text="{loc:T Main_Servis}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <ComboBox ItemsSource="{x:Static vm:AiViewModel.TranscriptionProviders}" DisplayMemberPath="Name"
-                                          SelectedValuePath="Id" SelectedValue="{Binding TranscriptionProvider}" Width="210" Margin="0,0,6,0" />
-                                <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE713;" Content="{loc:T Main_Ayarlar}" Command="{Binding OpenServiceSettingsCommand}" Click="ServiceSettingsButton_Click"
-                                        CommandParameter="{Binding TranscriptionProvider}" Margin="0,0,12,0"
-                                        ToolTip="{loc:T Main_SeciliServisinAnahtarVeModel}" />
-                                <TextBlock Text="{loc:T Main_Dil}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBox Text="{Binding Language, UpdateSourceTrigger=PropertyChanged}" Width="40"
-                                         ToolTip="{loc:T Main_TrEnDeBosBirakilirsa}" />
-                            </WrapPanel>
-                            <WrapPanel Margin="0,6,0,0">
-                                <CheckBox Content="{loc:T Main_KayitBitinceOtomatikCikar}" IsChecked="{Binding TranscribeOnStop}"
-                                          VerticalAlignment="Center" Margin="0,0,12,0"
-                                          ToolTip="{loc:T Main_KayitDosyasininYaninaAyniAdla}" />
-                                <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE8E5;" Content="{loc:T Main_DosyaSecVeCevir}" Command="{Binding TranscribeFileCommand}" />
-                                <Button services:ButtonAssist.Icon="&#xE711;" Content="{loc:T Main_Iptal}" Command="{Binding CancelTranscriptionCommand}" />
-                                <Button services:ButtonAssist.Icon="&#xE8A5;" Content="{loc:T Main_TranskriptiAc}" Command="{Binding OpenTranscriptCommand}" />
-                            </WrapPanel>
-                            <ProgressBar Height="6" Minimum="0" Maximum="1" Value="{Binding TranscriptionProgress, Mode=OneWay}"
-                                         Foreground="{DynamicResource AccentBrush}" BorderThickness="0" Margin="0,6,0,0"
-                                         Visibility="{Binding IsTranscribing, Converter={StaticResource BoolToVisibility}}" />
-                            <TextBlock Text="{Binding TranscriptionStatus}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                       Foreground="{DynamicResource MutedTextBrush}" />
-                        </StackPanel>
+                        <Border Grid.Column="0" Style="{StaticResource SubPanelBorder}">
+                            <StackPanel>
+                                <TextBlock Text="{loc:T Main_KonusmayiYaziyaCevirTranskript}" Style="{StaticResource PanelTitle}" />
+                                <WrapPanel>
+                                    <TextBlock Text="{loc:T Main_Servis}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <ComboBox ItemsSource="{x:Static vm:AiViewModel.TranscriptionProviders}" DisplayMemberPath="Name"
+                                              SelectedValuePath="Id" SelectedValue="{Binding TranscriptionProvider}" Width="210" Margin="0,0,6,0" />
+                                    <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE713;" Content="{loc:T Main_Ayarlar}" Command="{Binding OpenServiceSettingsCommand}" Click="ServiceSettingsButton_Click"
+                                            CommandParameter="{Binding TranscriptionProvider}" Margin="0,0,12,0"
+                                            ToolTip="{loc:T Main_SeciliServisinAnahtarVeModel}" />
+                                    <TextBlock Text="{loc:T Main_Dil}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBox Text="{Binding Language, UpdateSourceTrigger=PropertyChanged}" Width="40"
+                                             ToolTip="{loc:T Main_TrEnDeBosBirakilirsa}" />
+                                </WrapPanel>
+                                <WrapPanel Margin="0,8,0,0">
+                                    <CheckBox Content="{loc:T Main_KayitBitinceOtomatikCikar}" IsChecked="{Binding TranscribeOnStop}"
+                                              VerticalAlignment="Center" Margin="0,0,12,0"
+                                              ToolTip="{loc:T Main_KayitDosyasininYaninaAyniAdla}" />
+                                    <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE8E5;" Content="{loc:T Main_DosyaSecVeCevir}" Command="{Binding TranscribeFileCommand}" />
+                                    <Button services:ButtonAssist.Icon="&#xE711;" Content="{loc:T Main_Iptal}" Command="{Binding CancelTranscriptionCommand}" />
+                                    <Button services:ButtonAssist.Icon="&#xE8A5;" Content="{loc:T Main_TranskriptiAc}" Command="{Binding OpenTranscriptCommand}" Margin="0" />
+                                </WrapPanel>
+                                <ProgressBar Height="6" Minimum="0" Maximum="1" Value="{Binding TranscriptionProgress, Mode=OneWay}"
+                                             Foreground="{DynamicResource AccentBrush}" BorderThickness="0" Margin="0,8,0,0"
+                                             Visibility="{Binding IsTranscribing, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Text="{Binding TranscriptionStatus}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                           Foreground="{DynamicResource MutedTextBrush}" />
+                            </StackPanel>
+                        </Border>
 
                         <!-- Text to speech -->
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="{loc:T Main_MetindenSesAnonsJingle}" Style="{StaticResource PanelTitle}" />
-                            <WrapPanel>
-                                <TextBlock Text="{loc:T Main_Servis}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <ComboBox ItemsSource="{x:Static vm:AiViewModel.SynthesisProviders}" DisplayMemberPath="Name"
-                                          SelectedValuePath="Id" SelectedValue="{Binding SynthesisProvider}" Width="210" Margin="0,0,6,0" />
-                                <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE713;" Content="{loc:T Main_Ayarlar}" Command="{Binding OpenServiceSettingsCommand}" Click="ServiceSettingsButton_Click"
-                                        CommandParameter="{Binding SynthesisProvider}" Margin="0,0,12,0"
-                                        ToolTip="{loc:T Main_SeciliServisinAnahtarVeModel}" />
-                                <TextBlock Text="{loc:T Main_Ses}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <ComboBox ItemsSource="{Binding VoiceSuggestions}" Text="{Binding Voice, UpdateSourceTrigger=LostFocus}"
-                                          IsEditable="True" Width="210"
-                                          ToolTip="{loc:T Main_ListedenSecinYaDaServisteki}" />
-                            </WrapPanel>
-                            <TextBox Text="{Binding SpeechText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
-                                     TextWrapping="Wrap" Height="52" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto"
-                                     ToolTip="{loc:T Main_SeslendirilecekMetinOrSimdiKisa}" />
-                            <WrapPanel Margin="0,6,0,0">
-                                <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE767;" Content="{loc:T Main_SesiOlustur}" Command="{Binding SynthesizeCommand}"
-                                        ToolTip="{loc:T Main_DosyaKayitKlasorundekiAnonslarKlasor}" />
-                                <Button services:ButtonAssist.Icon="&#xE710;" Content="{loc:T Main_CalmaListesineEkle}" Command="{Binding AddSpeechToPlaylistCommand}" />
-                                <Button services:ButtonAssist.Icon="&#xE8A9;" Content="{loc:T Main_BosJingleHucresineAta}" Command="{Binding AssignSpeechToJingleCommand}" />
-                            </WrapPanel>
-                            <TextBlock Text="{Binding SynthesisStatus}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                       Foreground="{DynamicResource MutedTextBrush}" />
-                        </StackPanel>
+                        <Border Grid.Column="2" Style="{StaticResource SubPanelBorder}">
+                            <StackPanel>
+                                <TextBlock Text="{loc:T Main_MetindenSesAnonsJingle}" Style="{StaticResource PanelTitle}" />
+                                <WrapPanel>
+                                    <TextBlock Text="{loc:T Main_Servis}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <ComboBox ItemsSource="{x:Static vm:AiViewModel.SynthesisProviders}" DisplayMemberPath="Name"
+                                              SelectedValuePath="Id" SelectedValue="{Binding SynthesisProvider}" Width="210" Margin="0,0,6,0" />
+                                    <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE713;" Content="{loc:T Main_Ayarlar}" Command="{Binding OpenServiceSettingsCommand}" Click="ServiceSettingsButton_Click"
+                                            CommandParameter="{Binding SynthesisProvider}" Margin="0,0,12,0"
+                                            ToolTip="{loc:T Main_SeciliServisinAnahtarVeModel}" />
+                                    <TextBlock Text="{loc:T Main_Ses}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <ComboBox ItemsSource="{Binding VoiceSuggestions}" Text="{Binding Voice, UpdateSourceTrigger=LostFocus}"
+                                              IsEditable="True" Width="210"
+                                              ToolTip="{loc:T Main_ListedenSecinYaDaServisteki}" />
+                                </WrapPanel>
+                                <TextBox Text="{Binding SpeechText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
+                                         TextWrapping="Wrap" Height="52" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto"
+                                         ToolTip="{loc:T Main_SeslendirilecekMetinOrSimdiKisa}" />
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Style="{StaticResource PrimaryButton}" services:ButtonAssist.Icon="&#xE767;" Content="{loc:T Main_SesiOlustur}" Command="{Binding SynthesizeCommand}"
+                                            ToolTip="{loc:T Main_DosyaKayitKlasorundekiAnonslarKlasor}" />
+                                    <Button services:ButtonAssist.Icon="&#xE710;" Content="{loc:T Main_CalmaListesineEkle}" Command="{Binding AddSpeechToPlaylistCommand}" />
+                                    <Button services:ButtonAssist.Icon="&#xE8A9;" Content="{loc:T Main_BosJingleHucresineAta}" Command="{Binding AssignSpeechToJingleCommand}" Margin="0" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding SynthesisStatus}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                           Foreground="{DynamicResource MutedTextBrush}" />
+                            </StackPanel>
+                        </Border>
                     </Grid>
 
                     <!-- Tab order must match AiViewModel.ServiceSettingsTabs. -->
@@ -833,32 +995,36 @@
             </ScrollViewer>
         </Border>
 
-        <!-- Mixer: channel strips scroll sideways when there are many microphones -->
-        <DockPanel Grid.Row="3" Margin="0,12,0,0" Height="250" Visibility="{Binding IsMixerVisible, Converter={StaticResource BoolToVisibility}}">
-            <Border DockPanel.Dock="Right" Style="{StaticResource PanelBorder}" Width="120" Margin="8,0,0,0" Padding="8"
+        <!-- Row 3: Mixer: channel strips scroll sideways when there are many microphones -->
+        <DockPanel Grid.Row="3" Margin="0,10,0,0" Height="256" Visibility="{Binding IsMixerVisible, Converter={StaticResource BoolToVisibility}}">
+            <Border DockPanel.Dock="Right" Style="{StaticResource PanelBorder}" Width="124" Margin="8,0,0,0" Padding="8"
                     ToolTip="{loc:T Main_KulakliktaDuyulanSesinSeviyesiMikrof}">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{loc:T Main_Kulaklik}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource GainResetButton}" Content="{Binding MonitorVolumeText}"
+                            Command="{Binding ResetMonitorVolumeCommand}" ToolTip="{loc:T Strip_ResetVolumeTip}" HorizontalAlignment="Center" />
                     <Slider Orientation="Vertical" Minimum="0" Maximum="1.5" Value="{Binding MonitorVolume}"
                             SmallChange="0.05" LargeChange="0.1" HorizontalAlignment="Center" Margin="0,6,0,0" />
                 </DockPanel>
             </Border>
 
-            <Border DockPanel.Dock="Right" Style="{StaticResource PanelBorder}" Width="140" Margin="8,0,0,0" Padding="8"
+            <Border DockPanel.Dock="Right" Style="{StaticResource PanelBorder}" Width="148" Margin="8,0,0,0" Padding="8"
                     BorderBrush="{DynamicResource AccentBrush}" ToolTip="{loc:T Main_KaydaGidenToplamSes}">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{loc:T Main_MasterKayit}" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0"
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0"
                                 ToolTip="{loc:T Main_Kayit1DbYiGecmesin}">
                         <CheckBox Content="{loc:T Main_Limiter}" IsChecked="{Binding LimiterEnabled}" />
                         <Ellipse Width="8" Height="8" Margin="6,0,0,0" VerticalAlignment="Center" Fill="{DynamicResource WarningBrush}"
                                  Visibility="{Binding IsLimiting, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource GainResetButton}" Content="{Binding MasterVolumeText}"
+                            Command="{Binding ResetMasterVolumeCommand}" ToolTip="{loc:T Strip_ResetVolumeTip}" HorizontalAlignment="Center" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
                         <Slider Orientation="Vertical" Minimum="0" Maximum="1.5" Value="{Binding MasterVolume}"
                                 SmallChange="0.05" LargeChange="0.1" Margin="0,0,8,0" />
-                        <ProgressBar Style="{StaticResource VerticalMeter}" Value="{Binding MasterMeter.Left, Mode=OneWay}" />
-                        <ProgressBar Style="{StaticResource VerticalMeter}" Value="{Binding MasterMeter.Right, Mode=OneWay}" />
+                        <controls:LevelBar Value="{Binding MasterMeter.Left, Mode=OneWay}" Peak="{Binding MasterMeter.LeftPeak, Mode=OneWay}" />
+                        <controls:LevelBar Value="{Binding MasterMeter.Right, Mode=OneWay}" Peak="{Binding MasterMeter.RightPeak, Mode=OneWay}" />
                         <Ellipse Width="8" Height="8" Margin="4,0,0,0" VerticalAlignment="Top" Fill="{DynamicResource RecordBrush}"
                                  ToolTip="{loc:T Main_KirpilmaClip}"
                                  Visibility="{Binding MasterMeter.IsClipping, Converter={StaticResource BoolToVisibility}}" />
@@ -948,27 +1114,29 @@
             </ScrollViewer>
         </DockPanel>
 
-        <!-- Status -->
-        <DockPanel Grid.Row="4" Margin="4,10,0,0">
-            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE765;" Content="{loc:T Main_KisayollarF1}" Command="ApplicationCommands.Help" Margin="0" />
-            <ComboBox DockPanel.Dock="Right" ItemsSource="{x:Static vm:MainViewModel.Themes}" DisplayMemberPath="Name"
-                      SelectedItem="{Binding SelectedTheme}" Width="90" Margin="0,0,8,0" ToolTip="{loc:T Main_GorunumAcikKoyuYaDa}" />
-            <TextBlock DockPanel.Dock="Right" Text="{loc:T Main_Tema}" VerticalAlignment="Center" Margin="12,0,6,0" />
-            <!-- Each language is listed in its own name. -->
-            <ComboBox DockPanel.Dock="Right" ItemsSource="{x:Static vm:MainViewModel.Languages}" DisplayMemberPath="Name"
-                      SelectedItem="{Binding SelectedLanguage}" Width="150" Margin="0" ToolTip="{loc:T Main_LanguageTip}" />
-            <TextBlock DockPanel.Dock="Right" Text="{loc:T Main_Dil}" VerticalAlignment="Center" Margin="12,0,6,0" />
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,16,0">
-                <TextBlock Text="{loc:T Main_KayitKlasoru}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBlock Text="{Binding RecordingFolder}" VerticalAlignment="Center" MaxWidth="260"
-                           TextTrimming="CharacterEllipsis" ToolTip="{Binding RecordingFolder}" Margin="0,0,6,0" />
-                <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE70F;" Command="{Binding ChooseRecordingFolderCommand}" IsEnabled="{Binding IsIdle}" ToolTip="{loc:T Main_KayitKlasorunuDegistir}" />
-                <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE838;" Content="{loc:T Main_KlasoruAc}" Command="{Binding OpenRecordingFolderCommand}" />
-                <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE8EC;" Content="{loc:T Main_DosyaBilgileri}" Click="RecordingTags_Click" Margin="0"
-                        ToolTip="{loc:T Main_KaydaYazilacakBaslikSunucuProgram}" />
-            </StackPanel>
-            <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource MutedTextBrush}"
-                       TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}" VerticalAlignment="Center" />
-        </DockPanel>
+        <!-- Row 4: Status -->
+        <Border Grid.Row="4" Style="{StaticResource SubPanelBorder}" Margin="0,8,0,0" Padding="10,5">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE765;" Content="{loc:T Main_KisayollarF1}" Command="ApplicationCommands.Help" Margin="0" />
+                <ComboBox DockPanel.Dock="Right" ItemsSource="{x:Static vm:MainViewModel.Themes}" DisplayMemberPath="Name"
+                          SelectedItem="{Binding SelectedTheme}" Width="96" Margin="0,0,8,0" ToolTip="{loc:T Main_GorunumAcikKoyuYaDa}" />
+                <TextBlock DockPanel.Dock="Right" Text="{loc:T Main_Tema}" VerticalAlignment="Center" Margin="10,0,6,0" />
+                <!-- Each language is listed in its own name. -->
+                <ComboBox DockPanel.Dock="Right" ItemsSource="{x:Static vm:MainViewModel.Languages}" DisplayMemberPath="Name"
+                          SelectedItem="{Binding SelectedLanguage}" Width="145" Margin="0" ToolTip="{loc:T Main_LanguageTip}" />
+                <TextBlock DockPanel.Dock="Right" Text="{loc:T Main_Dil}" VerticalAlignment="Center" Margin="10,0,6,0" />
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0">
+                    <TextBlock Text="{loc:T Main_KayitKlasoru}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding RecordingFolder}" VerticalAlignment="Center" MaxWidth="240"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding RecordingFolder}" Margin="0,0,6,0" />
+                    <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE70F;" Command="{Binding ChooseRecordingFolderCommand}" IsEnabled="{Binding IsIdle}" ToolTip="{loc:T Main_KayitKlasorunuDegistir}" />
+                    <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE838;" Content="{loc:T Main_KlasoruAc}" Command="{Binding OpenRecordingFolderCommand}" />
+                    <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE8EC;" Content="{loc:T Main_DosyaBilgileri}" Click="RecordingTags_Click" Margin="0"
+                            ToolTip="{loc:T Main_KaydaYazilacakBaslikSunucuProgram}" />
+                </StackPanel>
+                <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource MutedTextBrush}"
+                           TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>

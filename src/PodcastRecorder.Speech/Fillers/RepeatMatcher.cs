@@ -40,7 +40,7 @@ public static class RepeatMatcher
         int at = 0;
         while (at < spoken.Count)
         {
-            int length = RepeatAt(words, spoken, at);
+            int length = RepeatAt(words, spoken, at, fillers);
             if (length == 0)
             {
                 at++;
@@ -67,11 +67,12 @@ public static class RepeatMatcher
     }
 
     /// <summary>How many words starting at <paramref name="at"/> are said again right after; 0 for none.</summary>
-    private static int RepeatAt(IReadOnlyList<TimedWord> words, List<(int Index, string Key)> spoken, int at)
+    private static int RepeatAt(IReadOnlyList<TimedWord> words, List<(int Index, string Key)> spoken, int at, IReadOnlySet<string> fillers)
     {
         for (int n = Math.Min(MaximumWords, (spoken.Count - at) / 2); n >= 1; n--)
         {
             var lastOfFirst = words[spoken[at + n - 1].Index];
+            if (EndsSentence(lastOfFirst.Text)) continue;
             var firstOfSecond = words[spoken[at + n].Index];
             var gap = firstOfSecond.Start - lastOfFirst.End;
             if (gap > MaximumGap) continue;
@@ -82,8 +83,17 @@ public static class RepeatMatcher
 
             if (n > 1) return n;
 
-            // One word: only with a hesitation in between, and not for one-letter words.
-            bool fillerBetween = spoken[at + 1].Index - spoken[at].Index > 1;
+            // One word: only with a real filler hesitation in between or after a pause, and not for one-letter words.
+            bool fillerBetween = false;
+            for (int k = spoken[at].Index + 1; k < spoken[at + 1].Index; k++)
+            {
+                if (FillerMatcher.IsFiller(words[k].Text, fillers))
+                {
+                    fillerBetween = true;
+                    break;
+                }
+            }
+
             if (spoken[at].Key.Length >= 2 && (fillerBetween || gap >= SingleWordPause)) return 1;
         }
 
@@ -102,6 +112,16 @@ public static class RepeatMatcher
         }
 
         return 0;
+    }
+
+    private static bool EndsSentence(string text)
+    {
+        var trimmed = text.TrimEnd();
+        if (trimmed.Length == 0) return false;
+        char last = trimmed[^1];
+        if (last is '?' or '!') return true;
+        // Single period ends a sentence; ellipses ("..", "...", "…") often mark hesitations.
+        return last == '.' && (trimmed.Length < 2 || trimmed[^2] != '.');
     }
 
     /// <summary>Turkish lower case, letters and digits only.</summary>

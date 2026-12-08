@@ -98,7 +98,7 @@ public static class EpisodeMaster
             using (var writer = File.Create(speechPath))
             {
                 sourceLength = reader.TotalTime;
-                cuts = CutList.Merge(regions, sourceLength);
+                cuts = CutList.Merge(regions, sourceLength, joinGap: EditExporter.DefaultCrossfade);
                 var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
                 var reductions = CutList.Reductions(regions, sourceLength);
                 if (reductions.Count > 0) source = new ReducedFile(source, reductions);

@@ -218,5 +218,32 @@ public class CutRefinerTests
         Assert.Single(refined);
     }
 
+    [Fact]
+    public void QuietLevel_handles_rnnoise_digital_silence_without_rising_into_speech()
+    {
+        var levels = Enumerable.Repeat(-120f, 400)
+            .Concat(Enumerable.Repeat(-18f, 600))
+            .ToArray();
+        var envelope = new Envelope(levels, CutRefiner.Window);
+
+        double quiet = envelope.QuietLevel();
+
+        Assert.True(quiet <= -36, $"quiet level {quiet} rose too close to speech");
+        Assert.True(quiet >= -70, $"quiet level {quiet} was too low");
+    }
+
+    [Fact]
+    public void QuietLevel_handles_fast_talkers_with_few_pauses()
+    {
+        var levels = Enumerable.Repeat(-60f, 50)
+            .Concat(Enumerable.Repeat(-16f, 950))
+            .ToArray();
+        var envelope = new Envelope(levels, CutRefiner.Window);
+
+        double quiet = envelope.QuietLevel();
+
+        Assert.InRange(quiet, -55, -34);
+    }
+
     private static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
 }

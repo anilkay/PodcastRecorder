@@ -10,8 +10,8 @@
         xmlns:services="clr-namespace:PodcastRecorder.App.Services"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:RecordingTagsViewModel}"
-        Title="{loc:T Tags_DosyaBilgileri}" Width="620" SizeToContent="Height" ResizeMode="NoResize"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Title="{loc:T Tags_DosyaBilgileri}" Width="640" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Segoe UI Variable Text, Segoe UI"
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}" FontSize="13">
     <Window.Resources>
         <app:ImagePathConverter x:Key="ImagePath" />
@@ -20,12 +20,13 @@
         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,12"
                    Text="{loc:T Tags_KayitBitinceBuBilgilerDosyaya}" />
 
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="150" />
-            </Grid.ColumnDefinitions>
+        <Border Style="{StaticResource PanelBorder}" Padding="14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="150" />
+                </Grid.ColumnDefinitions>
 
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -92,7 +93,8 @@
                     <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE74D;" ToolTip="{loc:T Main_Kaldir}" Command="{Binding ClearCoverCommand}" Margin="0" />
                 </StackPanel>
             </StackPanel>
-        </Grid>
+            </Grid>
+        </Border>
 
         <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0" />
 

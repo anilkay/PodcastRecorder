@@ -10,7 +10,7 @@ namespace PodcastRecorder.Audio.Editing;
 /// </summary>
 public sealed class ReducedFile(ISampleProvider source, IReadOnlyList<GainRange> ranges, TimeSpan startsAt = default) : ISampleProvider
 {
-    public static TimeSpan Ramp { get; } = TimeSpan.FromMilliseconds(15);
+    public static TimeSpan Ramp { get; } = TimeSpan.FromMilliseconds(25);
 
     private readonly (long Start, long End, long Ramp, float Gain)[] _ranges = ranges
         .OrderBy(r => r.Start)

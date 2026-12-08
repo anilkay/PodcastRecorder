@@ -213,8 +213,9 @@
     <Style x:Key="MaskPanel" TargetType="Border">
         <Setter Property="Height" Value="38" />
         <Setter Property="Padding" Value="10,0" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="6" />
         <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource SubPanelBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsVoiceMasked}" Value="True">
@@ -222,6 +223,50 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             </DataTrigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- Ultra-compact clickable dB readout below mixer faders to reset gain to 0 dB. -->
+    <Style x:Key="GainResetButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="MinWidth" Value="46" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="Margin" Value="0,3,0,0" />
+    </Style>
+
+    <!-- Main workspace tabs (Kayıt / Düzenle): pill-accented studio headers. -->
+    <Style x:Key="StudioTabItem" TargetType="TabItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                            Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent">
+                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GhostHoverBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- A channel's mute: red when the channel is silenced. -->

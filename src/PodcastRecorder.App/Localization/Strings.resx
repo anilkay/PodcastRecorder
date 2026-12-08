@@ -449,4 +449,9 @@ her hücrenin köşesinde yazar)
   <data name="Strip_Mask" xml:space="preserve"><value>Maske</value></data>
   <data name="Strip_MaskTip" xml:space="preserve"><value>Yalnızca bu mikrofonun ses maskesi. Yok seçiliyken ses olduğu gibi kalır.</value></data>
   <data name="Edit_MaskVoiceTip" xml:space="preserve"><value>Düzenlenmiş kopyadaki (ve otomatik kurgudaki) sesi tanınmaz hale getirir. Yok seçiliyken ses olduğu gibi kalır. Hiç kesim seçilmezse yalnızca maskelenmiş bir kopya yazılır; analiz gerekmez. Orijinal dosya değişmez.</value></data>
+  <data name="Playlist_Empty" xml:space="preserve"><value>Çalma listesi boş. Ses dosyalarını buraya sürükleyin ya da Ekle'ye tıklayın.</value></data>
+  <data name="Edit_AutoSection" xml:space="preserve"><value>Otomatik kurgu (tek tıkla yayına hazır)</value></data>
+  <data name="Edit_AnalysisSection" xml:space="preserve"><value>Kesim ve temizleme ayarları</value></data>
+  <data name="Strip_ResetVolumeTip" xml:space="preserve"><value>0 dB'ye sıfırlamak için tıklayın</value></data>
+  <data name="Ai_ClosePanel" xml:space="preserve"><value>Kapat</value></data>
 </root>

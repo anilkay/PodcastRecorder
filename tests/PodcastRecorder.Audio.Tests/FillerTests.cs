@@ -26,12 +26,26 @@ public class FillerTests
     [InlineData("ee", true)]
     [InlineData("hmm", true)]
     [InlineData("Ah!", true)]
+    [InlineData("I", false)]
+    [InlineData("E", false)]
+    [InlineData("E.", false)]
+    [InlineData("M.", false)]
+    [InlineData("O", false)]
     [InlineData("eski", false)]
     [InlineData("şey", false)]
     [InlineData("yani", false)]
     [InlineData("bir", false)]
     public void The_default_list_finds_hesitations_but_not_words(string word, bool filler) =>
         Assert.Equal(filler, FillerMatcher.IsFiller(word, Defaults));
+
+    [Theory]
+    [InlineData("tr", FillerDetector.DefaultPrompt)]
+    [InlineData("TR-tr", FillerDetector.DefaultPrompt)]
+    [InlineData("en", FillerDetector.EnglishPrompt)]
+    [InlineData(null, null)]
+    [InlineData("de", null)]
+    public void PromptFor_picks_the_right_prompt_for_each_language(string? language, string? expected) =>
+        Assert.Equal(expected, FillerDetector.PromptFor(language));
 
     [Fact]
     public void A_users_list_may_use_commas_spaces_or_semicolons()

@@ -1,4 +1,5 @@
 using NAudio.Wave;
+using PodcastRecorder.Audio.Denoising;
 using PodcastRecorder.Audio.Sources;
 
 namespace PodcastRecorder.Audio.Editing;
@@ -33,13 +34,13 @@ public static class CutRefiner
     public static TimeSpan MinimumGap { get; } = TimeSpan.FromMilliseconds(20);
 
     /// <summary>A cut edge stays at least this far from the sound it borders, for the crossfade.</summary>
-    public static TimeSpan Margin { get; } = TimeSpan.FromMilliseconds(15);
+    public static TimeSpan Margin { get; } = TimeSpan.FromMilliseconds(30);
 
     /// <summary>A cut that leaves less quiet than this between the words around it gets a pause added.</summary>
-    public static TimeSpan MinimumPause { get; } = TimeSpan.FromMilliseconds(80);
+    public static TimeSpan MinimumPause { get; } = TimeSpan.FromMilliseconds(100);
 
     /// <summary>The pause made there, counting the quiet that is left (never more than the kept pause setting).</summary>
-    public static TimeSpan AddedPause { get; } = TimeSpan.FromMilliseconds(150);
+    public static TimeSpan AddedPause { get; } = TimeSpan.FromMilliseconds(180);
 
     /// <summary>Reads the whole file on the calling thread; call it from a background task.</summary>
     /// <param name="keptPause">How much quiet stays where a filler was, as for long pauses.</param>
@@ -52,11 +53,13 @@ public static class CutRefiner
     /// <param name="words">Transcribed spoken word ranges, used to keep cut edges clear of neighboring words.</param>
     public static IReadOnlyList<CutRegion> RefineFile(
         string path, IReadOnlyList<CutRegion> regions, TimeSpan keptPause,
-        IReadOnlyList<TimeRange>? words, CancellationToken cancellationToken = default)
+        IReadOnlyList<TimeRange>? words, CancellationToken cancellationToken = default, bool reduceNoise = false)
     {
         if (!regions.Any(NeedsRefining)) return regions;
         using var reader = AudioFiles.Open(path);
-        var envelope = Envelope.Measure(reader.ToSampleProvider(), Window, cancellationToken);
+        var source = reduceNoise ? FormatConversion.ToMixFormat(reader.ToSampleProvider()) : reader.ToSampleProvider();
+        using var denoised = reduceNoise ? new DenoisedFile(source) : null;
+        var envelope = Envelope.Measure((ISampleProvider?)denoised ?? source, Window, cancellationToken);
         return Refine(envelope, regions, keptPause, words);
     }
 
@@ -393,12 +396,13 @@ public sealed class Envelope
     /// </summary>
     public double QuietLevel()
     {
-        var sorted = _levels.Where(l => l > -110).OrderBy(l => l).ToArray();
-        if (sorted.Length == 0) return -60;
-        double floor = sorted[(int)(sorted.Length * 0.1)];
-        double voice = sorted[(int)(sorted.Length * 0.9)];
+        if (!_levels.Any(l => l > -110)) return -60;
+        var clamped = _levels.Select(l => Math.Max(l, -75f)).OrderBy(l => l).ToArray();
+        double floor = clamped[(int)(clamped.Length * 0.05)];
+        var audible = _levels.Where(l => l > -60).OrderBy(l => l).ToArray();
+        double voice = audible.Length > 0 ? audible[(int)(audible.Length * 0.9)] : clamped[(int)(clamped.Length * 0.9)];
         double spread = Math.Max(0, voice - floor);
-        return floor + Math.Clamp(spread * 0.3, 6, Math.Max(6, spread - 15));
+        return Math.Min(voice - 18, floor + Math.Clamp(spread * 0.25, 6, Math.Max(6, spread - 18)));
     }
 
     public static Envelope Measure(ISampleProvider source, TimeSpan window, CancellationToken cancellationToken = default)

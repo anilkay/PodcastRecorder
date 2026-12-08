@@ -449,4 +449,9 @@ shown in each pad&apos;s corner)
   <data name="Strip_Mask" xml:space="preserve"><value>Mask</value></data>
   <data name="Strip_MaskTip" xml:space="preserve"><value>The voice mask of this microphone only. With None the voice stays as it is.</value></data>
   <data name="Edit_MaskVoiceTip" xml:space="preserve"><value>Disguises the voice in the edited copy (and in the automatic edit). With None the voice stays as it is. With no cuts ticked it only writes a masked copy; no analysis needed. The original file is left as it is.</value></data>
+  <data name="Playlist_Empty" xml:space="preserve"><value>Playlist is empty. Drag audio files here or click Add.</value></data>
+  <data name="Edit_AutoSection" xml:space="preserve"><value>Auto-edit (one-click ready to publish)</value></data>
+  <data name="Edit_AnalysisSection" xml:space="preserve"><value>Cut and cleanup settings</value></data>
+  <data name="Strip_ResetVolumeTip" xml:space="preserve"><value>Click to reset to 0 dB</value></data>
+  <data name="Ai_ClosePanel" xml:space="preserve"><value>Close</value></data>
 </root>

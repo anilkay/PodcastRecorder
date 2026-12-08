@@ -11,8 +11,12 @@ public partial class LevelMeterViewModel(PeakMeter meter) : ObservableObject
 {
     private const double FloorDb = -60;
     private const double FallPerTick = 0.04;
+    private const int PeakHoldTicks = 16;
+    private const double PeakFallPerTick = 0.025;
     private const int ClipHoldTicks = 30;
 
+    private int _leftPeakHold;
+    private int _rightPeakHold;
     private int _clipTicks;
 
     [ObservableProperty]
@@ -22,17 +26,44 @@ public partial class LevelMeterViewModel(PeakMeter meter) : ObservableObject
     public partial double Right { get; set; }
 
     [ObservableProperty]
+    public partial double LeftPeak { get; set; }
+
+    [ObservableProperty]
+    public partial double RightPeak { get; set; }
+
+    [ObservableProperty]
     public partial bool IsClipping { get; set; }
 
     public void Refresh()
     {
         var level = meter.ReadAndReset();
-        Left = Fall(Left, ToMeter(level.Left));
-        Right = Fall(Right, ToMeter(level.Right));
+        double left = ToMeter(level.Left);
+        double right = ToMeter(level.Right);
+        Left = Fall(Left, left);
+        Right = Fall(Right, right);
+        LeftPeak = HoldPeak(LeftPeak, left, ref _leftPeakHold);
+        RightPeak = HoldPeak(RightPeak, right, ref _rightPeakHold);
 
         if (level.IsClipping) _clipTicks = ClipHoldTicks;
         else if (_clipTicks > 0) _clipTicks--;
         IsClipping = _clipTicks > 0;
+    }
+
+    private static double HoldPeak(double current, double next, ref int holdTicks)
+    {
+        if (next >= current)
+        {
+            holdTicks = PeakHoldTicks;
+            return next;
+        }
+
+        if (holdTicks > 0)
+        {
+            holdTicks--;
+            return current;
+        }
+
+        return Math.Max(next, current - PeakFallPerTick);
     }
 
     private static double Fall(double previous, double next) => Math.Max(next, previous - FallPerTick);

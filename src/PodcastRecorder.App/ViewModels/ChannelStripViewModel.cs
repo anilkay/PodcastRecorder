@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PodcastRecorder.Audio.Mixing;
@@ -39,7 +40,20 @@ public partial class ChannelStripViewModel : ObservableObject
     public LevelMeterViewModel Meter { get; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VolumeText))]
     public partial double Volume { get; set; }
+
+    public string VolumeText => FormatGain(Volume);
+
+    internal static string FormatGain(double volume)
+    {
+        if (volume <= 0.001) return "-∞ dB";
+        if (Math.Abs(volume - 1.0) < 0.015) return "0 dB";
+        return string.Create(CultureInfo.InvariantCulture, $"{20 * Math.Log10(volume):+0.0;-0.0} dB");
+    }
+
+    [RelayCommand]
+    private void ResetVolume() => Volume = 1.0;
 
     [ObservableProperty]
     public partial bool IsMuted { get; set; }

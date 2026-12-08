@@ -44,7 +44,18 @@ public static class FillerMatcher
     public static IReadOnlySet<string> ParseList(IEnumerable<string> words) => ParseList(string.Join(',', words));
 
     public static bool IsFiller(string word, IReadOnlySet<string> fillers) =>
-        Normalize(word) is { Length: > 0 } normalized && fillers.Contains(normalized);
+        CountLetters(word) >= 2 && Normalize(word) is { Length: > 0 } normalized && fillers.Contains(normalized);
+
+    private static int CountLetters(string word)
+    {
+        int count = 0;
+        foreach (char c in word)
+        {
+            if (char.IsLetter(c)) count++;
+        }
+
+        return count;
+    }
 
     /// <summary>
     /// One cut per run of fillers, widened by <paramref name="padding"/> on each side to cover the

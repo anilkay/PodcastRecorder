@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using NAudio.Wave;
+using PodcastRecorder.Audio.Denoising;
 using PodcastRecorder.Audio.Sources;
 
 namespace PodcastRecorder.Audio.Editing;
@@ -65,11 +66,13 @@ public static class BreathDetector
     /// <summary>Reads the whole file on the calling thread; call it from a background task.</summary>
     /// <param name="words">Transcribed words, if there are any: a breath is never looked for inside one.</param>
     public static IReadOnlyList<CutRegion> DetectFile(
-        string path, IReadOnlyList<TimeRange>? words = null, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+        string path, IReadOnlyList<TimeRange>? words = null, IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default, bool reduceNoise = false)
     {
         using var reader = AudioFiles.Open(path);
         var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
-        return Detect(source, words, reader.TotalTime, progress, cancellationToken);
+        using var denoised = reduceNoise ? new DenoisedFile(source) : null;
+        return Detect((ISampleProvider?)denoised ?? source, words, reader.TotalTime, progress, cancellationToken);
     }
 
     /// <summary>

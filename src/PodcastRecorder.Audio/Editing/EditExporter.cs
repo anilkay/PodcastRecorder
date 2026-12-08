@@ -21,7 +21,7 @@ public static class EditExporter
     /// <summary>Added to the name of the edited copy: podcast-… .flac → podcast-…_duzenlenmis.flac.</summary>
     public const string Suffix = "_duzenlenmis";
 
-    public static TimeSpan DefaultCrossfade { get; } = TimeSpan.FromMilliseconds(20);
+    public static TimeSpan DefaultCrossfade { get; } = TimeSpan.FromMilliseconds(35);
 
     /// <summary>A free name next to <paramref name="sourcePath"/>; numbered if an edit already exists.</summary>
     public static string EditedPath(string sourcePath, string extension, string suffix = Suffix)
@@ -58,7 +58,7 @@ public static class EditExporter
 
         TimeSpan length;
         using (var mix = AudioFiles.Open(tracks[0].SourcePath)) length = mix.TotalTime;
-        var cuts = CutList.Merge(regions, length);
+        var cuts = CutList.Merge(regions, length, joinGap: crossfade);
         var reductions = CutList.Reductions(regions, length);
 
         var written = new List<string>();

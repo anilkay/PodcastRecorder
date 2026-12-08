@@ -20,31 +20,48 @@ public sealed class FillerDetector(string modelFolder, string modelSize) : IDisp
     /// <summary>A Turkish lead-in that shows the model hesitations are written out.</summary>
     public const string DefaultPrompt = "Eee, ııı, şey, hmm, yani. Iıı, bugün, eee, mmm, şey konuşacağız, ee, ah.";
 
+    /// <summary>An English lead-in that shows the model hesitations are written out.</summary>
+    public const string EnglishPrompt = "Um, uh, er, ah, hmm, like, you know. Uh, today, um, we're going to talk about, er, this.";
+
     /// <summary>Short pieces, for steady progress and a quick cancel.</summary>
     public static TimeSpan ChunkLength { get; } = TimeSpan.FromSeconds(60);
 
     private readonly LocalWhisperTranscriber _whisper = new(modelFolder, modelSize);
 
+    /// <summary>Returns a language-appropriate hesitation prompt, or null to let Whisper run unprompted.</summary>
+    internal static string? PromptFor(string? language)
+    {
+        if (string.IsNullOrWhiteSpace(language)) return null;
+        var code = language.Trim();
+        if (code.Equals("tr", StringComparison.OrdinalIgnoreCase) || code.StartsWith("tr-", StringComparison.OrdinalIgnoreCase))
+            return DefaultPrompt;
+        if (code.Equals("en", StringComparison.OrdinalIgnoreCase) || code.StartsWith("en-", StringComparison.OrdinalIgnoreCase))
+            return EnglishPrompt;
+        return null;
+    }
+
     /// <summary>Reads the file on the calling thread; call it from a background task.</summary>
     /// <param name="language">ISO 639-1 code; "tr" by default, null to detect.</param>
     public async Task<FillerResult> DetectFileAsync(
-        string path, IReadOnlySet<string> fillers, string? language = "tr", string? prompt = DefaultPrompt,
+        string path, IReadOnlySet<string> fillers, string? language = "tr", string? prompt = null,
         TimeSpan? padding = null, IProgress<TranscriptionProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         await _whisper.PrepareAsync(progress, cancellationToken);
 
         using var reader = AudioFiles.Open(path);
         double total = Math.Max(reader.TotalTime.TotalSeconds, 1);
+        var effectivePrompt = prompt ?? PromptFor(language);
         var words = new List<TimedWord>();
         foreach (var chunk in SpeechAudio.ReadChunks(reader.ToSampleProvider(), ChunkLength))
         {
             cancellationToken.ThrowIfCancellationRequested();
             progress?.Report(new TranscriptionProgress(Texts.Get("Stage_FindingFillers"), Math.Min(chunk.Offset.TotalSeconds / total, 1)));
 
-            foreach (var word in await _whisper.TranscribeWordsAsync(chunk, language, prompt, cancellationToken))
+            foreach (var word in await _whisper.TranscribeWordsAsync(chunk, language, effectivePrompt, cancellationToken))
             {
-                var end = word.End > word.Start ? Min(word.End, chunk.Duration) : word.Start;
-                words.Add(word with { Start = chunk.Offset + word.Start, End = chunk.Offset + end });
+                var start = word.Start < TimeSpan.Zero ? TimeSpan.Zero : Min(word.Start, chunk.Duration);
+                var end = word.End > start ? Min(word.End, chunk.Duration) : start;
+                words.Add(word with { Start = chunk.Offset + start, End = chunk.Offset + end });
             }
         }
 

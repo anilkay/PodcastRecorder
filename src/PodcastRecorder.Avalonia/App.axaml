@@ -9,38 +9,72 @@
             <!-- The app colours; the same keys as the WPF app's Themes/Light.xaml and Dark.xaml. -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="WindowBrush" Color="#F4F5F7" />
+                    <SolidColorBrush x:Key="WindowBrush" Color="#F1F3F7" />
                     <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="BorderBrush" Color="#D9DCE1" />
-                    <SolidColorBrush x:Key="TextBrush" Color="#1F2328" />
-                    <SolidColorBrush x:Key="MutedTextBrush" Color="#5F6670" />
-                    <SolidColorBrush x:Key="AccentBrush" Color="#2F6FDB" />
-                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#DCE7FB" />
+                    <SolidColorBrush x:Key="SubPanelBrush" Color="#F5F7FA" />
+                    <SolidColorBrush x:Key="BorderBrush" Color="#D6DCE5" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#E5E9F0" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#181C22" />
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#5C6573" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#2563EB" />
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#DBEAFE" />
                     <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
                     <SolidColorBrush x:Key="RecordBrush" Color="#D93A3A" />
                     <SolidColorBrush x:Key="RecordSoftBrush" Color="#FBE3E3" />
-                    <SolidColorBrush x:Key="MeterBrush" Color="#3DAA5C" />
-                    <SolidColorBrush x:Key="MeterTrackBrush" Color="#E6E8EC" />
-                    <SolidColorBrush x:Key="LiveBrush" Color="#2E9E50" />
-                    <SolidColorBrush x:Key="LiveSoftBrush" Color="#DFF3E5" />
-                    <SolidColorBrush x:Key="WarningBrush" Color="#E8890C" />
+                    <SolidColorBrush x:Key="MeterBrush" Color="#2EA854" />
+                    <SolidColorBrush x:Key="MeterTrackBrush" Color="#E3E6EC" />
+                    <SolidColorBrush x:Key="LiveBrush" Color="#239649" />
+                    <SolidColorBrush x:Key="LiveSoftBrush" Color="#DCF3E3" />
+                    <SolidColorBrush x:Key="WarningBrush" Color="#D97706" />
+                    <SolidColorBrush x:Key="BtnBackgroundBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="BtnHoverBrush" Color="#F1F4F8" />
+                    <SolidColorBrush x:Key="BtnBorderBrush" Color="#CBD2DC" />
+                    <SolidColorBrush x:Key="AccentFillBrush" Color="#2563EB" />
+                    <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#1847B8" />
+                    <SolidColorBrush x:Key="RecordFillBrush" Color="#D93A3A" />
+                    <SolidColorBrush x:Key="MuteSoftBrush" Color="#FBE3E3" />
+                    <SolidColorBrush x:Key="BadgeSilenceBg" Color="#ECEFF4" />
+                    <SolidColorBrush x:Key="BadgeSilenceFg" Color="#4B5563" />
+                    <SolidColorBrush x:Key="BadgeFillerBg" Color="#FEF3C7" />
+                    <SolidColorBrush x:Key="BadgeFillerFg" Color="#B45309" />
+                    <SolidColorBrush x:Key="BadgeRepeatBg" Color="#EDE9FE" />
+                    <SolidColorBrush x:Key="BadgeRepeatFg" Color="#6D28D9" />
+                    <SolidColorBrush x:Key="BadgeBreathBg" Color="#CFFAFE" />
+                    <SolidColorBrush x:Key="BadgeBreathFg" Color="#0E7490" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="WindowBrush" Color="#1C1D20" />
-                    <SolidColorBrush x:Key="PanelBrush" Color="#2A2C30" />
-                    <SolidColorBrush x:Key="BorderBrush" Color="#41444A" />
-                    <SolidColorBrush x:Key="TextBrush" Color="#E8E9EC" />
-                    <SolidColorBrush x:Key="MutedTextBrush" Color="#A4A9B1" />
-                    <SolidColorBrush x:Key="AccentBrush" Color="#5B95F7" />
-                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#24324A" />
+                    <SolidColorBrush x:Key="WindowBrush" Color="#14161A" />
+                    <SolidColorBrush x:Key="PanelBrush" Color="#1E2127" />
+                    <SolidColorBrush x:Key="SubPanelBrush" Color="#272B33" />
+                    <SolidColorBrush x:Key="BorderBrush" Color="#353A44" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#2E333C" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#EDF0F5" />
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#98A0AE" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#5B97FA" />
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1E2E4A" />
                     <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
                     <SolidColorBrush x:Key="RecordBrush" Color="#F05A5A" />
                     <SolidColorBrush x:Key="RecordSoftBrush" Color="#46252A" />
-                    <SolidColorBrush x:Key="MeterBrush" Color="#4CC473" />
-                    <SolidColorBrush x:Key="MeterTrackBrush" Color="#3A3D43" />
-                    <SolidColorBrush x:Key="LiveBrush" Color="#45C771" />
-                    <SolidColorBrush x:Key="LiveSoftBrush" Color="#1E3A28" />
+                    <SolidColorBrush x:Key="MeterBrush" Color="#34C759" />
+                    <SolidColorBrush x:Key="MeterTrackBrush" Color="#30343D" />
+                    <SolidColorBrush x:Key="LiveBrush" Color="#34C759" />
+                    <SolidColorBrush x:Key="LiveSoftBrush" Color="#1A3624" />
                     <SolidColorBrush x:Key="WarningBrush" Color="#F5A524" />
+                    <SolidColorBrush x:Key="BtnBackgroundBrush" Color="#2D313A" />
+                    <SolidColorBrush x:Key="BtnHoverBrush" Color="#383D48" />
+                    <SolidColorBrush x:Key="BtnBorderBrush" Color="#434854" />
+                    <SolidColorBrush x:Key="AccentFillBrush" Color="#3B7BE8" />
+                    <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#326BD3" />
+                    <SolidColorBrush x:Key="RecordFillBrush" Color="#D94343" />
+                    <SolidColorBrush x:Key="MuteSoftBrush" Color="#46252A" />
+                    <SolidColorBrush x:Key="BadgeSilenceBg" Color="#282E38" />
+                    <SolidColorBrush x:Key="BadgeSilenceFg" Color="#A3ACB9" />
+                    <SolidColorBrush x:Key="BadgeFillerBg" Color="#3D2F18" />
+                    <SolidColorBrush x:Key="BadgeFillerFg" Color="#F7B74F" />
+                    <SolidColorBrush x:Key="BadgeRepeatBg" Color="#2D2345" />
+                    <SolidColorBrush x:Key="BadgeRepeatFg" Color="#B794F4" />
+                    <SolidColorBrush x:Key="BadgeBreathBg" Color="#1A353D" />
+                    <SolidColorBrush x:Key="BadgeBreathFg" Color="#58C4DC" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace</FontFamily>
@@ -60,11 +94,29 @@
             <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="12" />
         </Style>
         <Style Selector="Border.panel.alert">
             <Setter Property="Background" Value="{DynamicResource RecordSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RecordBrush}" />
+        </Style>
+        <Style Selector="Border.subpanel">
+            <Setter Property="Background" Value="{DynamicResource SubPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="10,8" />
+        </Style>
+        <Style Selector="Border.divider">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
+            <Setter Property="Margin" Value="10,2" />
+        </Style>
+        <Style Selector="Border.strip.masked">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Border.strip.muted">
             <Setter Property="BorderBrush" Value="{DynamicResource RecordBrush}" />
         </Style>
 
@@ -72,6 +124,12 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
         </Style>
         <Style Selector="TextBlock.muted, SelectableTextBlock.muted">
             <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
@@ -87,15 +145,50 @@
         </Style>
 
         <Style Selector="Button">
-            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Padding" Value="10,5" />
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="MinWidth" Value="32" />
+            <Setter Property="CornerRadius" Value="6" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.ghost">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+        </Style>
+        <Style Selector="Button.danger">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RecordBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource RecordBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="Button.transport">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Padding" Value="14,6" />
             <Setter Property="MinWidth" Value="96" />
+        </Style>
+        <Style Selector="Button.record">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RecordBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource RecordBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.record.recording">
+            <Setter Property="Background" Value="{DynamicResource RecordFillBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RecordFillBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+        </Style>
+        <Style Selector="Button.gain-reset">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="MinWidth" Value="46" />
+            <Setter Property="Margin" Value="0,3,0,0" />
         </Style>
         <Style Selector="CheckBox, ComboBox, Slider:horizontal">
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -106,16 +199,27 @@
 
         <Style Selector="controls|LevelBar">
             <Setter Property="Width" Value="8" />
-            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="Margin" Value="1.5,0" />
             <Setter Property="Fill" Value="{DynamicResource MeterBrush}" />
             <Setter Property="Track" Value="{DynamicResource MeterTrackBrush}" />
         </Style>
-        <!-- "Kayıt" / "Düzenle": Fluent's tab headers are sized for page titles. -->
+
+        <!-- "Kayıt" / "Düzenle": pill-accented studio tabs. -->
         <Style Selector="TabControl.main > TabItem">
-            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="MinHeight" Value="34" />
-            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
         </Style>
+        <Style Selector="TabControl.main > TabItem:selected">
+            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
         <Style Selector="ProgressBar.thin">
             <Setter Property="Height" Value="6" />
             <Setter Property="MinHeight" Value="6" />
@@ -124,34 +228,92 @@
             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
         </Style>
 
+        <!-- Cut kind pill badges -->
+        <Style Selector="Border.badge">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource BadgeSilenceBg}" />
+        </Style>
+        <Style Selector="Border.badge > TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource BadgeSilenceFg}" />
+        </Style>
+        <Style Selector="Border.badge.filler">
+            <Setter Property="Background" Value="{DynamicResource BadgeFillerBg}" />
+        </Style>
+        <Style Selector="Border.badge.filler > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource BadgeFillerFg}" />
+        </Style>
+        <Style Selector="Border.badge.repeat">
+            <Setter Property="Background" Value="{DynamicResource BadgeRepeatBg}" />
+        </Style>
+        <Style Selector="Border.badge.repeat > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource BadgeRepeatFg}" />
+        </Style>
+        <Style Selector="Border.badge.breath">
+            <Setter Property="Background" Value="{DynamicResource BadgeBreathBg}" />
+        </Style>
+        <Style Selector="Border.badge.breath > TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource BadgeBreathFg}" />
+        </Style>
+        <Style Selector="Grid.disabled">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+
+        <!-- Status indicator dot in timer capsule -->
+        <Style Selector="Ellipse.rec-dot">
+            <Setter Property="Fill" Value="{DynamicResource MutedTextBrush}" />
+        </Style>
+        <Style Selector="Ellipse.rec-dot.recording">
+            <Setter Property="Fill" Value="{DynamicResource RecordBrush}" />
+        </Style>
+        <Style Selector="Ellipse.rec-dot.paused">
+            <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+        </Style>
+        <Style Selector="Ellipse.rec-btn-dot">
+            <Setter Property="Fill" Value="{DynamicResource RecordBrush}" />
+        </Style>
+        <Style Selector="Ellipse.rec-btn-dot.recording">
+            <Setter Property="Fill" Value="{DynamicResource OnAccentBrush}" />
+        </Style>
+
         <!-- The on-air switch: green while the microphone is live. -->
         <Style Selector="ToggleButton.onair">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="MinWidth" Value="150" />
+            <Setter Property="MinWidth" Value="140" />
             <Setter Property="Padding" Value="14,6" />
-            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SubPanelBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         </Style>
         <Style Selector="ToggleButton.onair:checked /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource LiveSoftBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource LiveBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource LiveBrush}" />
         </Style>
         <Style Selector="ToggleButton.onair:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         </Style>
 
+        <Style Selector="ToggleButton.mute:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource MuteSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RecordBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource RecordBrush}" />
+        </Style>
+
         <Style Selector="Border.mask">
             <Setter Property="Padding" Value="10,4" />
             <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SubPanelBrush}" />
         </Style>
         <Style Selector="Border.mask.masked">
             <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
@@ -167,33 +329,43 @@
             <Setter Property="VerticalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Stretch" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="8" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource BtnBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BtnBorderBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         </Style>
-        <Style Selector="Button.pad.empty">
+        <Style Selector="Button.pad.empty /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SubPanelBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
         </Style>
         <Style Selector="Button.pad:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+            <Setter Property="Background" Value="{DynamicResource BtnHoverBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
         </Style>
         <Style Selector="Button.pad.playing /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource AccentFillBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button.pad.playing TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
         </Style>
+        <Style Selector="Button.pad Border.key-pill">
+            <Setter Property="Background" Value="{DynamicResource SubPanelBrush}" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4,1" />
+        </Style>
+        <Style Selector="Button.pad.playing Border.key-pill">
+            <Setter Property="Background" Value="{DynamicResource AccentFillPressedBrush}" />
+        </Style>
         <Style Selector="Button.pad TextBlock.key">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
             <Setter Property="FontSize" Value="10" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-            <Setter Property="Margin" Value="-2,-4,0,0" />
         </Style>
 
         <Style Selector="TextBlock.check">
