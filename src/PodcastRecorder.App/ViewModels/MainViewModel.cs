@@ -39,10 +39,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private int _refreshTicks;
     private PendingNormalization? _pendingNormalization;
 
-    /// <param name="audio">The sound system; WASAPI when not given (the Windows app).</param>
-    public MainViewModel(SettingsStore settingsStore, IFileDialogs dialogs, ILiveSettingsDialog liveDialog, IThemeService theme, IAudioBackend? audio = null)
+    /// <param name="audio">The sound system: WASAPI on Windows, PortAudio elsewhere; chosen by the app.</param>
+    public MainViewModel(SettingsStore settingsStore, IFileDialogs dialogs, ILiveSettingsDialog liveDialog, IThemeService theme, IAudioBackend audio)
     {
-        _devices = audio ?? new WasapiBackend();
+        _devices = audio;
         _settingsStore = settingsStore;
         _settings = settingsStore.Load();
         _dialogs = dialogs;
