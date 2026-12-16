@@ -11,8 +11,8 @@ using PodcastRecorder.App.Localization;
 namespace PodcastRecorder.App;
 
 /// <summary>
-/// Code-behind only handles drag and drop, which WPF does not expose to bindings, and the
-/// jingle pad keys, which depend on the pads in the view model.
+/// Code-behind handles the jingle pad keys, which depend on the pads in the view model, and the
+/// small help and file info windows.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -50,10 +50,6 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// Scrolls "Servis ayarları" into view when it opens or its tab changes (a ⚙ Ayarlar button or a
-    /// missing key), since it sits at the bottom of the AI panel.
-    /// </summary>
     /// <summary>Closes the AI panel opened by the AI expander.</summary>
     public void CollapseAi() => AiExpander.IsExpanded = false;
 

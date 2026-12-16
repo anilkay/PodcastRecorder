@@ -14,8 +14,8 @@ using PodcastRecorder.Audio.Sources;
 namespace PodcastRecorder.App.Views;
 
 /// <summary>
-/// Code-behind handles what bindings cannot: drag and drop, double clicks, the jingle pad keys
-/// and the small help and file info windows.
+/// Code-behind handles what bindings cannot: the jingle pad keys and the small help and file
+/// info windows.
 /// </summary>
 public partial class MainWindow : Window
 {
