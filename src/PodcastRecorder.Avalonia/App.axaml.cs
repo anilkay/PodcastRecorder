@@ -57,7 +57,7 @@ public partial class App : Application
             // The language must be set before any view model or window reads a text.
             Loc.Apply(settingsStore.Load().Language);
             var window = CreateMainWindow();
-            _viewModel = new MainViewModel(settingsStore, new FileDialogs(this), new LiveSettingsDialog(this), CreateAudioBackend());
+            _viewModel = new MainViewModel(settingsStore, new FileDialogs(this), new LiveSettingsDialog(this), new ThemeService(), CreateAudioBackend());
             _viewModel.LanguageChanged += (_, _) => RebuildMainWindow();
             window.DataContext = _viewModel;
             desktop.MainWindow = window;

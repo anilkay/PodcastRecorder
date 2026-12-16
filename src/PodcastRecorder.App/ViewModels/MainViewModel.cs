@@ -30,6 +30,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly SettingsStore _settingsStore;
     private readonly AppSettings _settings;
     private readonly IFileDialogs _dialogs;
+    private readonly IThemeService _theme;
     private readonly SynchronizationContext _ui;
     private readonly PeriodicTimer _timer = new(TimeSpan.FromMilliseconds(50));
     private readonly List<ChannelStripViewModel> _microphoneStrips = [];
@@ -39,12 +40,13 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private PendingNormalization? _pendingNormalization;
 
     /// <param name="audio">The sound system; WASAPI when not given (the Windows app).</param>
-    public MainViewModel(SettingsStore settingsStore, IFileDialogs dialogs, ILiveSettingsDialog liveDialog, IAudioBackend? audio = null)
+    public MainViewModel(SettingsStore settingsStore, IFileDialogs dialogs, ILiveSettingsDialog liveDialog, IThemeService theme, IAudioBackend? audio = null)
     {
         _devices = audio ?? new WasapiBackend();
         _settingsStore = settingsStore;
         _settings = settingsStore.Load();
         _dialogs = dialogs;
+        _theme = theme;
         _ui = SynchronizationContext.Current ?? new SynchronizationContext();
 
         Playlist = new PlaylistViewModel(_engine.Playlist, dialogs, _ui) { AutoAdvance = _settings.AutoAdvance };
@@ -56,7 +58,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Edit = new EditViewModel(_settings.Edit, () => RecordingFolder, () => Ai.WhisperModel, () => Ai.Language,
             _engine.Preview, () => _engine.IsOutputRunning, dialogs, _ui);
         Tags = new RecordingTagsViewModel(_settings.Tags, dialogs, () => LastRecordingPath, message => StatusMessage = message);
-        SelectedTheme = ThemeService.Options.FirstOrDefault(o => o.Theme == _settings.Theme) ?? ThemeService.Options[0];
+        SelectedTheme = ThemeOptions.All.FirstOrDefault(o => o.Theme == _settings.Theme) ?? ThemeOptions.All[0];
         _selectedLanguage = Loc.Languages.FirstOrDefault(l => l.Code == _settings.Language) ?? Loc.Languages[0];
         Playlist.PropertyChanged += (_, e) =>
         {
@@ -91,12 +93,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>The mixer row makes room for the list of cuts while editing.</summary>
     public bool IsMixerVisible => SelectedTab == 0;
 
-    public static IReadOnlyList<ThemeOption> Themes => ThemeService.Options;
+    public static IReadOnlyList<ThemeOption> Themes => ThemeOptions.All;
 
     [ObservableProperty]
     public partial ThemeOption SelectedTheme { get; set; }
 
-    partial void OnSelectedThemeChanged(ThemeOption value) => ThemeService.Apply(value.Theme);
+    partial void OnSelectedThemeChanged(ThemeOption value) => _theme.Apply(value.Theme);
 
     public static IReadOnlyList<LanguageOption> Languages => Loc.Languages;
 
