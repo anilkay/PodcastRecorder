@@ -85,7 +85,8 @@ public partial class MainWindow : Window
     /// <summary>Shows the shortcut list in a monospace font so the key column lines up (MessageBox cannot).</summary>
     private void Help_Executed(object sender, ExecutedRoutedEventArgs e)
     {
-        var text = new TextBlock { Text = Loc.T("Help_Shortcuts"), FontFamily = new FontFamily("Consolas"), FontSize = 13 };
+        if (DataContext is not MainViewModel vm) return;
+        var text = new TextBlock { Text = vm.HelpShortcuts, FontFamily = new FontFamily("Consolas"), FontSize = 13 };
         var ok = new Button { Content = Loc.T("Help_Ok"), IsDefault = true, IsCancel = true, MinWidth = 90, Style = (Style)FindResource("PrimaryButton"),
             Margin = new Thickness(0, 16, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
         // Header: the logo with the app name and version (the main window's title).
@@ -101,7 +102,7 @@ public partial class MainWindow : Window
         };
         var help = new Window
         {
-            Title = Loc.T("Help_Title"),
+            Title = vm.HelpTitle,
             Owner = this,
             Icon = Icon,
             SizeToContent = SizeToContent.WidthAndHeight,

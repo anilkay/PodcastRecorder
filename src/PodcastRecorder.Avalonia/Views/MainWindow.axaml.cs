@@ -119,6 +119,7 @@ public partial class MainWindow : Window
     /// <summary>Shows the shortcut list in a monospace font so the key column lines up.</summary>
     private void ShowHelp()
     {
+        if (ViewModel is not { } vm) return;
         var ok = new Button
         {
             Content = Loc.T("Help_Ok"),
@@ -147,7 +148,7 @@ public partial class MainWindow : Window
         };
         var help = new Window
         {
-            Title = Loc.T("Help_Title"),
+            Title = vm.HelpTitle,
             Icon = Icon,
             SizeToContent = SizeToContent.WidthAndHeight,
             CanResize = false,
@@ -159,7 +160,7 @@ public partial class MainWindow : Window
                 Children =
                 {
                     header,
-                    new TextBlock { Text = Loc.T("Help_Shortcuts"), FontFamily = (Avalonia.Media.FontFamily)this.FindResource("MonoFont")!, FontSize = 13 },
+                    new TextBlock { Text = vm.HelpShortcuts, FontFamily = (Avalonia.Media.FontFamily)this.FindResource("MonoFont")!, FontSize = 13 },
                     ok,
                 },
             },

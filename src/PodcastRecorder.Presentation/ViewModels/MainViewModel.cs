@@ -119,6 +119,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public LevelMeterViewModel MasterMeter { get; }
 
+    public string HelpTitle => Loc.T("Help_Title");
+
+    public string HelpShortcuts => Loc.T("Help_Shortcuts");
+
     /// <summary>Opens the devices from the saved settings and starts the audio output.</summary>
     public void Initialize()
     {
