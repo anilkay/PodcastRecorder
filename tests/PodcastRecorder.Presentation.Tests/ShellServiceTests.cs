@@ -26,9 +26,20 @@ public sealed class ShellServiceTests : IDisposable
     [Fact]
     public void FindOnPath_skips_relative_entries()
     {
-        var relative = Path.GetRelativePath(Environment.CurrentDirectory, Path.Combine(_root, "bin"));
+        // A directory under the working directory, so the relative path works even when
+        // the temp folder is on another drive (GetRelativePath then returns an absolute path).
+        var relative = "shell-rel-" + Guid.NewGuid().ToString("N");
+        Directory.CreateDirectory(relative);
+        try
+        {
+            File.WriteAllText(Path.Combine(relative, "xdg-open"), "");
 
-        Assert.Null(ShellService.FindOnPath("xdg-open", relative));
+            Assert.Null(ShellService.FindOnPath("xdg-open", relative));
+        }
+        finally
+        {
+            Directory.Delete(relative, recursive: true);
+        }
     }
 
     [Theory]
