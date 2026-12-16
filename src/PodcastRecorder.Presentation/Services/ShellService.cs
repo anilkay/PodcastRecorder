@@ -9,7 +9,11 @@ public sealed class ShellService : IShellService
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
 
     private const string OpenPath = "/usr/bin/open";
-    private const string XdgOpenPath = "/usr/bin/xdg-open";
+
+    // xdg-open is not in /usr/bin everywhere (NixOS, Guix, Homebrew on Linux): look it up on PATH once,
+    // keeping only absolute PATH entries, and fall back to the usual place.
+    private static readonly Lazy<string> XdgOpen = new(() =>
+        FindOnPath("xdg-open", Environment.GetEnvironmentVariable("PATH")) ?? "/usr/bin/xdg-open");
 
     public void RevealInFolder(string folder, string? file)
     {
@@ -24,7 +28,7 @@ public sealed class ShellService : IShellService
         }
         else
         {
-            Process.Start(XdgOpenPath, [folder]);
+            Process.Start(XdgOpen.Value, [folder]);
         }
     }
 
@@ -39,11 +43,25 @@ public sealed class ShellService : IShellService
         {
             if (OperatingSystem.IsWindows()) Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             else if (OperatingSystem.IsMacOS()) Process.Start(OpenPath, [url]);
-            else Process.Start(XdgOpenPath, [url]);
+            else Process.Start(XdgOpen.Value, [url]);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             // No browser registered; nothing useful to do.
         }
+    }
+
+    /// <summary>The first file called <paramref name="name"/> in an absolute directory of <paramref name="path"/>, or null.</summary>
+    internal static string? FindOnPath(string name, string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+        foreach (var dir in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!Path.IsPathRooted(dir)) continue;
+            var candidate = Path.Combine(dir, name);
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        return null;
     }
 }
