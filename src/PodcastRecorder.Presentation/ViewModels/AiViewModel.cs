@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,16 +17,18 @@ public partial class AiViewModel : ObservableObject, IDisposable
     private readonly PlaylistViewModel _playlist;
     private readonly JinglePadViewModel _jingles;
     private readonly IFileDialogs _dialogs;
+    private readonly IShellService _shell;
     private CancellationTokenSource? _transcription;
 
     public AiViewModel(AiSettings settings, Func<string> recordingFolder, PlaylistViewModel playlist,
-        JinglePadViewModel jingles, IFileDialogs dialogs)
+        JinglePadViewModel jingles, IFileDialogs dialogs, IShellService shell)
     {
         _settings = settings;
         _recordingFolder = recordingFolder;
         _playlist = playlist;
         _jingles = jingles;
         _dialogs = dialogs;
+        _shell = shell;
 
         TranscriptionProvider = settings.TranscriptionProvider;
         Language = settings.Language;
@@ -254,7 +255,7 @@ public partial class AiViewModel : ObservableObject, IDisposable
     {
         if (LastTranscriptPath is { } path && File.Exists(path))
         {
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            _shell.OpenFile(path);
         }
     }
 

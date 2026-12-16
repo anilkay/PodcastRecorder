@@ -11,14 +11,11 @@ using PodcastRecorder.App.Localization;
 namespace PodcastRecorder.App;
 
 /// <summary>
-/// Code-behind only handles drag and drop, which WPF does not expose to bindings, and the
-/// jingle pad keys, which depend on the pads in the view model.
+/// Code-behind handles the jingle pad keys, which depend on the pads in the view model, and the
+/// small help and file info windows.
 /// </summary>
 public partial class MainWindow : Window
 {
-    private Point _dragStart;
-    private BrowserEntry? _dragEntry;
-
     public MainWindow()
     {
         InitializeComponent();
@@ -53,26 +50,8 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// Scrolls "Servis ayarları" into view when it opens or its tab changes (a ⚙ Ayarlar button or a
-    /// missing key), since it sits at the bottom of the AI panel.
-    /// </summary>
-    private void ServiceSettings_Changed(object sender, RoutedEventArgs e)
-    {
-        // SelectionChanged also bubbles up from the combo boxes inside the tabs.
-        if (ReferenceEquals(e.OriginalSource, sender)) ScrollToServiceSettings();
-    }
-
-    /// <summary>A ⚙ Ayarlar button: scroll even when the settings were already open on that tab.</summary>
-    private void ServiceSettingsButton_Click(object sender, RoutedEventArgs e) => ScrollToServiceSettings();
-
-    private void AiClose_Click(object sender, RoutedEventArgs e) => AiExpander.IsExpanded = false;
-
-    private void ScrollToServiceSettings() =>
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (ServiceSettings.IsExpanded) ServiceSettings.BringIntoView();
-        }, DispatcherPriority.Loaded);
+    /// <summary>Closes the AI panel opened by the AI expander.</summary>
+    public void CollapseAi() => AiExpander.IsExpanded = false;
 
     private void RecordingTags_Click(object sender, RoutedEventArgs e)
     {
@@ -85,7 +64,8 @@ public partial class MainWindow : Window
     /// <summary>Shows the shortcut list in a monospace font so the key column lines up (MessageBox cannot).</summary>
     private void Help_Executed(object sender, ExecutedRoutedEventArgs e)
     {
-        var text = new TextBlock { Text = Loc.T("Help_Shortcuts"), FontFamily = new FontFamily("Consolas"), FontSize = 13 };
+        if (DataContext is not MainViewModel vm) return;
+        var text = new TextBlock { Text = vm.HelpShortcuts, FontFamily = new FontFamily("Consolas"), FontSize = 13 };
         var ok = new Button { Content = Loc.T("Help_Ok"), IsDefault = true, IsCancel = true, MinWidth = 90, Style = (Style)FindResource("PrimaryButton"),
             Margin = new Thickness(0, 16, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
         // Header: the logo with the app name and version (the main window's title).
@@ -101,7 +81,7 @@ public partial class MainWindow : Window
         };
         var help = new Window
         {
-            Title = Loc.T("Help_Title"),
+            Title = vm.HelpTitle,
             Owner = this,
             Icon = Icon,
             SizeToContent = SizeToContent.WidthAndHeight,
@@ -114,58 +94,4 @@ public partial class MainWindow : Window
         help.SetResourceReference(ForegroundProperty, "TextBrush");
         help.ShowDialog();
     }
-
-    private void BrowserList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        _dragStart = e.GetPosition(null);
-        _dragEntry = ItemsControl.ContainerFromElement(BrowserList, (DependencyObject)e.OriginalSource) is ListBoxItem item
-            ? item.DataContext as BrowserEntry
-            : null;
-    }
-
-    private void BrowserList_PreviewMouseMove(object sender, MouseEventArgs e)
-    {
-        if (e.LeftButton != MouseButtonState.Pressed || _dragEntry is not { IsFolder: false } entry)
-        {
-            return;
-        }
-
-        var delta = e.GetPosition(null) - _dragStart;
-        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance
-            && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
-        {
-            return;
-        }
-
-        _dragEntry = null;
-        DragDrop.DoDragDrop(BrowserList, new DataObject(DataFormats.FileDrop, new[] { entry.FullPath }), DragDropEffects.Copy);
-    }
-
-    private void FileDrop_DragOver(object sender, DragEventArgs e)
-    {
-        e.Effects = DroppedAudioFiles(e).Any() ? DragDropEffects.Copy : DragDropEffects.None;
-        e.Handled = true;
-    }
-
-    private void Playlist_Drop(object sender, DragEventArgs e)
-    {
-        if (DataContext is MainViewModel vm)
-        {
-            vm.Playlist.AddFiles(DroppedAudioFiles(e));
-        }
-    }
-
-    private void JingleCell_Drop(object sender, DragEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: JingleCellViewModel cell }
-            && DroppedAudioFiles(e).FirstOrDefault() is { } path)
-        {
-            cell.Assign(path);
-        }
-
-        e.Handled = true;
-    }
-
-    private static IEnumerable<string> DroppedAudioFiles(DragEventArgs e) =>
-        e.Data.GetData(DataFormats.FileDrop) is string[] files ? files.Where(AudioFiles.IsSupported) : [];
 }

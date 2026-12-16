@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PodcastRecorder.App.ViewModels"
+             xmlns:loc="using:PodcastRecorder.App.Localization"
+             x:Class="PodcastRecorder.App.Views.BrowserPanel"
+             x:DataType="vm:FolderBrowserViewModel">
+            <Border Classes="panel">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Classes="ghost" Content="{loc:T Main_KlasorSec}" Command="{Binding ChooseFolderCommand}" />
+                                    <Button Classes="ghost" Content="{loc:T Main_UstKlasor, Prefix='↑ '}" Command="{Binding UpCommand}" Margin="0" />
+                                </StackPanel>
+                                <TextBlock Text="{loc:T Main_KlasorGezgini}" Classes="title" Margin="0" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <Border DockPanel.Dock="Top" Classes="subpanel" Padding="8,5" Margin="0,0,0,8">
+                                <TextBlock Text="{Binding CurrentFolder}" Classes="muted" FontSize="12"
+                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CurrentFolder}" />
+                            </Border>
+                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Classes="error" />
+                            <TextBlock DockPanel.Dock="Bottom" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="{loc:T Main_CiftTikKlasoreGirYa}" />
+                            <ListBox x:Name="BrowserList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
+                                     DoubleTapped="BrowserList_DoubleTapped">
+                                <ListBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding OpenCommand}" />
+                                </ListBox.KeyBindings>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BrowserEntry">
+                                        <StackPanel Orientation="Horizontal" Margin="0,1">
+                                            <TextBlock Text="{Binding Icon}" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+</UserControl>

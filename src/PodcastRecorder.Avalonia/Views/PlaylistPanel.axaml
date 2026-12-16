@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PodcastRecorder.App.ViewModels"
+             xmlns:loc="using:PodcastRecorder.App.Localization"
+             x:Class="PodcastRecorder.App.Views.PlaylistPanel"
+             x:DataType="vm:PlaylistViewModel">
+            <Border Classes="panel">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{loc:T Main_CalmaListesi}" Classes="title" />
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button Classes="ghost" Content="{loc:T Main_Cal, Prefix='▶ '}" Command="{Binding PlayCommand}" ToolTip.Tip="{loc:T Main_SeciliSarkiyiCalF5}" />
+                                <Button Classes="ghost" Content="{loc:T Main_Durdur, Prefix='■ '}" Command="{Binding StopCommand}" ToolTip.Tip="{loc:T Main_MuzigiDurdurF6}" />
+                                <Button Classes="ghost" Content="{loc:T Main_Sonraki, Prefix='⏭ '}" Command="{Binding NextCommand}" ToolTip.Tip="{loc:T Main_SonrakiSarkiF7}" />
+                                <Button Classes="ghost" Content="{loc:T Main_Ekle2}" Command="{Binding BrowseCommand}" />
+                                <Button Classes="ghost" Content="↑" Command="{Binding MoveUpCommand}" ToolTip.Tip="{loc:T Main_YukariTasi}" />
+                                <Button Classes="ghost" Content="↓" Command="{Binding MoveDownCommand}" ToolTip.Tip="{loc:T Main_AsagiTasi}" />
+                                <Button Classes="ghost" Content="{loc:T Main_Kaldir}" Command="{Binding RemoveCommand}" />
+                                <Button Classes="ghost" Content="{loc:T Main_Temizle}" Command="{Binding ClearCommand}" Margin="0" />
+                            </WrapPanel>
+                            <Border DockPanel.Dock="Bottom" Classes="subpanel" Padding="10,8" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <ProgressBar Classes="thin" Value="{Binding Progress}" />
+                                    <DockPanel Margin="0,6,0,0">
+                                        <CheckBox DockPanel.Dock="Right" Content="{loc:T Main_BitinceSonrakineGec}" IsChecked="{Binding AutoAdvance}" />
+                                        <TextBlock Text="{Binding PositionText}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
+                                                ToolTip.Tip="{loc:T Main_SarkilarArasindaBindirmeSuresi0}">
+                                        <TextBlock Text="{loc:T Main_Crossfade}" Classes="label" Margin="0,0,8,0" />
+                                        <Slider Minimum="0" Maximum="10" Value="{Binding CrossfadeSeconds}" Width="140"
+                                                IsSnapToTickEnabled="True" TickFrequency="0.5" SmallChange="0.5" LargeChange="1" />
+                                        <TextBlock Text="{Binding CrossfadeSeconds, StringFormat={loc:T Main_SecondsFormat}}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding ErrorMessage}" Classes="error" />
+                                </StackPanel>
+                            </Border>
+                            <Grid>
+                                <ListBox x:Name="PlaylistList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                                         DragDrop.AllowDrop="True" DoubleTapped="PlaylistList_DoubleTapped">
+                                    <ListBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding PlayCommand}" />
+                                        <KeyBinding Gesture="Delete" Command="{Binding RemoveCommand}" />
+                                    </ListBox.KeyBindings>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PlaylistItemViewModel">
+                                            <StackPanel Orientation="Horizontal" Margin="0,1" ToolTip.Tip="{Binding FilePath}">
+                                                <TextBlock Text="▶ " Foreground="{DynamicResource AccentBrush}" IsVisible="{Binding IsPlaying}" />
+                                                <TextBlock Text="{Binding Title}" Classes.playing="{Binding IsPlaying}">
+                                                    <TextBlock.Styles>
+                                                        <Style Selector="TextBlock.playing">
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                        </Style>
+                                                    </TextBlock.Styles>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Text="{loc:T Playlist_Empty}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False"
+                                           IsVisible="{Binding !Items.Count}" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+</UserControl>

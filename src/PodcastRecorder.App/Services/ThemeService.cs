@@ -2,44 +2,22 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using Microsoft.Win32;
-using PodcastRecorder.App.Localization;
 
 namespace PodcastRecorder.App.Services;
-
-public enum AppTheme
-{
-    /// <summary>Follows Windows' "app mode" (Settings › Personalisation › Colours).</summary>
-    System,
-    Light,
-    Dark,
-}
-
-/// <summary>A theme choice; <see cref="Name"/> is in the current language.</summary>
-public sealed record ThemeOption(AppTheme Theme, string NameKey)
-{
-    public string Name => Loc.T(NameKey);
-}
 
 /// <summary>
 /// Switches between light and dark: the WPF Fluent control theme plus the app's own colours
 /// (Themes/Light.xaml, Themes/Dark.xaml), which the views use through DynamicResource.
 /// </summary>
-public static class ThemeService
+public sealed class ThemeService : IThemeService
 {
     private const int DwmUseImmersiveDarkMode = 20;
 
-    private static AppTheme _theme;
-    private static bool _isDark;
-    private static bool _hooked;
+    private AppTheme _theme;
+    private bool _isDark;
+    private bool _hooked;
 
-    public static IReadOnlyList<ThemeOption> Options { get; } =
-    [
-        new(AppTheme.System, "Theme_System"),
-        new(AppTheme.Light, "Theme_Light"),
-        new(AppTheme.Dark, "Theme_Dark"),
-    ];
-
-    public static void Apply(AppTheme theme)
+    public void Apply(AppTheme theme)
     {
         if (Application.Current is not { } app)
         {
@@ -64,7 +42,7 @@ public static class ThemeService
         }
     }
 
-    private static void Hook()
+    private void Hook()
     {
         if (_hooked)
         {
@@ -90,7 +68,7 @@ public static class ThemeService
     }
 
     /// <summary>Dark title bar to match (Windows 10 20H1 and later; ignored elsewhere).</summary>
-    private static void ApplyTitleBar(Window window)
+    private void ApplyTitleBar(Window window)
     {
         var handle = new WindowInteropHelper(window).Handle;
         if (handle == IntPtr.Zero)

@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PodcastRecorder.App.ViewModels"
+             xmlns:loc="using:PodcastRecorder.App.Localization"
+             x:Class="PodcastRecorder.App.Views.AiPanel"
+             x:DataType="vm:AiViewModel">
+            <Border Classes="panel">
+            <ScrollViewer x:Name="AiScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Classes="ghost" Content="{loc:T Ai_ClosePanel, Prefix='✕ '}" Click="AiClose_Click" Margin="0" />
+                        <TextBlock Text="{loc:T Main_YapayZekaYaziyaCevirmeVe}" Classes="title" Margin="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Grid ColumnDefinitions="*,16,*">
+
+                        <!-- Speech to text -->
+                        <Border Grid.Column="0" Classes="subpanel">
+                            <StackPanel>
+                                <TextBlock Text="{loc:T Main_KonusmayiYaziyaCevirTranskript}" Classes="title" />
+                                <WrapPanel>
+                                    <TextBlock Text="{loc:T Main_Servis}" Classes="label" />
+                                    <ComboBox ItemsSource="{x:Static vm:AiViewModel.TranscriptionProviders}" DisplayMemberBinding="{ReflectionBinding Name}"
+                                              SelectedValueBinding="{ReflectionBinding Id}" SelectedValue="{Binding TranscriptionProvider}" Width="210" Margin="0,0,6,4" />
+                                    <Button Classes="ghost" Content="{loc:T Main_Ayarlar, Prefix='⚙ '}" Command="{Binding OpenServiceSettingsCommand}" Click="ServiceSettingsButton_Click"
+                                            CommandParameter="{Binding TranscriptionProvider}" Margin="0,0,12,4"
+                                            ToolTip.Tip="{loc:T Main_SeciliServisinAnahtarVeModel}" />
+                                    <TextBlock Text="{loc:T Main_Dil}" Classes="label" />
+                                    <TextBox Text="{Binding Language}" Width="48"
+                                             ToolTip.Tip="{loc:T Main_TrEnDeBosBirakilirsa}" />
+                                </WrapPanel>
+                                <WrapPanel Margin="0,8,0,0">
+                                    <CheckBox Content="{loc:T Main_KayitBitinceOtomatikCikar}" IsChecked="{Binding TranscribeOnStop}" Margin="0,0,12,4"
+                                              ToolTip.Tip="{loc:T Main_KayitDosyasininYaninaAyniAdla}" />
+                                    <Button Classes="accent" Content="{loc:T Main_DosyaSecVeCevir}" Command="{Binding TranscribeFileCommand}" />
+                                    <Button Content="{loc:T Main_Iptal}" Command="{Binding CancelTranscriptionCommand}" />
+                                    <Button Content="{loc:T Main_TranskriptiAc}" Command="{Binding OpenTranscriptCommand}" Margin="0,0,0,4" />
+                                </WrapPanel>
+                                <ProgressBar Classes="thin" Value="{Binding TranscriptionProgress}" Margin="0,8,0,0"
+                                             IsVisible="{Binding IsTranscribing}" />
+                                <TextBlock Text="{Binding TranscriptionStatus}" TextWrapping="Wrap" Margin="0,6,0,0" Classes="muted" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Text to speech -->
+                        <Border Grid.Column="2" Classes="subpanel">
+                            <StackPanel>
+                                <TextBlock Text="{loc:T Main_MetindenSesAnonsJingle}" Classes="title" />
+                                <WrapPanel>
+                                    <TextBlock Text="{loc:T Main_Servis}" Classes="label" />
+                                    <ComboBox ItemsSource="{x:Static vm:AiViewModel.SynthesisProviders}" DisplayMemberBinding="{ReflectionBinding Name}"
+                                              SelectedValueBinding="{ReflectionBinding Id}" SelectedValue="{Binding SynthesisProvider}" Width="210" Margin="0,0,6,4" />
+                                    <Button Classes="ghost" Content="{loc:T Main_Ayarlar, Prefix='⚙ '}" Command="{Binding OpenServiceSettingsCommand}" Click="ServiceSettingsButton_Click"
+                                            CommandParameter="{Binding SynthesisProvider}" Margin="0,0,12,4"
+                                            ToolTip.Tip="{loc:T Main_SeciliServisinAnahtarVeModel}" />
+                                    <TextBlock Text="{loc:T Main_Ses}" Classes="label" />
+                                    <AutoCompleteBox ItemsSource="{Binding VoiceSuggestions}" Text="{Binding Voice}" Width="210"
+                                                     FilterMode="ContainsOrdinal" MinimumPrefixLength="0"
+                                                     ToolTip.Tip="{loc:T Main_ListedenSecinYaDaServisteki}" />
+                                </WrapPanel>
+                                <TextBox Text="{Binding SpeechText}" AcceptsReturn="True" TextWrapping="Wrap" Height="56" Margin="0,8,0,0"
+                                         ToolTip.Tip="{loc:T Main_SeslendirilecekMetinOrSimdiKisa}" />
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Classes="accent" Content="{loc:T Main_SesiOlustur}" Command="{Binding SynthesizeCommand}" FontWeight="SemiBold"
+                                            ToolTip.Tip="{loc:T Main_DosyaKayitKlasorundekiAnonslarKlasor}" />
+                                    <Button Content="{loc:T Main_CalmaListesineEkle}" Command="{Binding AddSpeechToPlaylistCommand}" />
+                                    <Button Content="{loc:T Main_BosJingleHucresineAta}" Command="{Binding AssignSpeechToJingleCommand}" Margin="0,0,0,4" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding SynthesisStatus}" TextWrapping="Wrap" Margin="0,6,0,0" Classes="muted" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Tab order must match AiViewModel.ServiceSettingsTabs. -->
+                    <Expander x:Name="ServiceSettings" Header="{loc:T Main_ServisAyarlariApiAnahtarlariModeller}" Margin="0,10,0,0"
+                              HorizontalAlignment="Stretch" IsExpanded="{Binding IsServiceSettingsOpen}">
+                        <TabControl x:Name="ServiceTabs" Margin="0,6,0,0" SelectedIndex="{Binding ServiceSettingsTab}">
+                            <TabItem Header="{loc:T Main_WhisperBuBilgisayarda}">
+                                <StackPanel Margin="8">
+                                    <WrapPanel>
+                                        <TextBlock Text="{loc:T Main_Model}" Classes="label" />
+                                        <ComboBox ItemsSource="{x:Static vm:AiViewModel.WhisperModels}" DisplayMemberBinding="{ReflectionBinding DisplayName}"
+                                                  SelectedValueBinding="{ReflectionBinding Id}" SelectedValue="{Binding WhisperModel}" Width="260" />
+                                    </WrapPanel>
+                                    <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Classes="muted">
+                                        <Run Text="{loc:T Main_UcretsizVeInternetsizCalisirAma, Suffix=' '}" />
+                                        <Run Text="{x:Static vm:AiViewModel.WhisperModelFolder}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </TabItem>
+                            <TabItem Header="{loc:T Provider_OpenAi}">
+                                <StackPanel Margin="8">
+                                    <WrapPanel>
+                                        <TextBlock Text="{loc:T Main_ApiAnahtari}" Classes="label" />
+                                        <TextBox Text="{Binding OpenAiKey}" PasswordChar="•" Width="260" Margin="0,0,12,4" />
+                                        <TextBlock Text="{loc:T Main_Adres}" Classes="label" />
+                                        <TextBox Text="{Binding OpenAiBaseUrl}" Width="240"
+                                                 ToolTip.Tip="{loc:T Main_OpenaiUyumluBaskaBirServis}" />
+                                    </WrapPanel>
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <TextBlock Text="{loc:T Main_YaziyaCevirmeModeli}" Classes="label" />
+                                        <AutoCompleteBox ItemsSource="{x:Static vm:AiViewModel.OpenAiTranscriptionModels}" MinimumPrefixLength="0"
+                                                         Text="{Binding OpenAiTranscriptionModel}" Width="190" Margin="0,0,12,4"
+                                                         ToolTip.Tip="{loc:T Main_ZamanDamgaliAltyaziYalnizcaWhisper}" />
+                                        <TextBlock Text="{loc:T Main_SeslendirmeModeli}" Classes="label" />
+                                        <AutoCompleteBox ItemsSource="{x:Static vm:AiViewModel.OpenAiSpeechModels}" MinimumPrefixLength="0"
+                                                         Text="{Binding OpenAiSpeechModel}" Width="170" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </TabItem>
+                            <TabItem Header="{loc:T Provider_AzureOpenAi}">
+                                <StackPanel Margin="8">
+                                    <WrapPanel>
+                                        <TextBlock Text="{loc:T Main_UcNokta}" Classes="label" />
+                                        <TextBox Text="{Binding AzureOpenAiEndpoint}" Width="300" Margin="0,0,12,4"
+                                                 ToolTip.Tip="{loc:T Main_OrHttpsKaynakAdiOpenai}" />
+                                        <TextBlock Text="{loc:T Main_ApiAnahtari}" Classes="label" />
+                                        <TextBox Text="{Binding AzureOpenAiKey}" PasswordChar="•" Width="240" />
+                                    </WrapPanel>
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <TextBlock Text="{loc:T Main_YaziyaCevirmeDagitimi}" Classes="label" />
+                                        <TextBox Text="{Binding AzureOpenAiTranscriptionDeployment}" Width="160" Margin="0,0,12,4" />
+                                        <TextBlock Text="{loc:T Main_SeslendirmeDagitimi}" Classes="label" />
+                                        <TextBox Text="{Binding AzureOpenAiSpeechDeployment}" Width="160" />
+                                    </WrapPanel>
+                                    <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Classes="muted"
+                                               Text="{loc:T Main_FoundryPortalindaWhisperYaDa}" />
+                                </StackPanel>
+                            </TabItem>
+                            <TabItem Header="{loc:T Provider_AzureSpeech}">
+                                <StackPanel Margin="8">
+                                    <WrapPanel>
+                                        <TextBlock Text="{loc:T Main_Bolge}" Classes="label" />
+                                        <TextBox Text="{Binding AzureSpeechRegion}" Width="140" Margin="0,0,12,4"
+                                                 ToolTip.Tip="{loc:T Main_OrWesteuropeSwedencentral}" />
+                                        <TextBlock Text="{loc:T Main_Anahtar}" Classes="label" />
+                                        <TextBox Text="{Binding AzureSpeechKey}" PasswordChar="•" Width="240" />
+                                    </WrapPanel>
+                                    <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Classes="muted"
+                                               Text="{loc:T Main_SpeechKaynagininKeysAndEndpoint}" />
+                                </StackPanel>
+                            </TabItem>
+                            <TabItem x:Name="SystemVoicesTab">
+                                <TextBlock x:Name="SystemVoicesHelp" Margin="8" TextWrapping="Wrap" Classes="muted" />
+                            </TabItem>
+                        </TabControl>
+                    </Expander>
+                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Classes="muted"
+                               Text="{loc:T Cross_ApiKeysNote}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+</UserControl>

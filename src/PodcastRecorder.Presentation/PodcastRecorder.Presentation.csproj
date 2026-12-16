@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The view models, settings and texts shared by the WPF and the Avalonia app. No UI framework here. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- Keeps the namespaces and the resource name PodcastRecorder.App.Localization.Strings that Loc reads. -->
+    <RootNamespace>PodcastRecorder.App</RootNamespace>
+    <!-- Strings.resx is Turkish; Strings.en.resx becomes the en satellite assembly. -->
+    <NeutralLanguage>tr</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PodcastRecorder.Audio\PodcastRecorder.Audio.csproj" />
+    <ProjectReference Include="..\PodcastRecorder.Speech\PodcastRecorder.Speech.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PodcastRecorder" />
+    <InternalsVisibleTo Include="PodcastRecorder.Avalonia" />
+    <InternalsVisibleTo Include="PodcastRecorder.Presentation.Tests" />
+    <InternalsVisibleTo Include="PodcastRecorder.Audio.Tests" />
+  </ItemGroup>
+
+</Project>

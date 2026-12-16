@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PodcastRecorder.App.ViewModels"
+             xmlns:loc="using:PodcastRecorder.App.Localization"
+             x:Class="PodcastRecorder.App.Views.JinglePad"
+             x:DataType="vm:JinglePadViewModel">
+            <Border Classes="panel">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Classes="ghost" Content="{loc:T Main_Sekme, Prefix='+ '}" Command="{Binding NewBankCommand}" />
+                                    <Button Classes="ghost" Content="{loc:T Main_Sil}" Command="{Binding RemoveBankCommand}" ToolTip.Tip="{loc:T Main_SekmeyiSil}" />
+                                    <Button Classes="danger" Content="{loc:T Main_TumunuDurdur}" Command="{Binding StopAllCommand}" Margin="4,0,0,0"
+                                            ToolTip.Tip="{loc:T Main_CalanButunJingleLariDurdur}" />
+                                </StackPanel>
+                                <TextBlock Text="{loc:T Main_JinglePaneli}" Classes="title" Margin="0" VerticalAlignment="Center"
+                                           ToolTip.Tip="{loc:T Main_TiklaYaDaKosedekiTusa}" />
+                            </DockPanel>
+                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Classes="error" />
+                            <TabControl ItemsSource="{Binding Banks}" SelectedItem="{Binding SelectedBank}" Padding="0">
+                                <TabControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:JingleBankViewModel">
+                                        <TextBlock Text="{Binding Name}" FontSize="13" />
+                                    </DataTemplate>
+                                </TabControl.ItemTemplate>
+                                <TabControl.ContentTemplate>
+                                    <DataTemplate x:DataType="vm:JingleBankViewModel">
+                                        <DockPanel Margin="0,6,0,0">
+                                            <Border DockPanel.Dock="Top" Classes="subpanel" Padding="8,5" Margin="0,0,0,6">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{loc:T Main_Ad}" Classes="label" />
+                                                    <TextBox Text="{Binding Name}" Width="110" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{loc:T Main_Satir}" Classes="label" />
+                                                    <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Rows}"
+                                                              Width="72" Margin="0,0,10,0" />
+                                                    <TextBlock Text="{loc:T Main_Sutun}" Classes="label" />
+                                                    <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Columns}"
+                                                              Width="72" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding Cells}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Rows="{Binding Rows}" Columns="{Binding Columns}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:JingleCellViewModel">
+                                                        <Button Classes="pad" Classes.playing="{Binding IsPlaying}" Classes.empty="{Binding !HasFile}"
+                                                                Command="{Binding ToggleCommand}" DragDrop.AllowDrop="True" ToolTip.Tip="{Binding FilePath}">
+                                                            <Button.ContextMenu>
+                                                                <ContextMenu>
+                                                                    <MenuItem Header="{loc:T Main_DosyaSec}" Command="{Binding BrowseCommand}" />
+                                                                    <MenuItem Header="{loc:T Main_Temizle}" Command="{Binding ClearCommand}" />
+                                                                </ContextMenu>
+                                                            </Button.ContextMenu>
+                                                            <Grid>
+                                                                <Border Classes="key-pill" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                                    <TextBlock Classes="key" Text="{Binding Shortcut}" />
+                                                                </Border>
+                                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" TextAlignment="Center"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                           Margin="0,12,0,0" />
+                                                            </Grid>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </TabControl.ContentTemplate>
+                            </TabControl>
+                        </DockPanel>
+                    </Border>
+</UserControl>

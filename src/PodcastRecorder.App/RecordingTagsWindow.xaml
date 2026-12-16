@@ -5,7 +5,7 @@
         xmlns:loc="clr-namespace:PodcastRecorder.App.Localization"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:vm="clr-namespace:PodcastRecorder.App.ViewModels"
+        xmlns:vm="clr-namespace:PodcastRecorder.App.ViewModels;assembly=PodcastRecorder.Presentation"
         xmlns:app="clr-namespace:PodcastRecorder.App"
         xmlns:services="clr-namespace:PodcastRecorder.App.Services"
         mc:Ignorable="d"

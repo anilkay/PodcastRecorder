@@ -746,21 +746,21 @@ dotnet build src/PodcastRecorder.Installer -c Release
 
 | Adım | Durum | Commit |
 |---|---|---|
-| 1 Temel durum | ☐ | – |
-| 2 IThemeService | ☐ | |
-| 3 Zorunlu ses arka ucu | ☐ | |
-| 4 IShellService | ☐ | |
-| 5 Presentation projesi | ☐ | |
-| 6 Presentation testleri | ☐ | |
-| 7 AppSettings bölme | ☐ | |
-| 8 CutAnalyzer | ☐ | |
-| 9 EditViewModel partial | ☐ | |
-| 10 MainViewModel partial | ☐ | |
-| 11 RecordingPlan | ☐ | |
-| 12 EditChain | ☐ | |
-| 13 Yardım penceresi | ☐ | |
-| 14a EditTab | ☐ | |
-| 14b AiPanel | ☐ | |
-| 14c Browser/Playlist/JinglePad | ☐ | |
-| 14d RecordBar/Mixer | ☐ | |
-| 15 Son kontrol | ☐ | |
+| 1 Temel durum | ☑ | – |
+| 2 IThemeService | ☑ | `57b4f8d` |
+| 3 Zorunlu ses arka ucu | ☑ | `9a7c9f4` |
+| 4 IShellService | ☑ | `9ea2fce` |
+| 5 Presentation projesi | ☑ | `592a856` |
+| 6 Presentation testleri | ☑ | `90fcd47` |
+| 7 AppSettings bölme | ☑ | `696e910` |
+| 8 CutAnalyzer | ☑ | `28e2390` |
+| 9 EditViewModel partial | ☑ | `8221177` |
+| 10 MainViewModel partial | ☑ | `292917c` |
+| 11 RecordingPlan | ☑ | `6707c61` |
+| 12 EditChain | ☑ | `3d17742` |
+| 13 Yardım penceresi | ☑ | `e99215d` |
+| 14a EditTab | ☑ | `2268eb7` |
+| 14b AiPanel | ☑ | `f4c7d9f` |
+| 14c Browser/Playlist/JinglePad | ☑ | `7e4eb7f` |
+| 14d RecordBar/Mixer | ☑ | `3ab7a29` |
+| 15 Son kontrol | ☑ | bu commit |
