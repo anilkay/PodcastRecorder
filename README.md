@@ -160,7 +160,7 @@ Yeni sürüm aynı komutla eskisinin üzerine kurulur; kaldırmak için Ayarlar 
 
 ## Linux ve macOS (Avalonia sürümü)
 
-`src/PodcastRecorder.Avalonia` aynı uygulamanın Avalonia ile yazılmış, Windows, Linux ve macOS'ta çalışan sürümüdür. ViewModel'ler ve ayarlar WPF uygulamasıyla ortaktır (aynı dosyalar derlenir), yalnızca arayüz ve birkaç platform servisi ayrıdır. Ses Windows'ta yine WASAPI ile, Linux ve macOS'ta PortAudio ile (ALSA, PulseAudio/PipeWire, Core Audio) çalınır ve kaydedilir.
+`src/PodcastRecorder.Avalonia` aynı uygulamanın Avalonia ile yazılmış, Windows, Linux ve macOS'ta çalışan sürümüdür. ViewModel'ler, ayarlar ve metinler WPF uygulamasıyla ortak `PodcastRecorder.Presentation` projesinden gelir; yalnızca arayüzler ve birkaç platform servisi ayrıdır. Ses Windows'ta yine WASAPI ile, Linux ve macOS'ta PortAudio ile (ALSA, PulseAudio/PipeWire, Core Audio) çalınır ve kaydedilir.
 
 ```bash
 dotnet run --project src/PodcastRecorder.Avalonia
@@ -229,13 +229,15 @@ git push origin v0.0.1
 | Proje | İçerik |
 | --- | --- |
 | `src/PodcastRecorder.Audio` | Ses motoru: mikser, kaynaklar (mikrofon, çalma listesi, jingle), kayıt ve encoder'lar. NAudio üzerine kurulu. |
-| `src/PodcastRecorder.Speech` | Yazıya çevirme ve seslendirme servisleri (Whisper.net, OpenAI / Azure REST, Windows sesleri, espeak-ng / say) |
+| `src/PodcastRecorder.Speech` | Yazıya çevirme ve seslendirme servisleri (Whisper.net, OpenAI / Azure REST, Windows sesleri, espeak-ng / say) ve kesim analizi (`CutAnalyzer`) |
 | `src/PodcastRecorder.Audio.PortAudio` | Linux ve macOS ses cihazları (PortAudio); Windows'ta `WasapiBackend` kullanılır |
-| `src/PodcastRecorder.App` | WPF arayüzü (MVVM, CommunityToolkit.Mvvm); ViewModel'ler Avalonia sürümüyle ortak |
-| `src/PodcastRecorder.Avalonia` | Windows, Linux ve macOS için Avalonia arayüzü |
+| `src/PodcastRecorder.Presentation` | Ortak view model'ler, ayarlar ve yerelleştirme metinleri; WPF ve Avalonia kullanır, UI çerçevesine bağlı değildir |
+| `src/PodcastRecorder.App` | WPF görünümleri ve WPF'e özel servisler (MVVM, CommunityToolkit.Mvvm) |
+| `src/PodcastRecorder.Avalonia` | Windows, Linux ve macOS için Avalonia görünümleri ve platforma özel servisler |
 | `src/PodcastRecorder.Installer` | WPF uygulamasının Windows yükleyicisi (WiX, MSI); solution'da değil, ayrı derlenir |
 | `src/PodcastRecorder.Msix` | MSIX paketi: manifest, simgeler ve `build-msix.ps1` |
-| `tests/PodcastRecorder.Audio.Tests` | Ses motoru birim testleri (xUnit) |
+| `tests/PodcastRecorder.Audio.Tests` | Ses motoru, kesim analizi ve yerelleştirme birim testleri (xUnit) |
+| `tests/PodcastRecorder.Presentation.Tests` | View model, ayar ve kayıt planı testleri (xUnit) |
 
 ### Ses akışı
 
@@ -253,4 +255,4 @@ Tüm kaynaklar 48 kHz stereo float formatına çevrilir. Çıkış cihazının s
 
 ### Metinler ve diller
 
-Kullanıcıya görünen bütün metinler `.resx` dosyalarındadır: `Strings.resx` Türkçe (varsayılan dil), `Strings.en.resx` İngilizce. App'te `src/PodcastRecorder.App/Localization`, kütüphanelerde proje kökünde durur. XAML'da `{loc:T Anahtar}`, C#'ta `Loc.T("Anahtar")` ya da `Loc.F("Anahtar", değer)` kullanılır; kütüphaneler kendi `Texts` sınıfıyla okur. Dil değişince ana pencere aynı view model üzerine yeniden kurulur. Yeni bir metin eklerken iki dosyaya da yazın; `LocalizationTests` anahtarların ve `{0}` yer tutucularının iki dilde aynı olduğunu denetler. Yeni bir dil için `Strings.xx.resx` dosyalarını ekleyip `Loc.Languages` listesine yazmanız yeterli.
+Kullanıcıya görünen bütün metinler `.resx` dosyalarındadır: `Strings.resx` Türkçe (varsayılan dil), `Strings.en.resx` İngilizce. Sunum metinleri `src/PodcastRecorder.Presentation/Localization`, kütüphanelerinki proje kökünde durur. XAML'da `{loc:T Anahtar}`, C#'ta `Loc.T("Anahtar")` ya da `Loc.F("Anahtar", değer)` kullanılır; kütüphaneler kendi `Texts` sınıfıyla okur. Dil değişince ana pencere aynı view model üzerine yeniden kurulur. Yeni bir metin eklerken iki dosyaya da yazın; `LocalizationTests` anahtarların ve `{0}` yer tutucularının iki dilde aynı olduğunu denetler. Yeni bir dil için `Strings.xx.resx` dosyalarını ekleyip `Loc.Languages` listesine yazmanız yeterli.
