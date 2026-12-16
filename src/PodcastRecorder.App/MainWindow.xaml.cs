@@ -57,22 +57,8 @@ public partial class MainWindow : Window
     /// Scrolls "Servis ayarları" into view when it opens or its tab changes (a ⚙ Ayarlar button or a
     /// missing key), since it sits at the bottom of the AI panel.
     /// </summary>
-    private void ServiceSettings_Changed(object sender, RoutedEventArgs e)
-    {
-        // SelectionChanged also bubbles up from the combo boxes inside the tabs.
-        if (ReferenceEquals(e.OriginalSource, sender)) ScrollToServiceSettings();
-    }
-
-    /// <summary>A ⚙ Ayarlar button: scroll even when the settings were already open on that tab.</summary>
-    private void ServiceSettingsButton_Click(object sender, RoutedEventArgs e) => ScrollToServiceSettings();
-
-    private void AiClose_Click(object sender, RoutedEventArgs e) => AiExpander.IsExpanded = false;
-
-    private void ScrollToServiceSettings() =>
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (ServiceSettings.IsExpanded) ServiceSettings.BringIntoView();
-        }, DispatcherPriority.Loaded);
+    /// <summary>Closes the AI panel opened by the AI expander.</summary>
+    public void CollapseAi() => AiExpander.IsExpanded = false;
 
     private void RecordingTags_Click(object sender, RoutedEventArgs e)
     {

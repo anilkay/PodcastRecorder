@@ -34,9 +34,6 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SystemVoicesTab.Header = Loc.T(OperatingSystem.IsWindows() ? "Main_WindowsSesleri" : "Cross_SystemVoices");
-        SystemVoicesHelp.Text = Loc.T(OperatingSystem.IsWindows() ? "Main_InternetsizVeUcretsizdirTurkceSes"
-            : OperatingSystem.IsMacOS() ? "Cross_SystemVoicesMac" : "Cross_SystemVoicesLinux");
 
         AddHandler(KeyDownEvent, JingleKey_KeyDown, RoutingStrategies.Bubble);
         AddHandler(KeyUpEvent, (_, e) => _heldKeys.Remove(e.Key), RoutingStrategies.Tunnel);
@@ -47,15 +44,6 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, FileDrop_Drop);
         BrowserList.AddHandler(PointerPressedEvent, BrowserList_PointerPressed, RoutingStrategies.Tunnel);
         BrowserList.AddHandler(PointerMovedEvent, BrowserList_PointerMoved, RoutingStrategies.Tunnel);
-        ServiceSettings.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == Expander.IsExpandedProperty) ScrollToServiceSettings();
-        };
-        ServiceTabs.SelectionChanged += (_, e) =>
-        {
-            // SelectionChanged also bubbles up from the combo boxes inside the tabs.
-            if (ReferenceEquals(e.Source, ServiceTabs)) ScrollToServiceSettings();
-        };
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
@@ -95,19 +83,8 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ServiceSettingsButton_Click(object? sender, RoutedEventArgs e) => ScrollToServiceSettings();
-
-    private void AiClose_Click(object? sender, RoutedEventArgs e) => AiExpander.IsExpanded = false;
-
-    /// <summary>
-    /// Scrolls "Servis ayarları" into view when it opens or its tab changes (a ⚙ Ayarlar button or a
-    /// missing key), since it sits at the bottom of the AI panel.
-    /// </summary>
-    private void ScrollToServiceSettings() =>
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (ServiceSettings.IsExpanded) ServiceSettings.BringIntoView();
-        }, DispatcherPriority.Background);
+    /// <summary>Closes the AI panel opened by the AI expander.</summary>
+    public void CollapseAi() => AiExpander.IsExpanded = false;
 
     private void RecordingTags_Click(object? sender, RoutedEventArgs e)
     {
