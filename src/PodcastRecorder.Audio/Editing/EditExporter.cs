@@ -101,10 +101,8 @@ public static class EditExporter
             using var reader = AudioFiles.Open(track.SourcePath);
             using var encoder = track.Output.Encoder;
             var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
-            if (reductions is { Count: > 0 }) source = new ReducedFile(source, reductions);
-            using var denoised = track.ReduceNoise ? new DenoisedFile(source) : null;
-            source = (ISampleProvider?)denoised ?? source;
-            if (track.Mask is { } style) source = new MaskedFile(source, style);
+            source = EditChain.Apply(source, reductions, track.ReduceNoise, track.Mask, out var owned);
+            using var _ = owned;
             long total = CutList.ToFrame(reader.TotalTime, AudioFormat.SampleRate);
             try
             {

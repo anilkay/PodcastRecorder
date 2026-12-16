@@ -101,10 +101,8 @@ public static class EpisodeMaster
                 cuts = CutList.Merge(regions, sourceLength, joinGap: EditExporter.DefaultCrossfade);
                 var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
                 var reductions = CutList.Reductions(regions, sourceLength);
-                if (reductions.Count > 0) source = new ReducedFile(source, reductions);
-                using var denoised = options.ReduceNoise ? new DenoisedFile(source) : null;
-                source = (ISampleProvider?)denoised ?? source;
-                if (options.Mask is { } style) source = new MaskedFile(source, style);
+                source = EditChain.Apply(source, reductions, options.ReduceNoise, options.Mask, out var owned);
+                using var _ = owned;
                 long total = CutList.ToFrame(sourceLength, AudioFormat.SampleRate);
                 var part = progress is null ? null : new Scaled(progress, 0, 0.55);
                 speechFrames = CutRenderer.Render(source, cuts, EditExporter.DefaultCrossfade, total, (samples, offset, count) =>
