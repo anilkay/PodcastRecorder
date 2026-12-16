@@ -11,6 +11,7 @@ using PodcastRecorder.Audio.Masking;
 using PodcastRecorder.Audio.Recording;
 using PodcastRecorder.Audio.Sources;
 using PodcastRecorder.Speech;
+using PodcastRecorder.Speech.Editing;
 using PodcastRecorder.Speech.Fillers;
 
 namespace PodcastRecorder.App.ViewModels;
@@ -398,81 +399,48 @@ public partial class EditViewModel : ObservableObject, IDisposable
         Status = Loc.T("Edit_FindingSilences");
         _work = new CancellationTokenSource();
         var token = _work.Token;
-        var options = new SilenceOptions
+        var options = new CutAnalysisOptions
         {
-            ThresholdDb = SilenceThresholdDb,
-            MinimumSilence = TimeSpan.FromSeconds(MinimumSilenceSeconds),
-            KeptGap = TimeSpan.FromSeconds(KeptGapSeconds),
+            Silence = new SilenceOptions
+            {
+                ThresholdDb = SilenceThresholdDb,
+                MinimumSilence = TimeSpan.FromSeconds(MinimumSilenceSeconds),
+                KeptGap = TimeSpan.FromSeconds(KeptGapSeconds),
+            },
+            DetectFillers = DetectFillers,
+            DetectRepeats = DetectRepeats,
+            DetectBreaths = Breaths != BreathAction.Off,
+            ReduceNoise = ReduceNoise && IsNoiseReductionAvailable,
+            FillerWords = [.. FillerMatcher.ParseList(FillerWords)],
+            WhisperModelFolder = SpeechProviders.WhisperModelFolder,
+            WhisperModel = _whisperModel(),
+            Language = _language(),
+            SilencesIfWhisperFails = silencesIfWhisperFails,
         };
-        bool repeats = DetectRepeats;
-        // Fillers and repeats both come out of the same Whisper pass.
-        bool fillers = DetectFillers || repeats;
-        bool keepFillers = DetectFillers;
-        bool breaths = Breaths != BreathAction.Off;
-        bool reduceNoise = ReduceNoise && IsNoiseReductionAvailable;
-        var fillerList = FillerMatcher.ParseList(FillerWords);
-        // Silence detection is quick; most of the time goes to Whisper.
-        double silenceShare = fillers ? 0.1 : 1;
-        var silenceProgress = new Progress<double>(p => Progress = p * silenceShare);
-        var fillerProgress = new Progress<TranscriptionProgress>(p =>
+        var progress = new Progress<CutAnalysisProgress>(p =>
         {
-            Progress = silenceShare + p.Fraction * (1 - silenceShare);
-            Status = Loc.F("Ai_Progress", p.Stage, p.Fraction * 100);
+            Progress = p.Fraction;
+            Status = p.Stage switch
+            {
+                CutAnalysisStage.Speech => Loc.F("Ai_Progress", p.SpeechStage, (p.Fraction - 0.1) / 0.9 * 100),
+                CutAnalysisStage.Breaths => Loc.T("Edit_FindingBreaths"),
+                _ => Loc.T("Edit_FindingSilences"),
+            };
         });
 
         try
         {
-            var (length, silences) = await Task.Run(() =>
-            {
-                TimeSpan total;
-                using (var reader = AudioFiles.Open(path)) total = reader.TotalTime;
-                return (total, SilenceDetector.DetectFile(path, options, silenceProgress, token, reduceNoise));
-            }, token);
-            var found = silences.ToList();
-            IReadOnlyList<TimeRange>? words = null;
-
-            if (fillers)
-            {
-                var model = _whisperModel();
-                var language = string.IsNullOrWhiteSpace(_language()) ? null : _language().Trim();
-                try
-                {
-                    using var detector = new FillerDetector(SpeechProviders.WhisperModelFolder, model);
-                    var result = await Task.Run(() => detector.DetectFileAsync(path, fillerList, language, progress: fillerProgress, cancellationToken: token), token);
-                    if (keepFillers) found.AddRange(result.Fillers);
-                    if (repeats) found.AddRange(RepeatMatcher.Match(result.Words, fillerList));
-                    words = result.Words
-                        .Where(w => w.End > w.Start && w.Text.Any(char.IsLetterOrDigit))
-                        .Select(w => new TimeRange(w.Start, w.End))
-                        .ToList();
-                }
-                catch (Exception ex) when (silencesIfWhisperFails && ex is not OperationCanceledException)
-                {
-                    _whisperProblem = ex.Message;
-                }
-
-                // Whisper's word times are rough: the cut edges are moved onto the audio itself.
-                found = [.. await Task.Run(() => CutRefiner.RefineFile(path, found, options.KeptGap, words, token, reduceNoise), token)];
-                found = Deduplicate(found);
-            }
-
-            if (breaths)
-            {
-                Status = Loc.T("Edit_FindingBreaths");
-                var others = found;
-                var breathProgress = new Progress<double>(p => Progress = p);
-                found.AddRange(await Task.Run(() => BreathDetector.WithoutOverlaps(
-                    BreathDetector.DetectFile(path, words, breathProgress, token, reduceNoise), others), token));
-            }
-
-            _length = length;
+            var result = await CutAnalyzer.AnalyzeAsync(path, options, progress, token);
+            _whisperProblem = result.WhisperProblem;
+            var regions = result.Regions;
+            _length = result.Length;
             AnalyzedPath = path;
-            foreach (var region in found.OrderBy(r => r.Start)) Cuts.Add(new CutItemViewModel(region, this));
+            foreach (var region in regions) Cuts.Add(new CutItemViewModel(region, this));
             CutsChanged();
             Status = Cuts.Count == 0
                 ? Loc.T("Edit_NothingFound")
-                : Loc.F("Edit_Found", found.Count(r => r.Kind == CutKind.Silence), found.Count(r => r.Kind == CutKind.Filler),
-                    found.Count(r => r.Kind == CutKind.Repeat), found.Count(r => r.Kind == CutKind.Breath));
+                : Loc.F("Edit_Found", regions.Count(r => r.Kind == CutKind.Silence), regions.Count(r => r.Kind == CutKind.Filler),
+                    regions.Count(r => r.Kind == CutKind.Repeat), regions.Count(r => r.Kind == CutKind.Breath));
             return true;
         }
         catch (OperationCanceledException)
@@ -534,38 +502,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Drops fillers already inside a repeat cut and Whisper hallucinations inside a silence cut.</summary>
-    internal static List<CutRegion> Deduplicate(IReadOnlyList<CutRegion> regions)
-    {
-        var silences = regions.Where(r => r.Kind == CutKind.Silence).ToList();
-        var activeRepeats = regions
-            .Where(r => r.Kind == CutKind.Repeat && !silences.Any(s => r.Start >= s.Start && r.End <= s.End))
-            .ToList();
-        var result = new List<CutRegion>(regions.Count);
-        foreach (var r in regions)
-        {
-            if (r.Kind is CutKind.Filler or CutKind.Repeat && silences.Any(s => r.Start >= s.Start && r.End <= s.End))
-            {
-                continue;
-            }
-
-            if (r.Kind == CutKind.Filler && r.Duration > TimeSpan.Zero
-                && activeRepeats.Any(rep => Overlap(r.Start, r.End, rep.Start, rep.End) > r.Duration / 2))
-            {
-                continue;
-            }
-
-            result.Add(r);
-        }
-
-        return result;
-    }
-
-    private static TimeSpan Overlap(TimeSpan aStart, TimeSpan aEnd, TimeSpan bStart, TimeSpan bEnd)
-    {
-        var start = aStart > bStart ? aStart : bStart;
-        var end = aEnd < bEnd ? aEnd : bEnd;
-        return end > start ? end - start : TimeSpan.Zero;
-    }
+    internal static List<CutRegion> Deduplicate(IReadOnlyList<CutRegion> regions) => CutAnalyzer.Deduplicate(regions);
 
     /// <summary>The ticked regions as the export takes them; breaths turned down or cut as picked.</summary>
     private List<CutRegion> Regions() => Cuts
@@ -575,7 +512,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
         .ToList();
 
     private CutRegion ForExport(CutRegion region) =>
-        region.Kind == CutKind.Breath ? BreathDetector.Apply(region, Breaths, BreathReduceDb) : region;
+        region.Kind == CutKind.Breath ? CutAnalyzer.ApplyBreath(region, Breaths, BreathReduceDb) : region;
 
     /// <summary>Needs cuts to make, or noise reduction or masking on (which work without analysing first).</summary>
     private bool CanExport() => !IsBusy && SelectedEncoder is not null

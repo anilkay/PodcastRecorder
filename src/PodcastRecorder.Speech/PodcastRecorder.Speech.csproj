@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="PodcastRecorder.Audio.Tests" />
+    <InternalsVisibleTo Include="PodcastRecorder.Presentation" />
   </ItemGroup>
 
 </Project>
