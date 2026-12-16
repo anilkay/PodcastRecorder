@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using PodcastRecorder.Audio.Editing;
 using PodcastRecorder.Speech.Editing;
 
@@ -45,5 +46,66 @@ public class CutAnalyzerTests
         var others = result.Regions.Where(r => r.Kind != CutKind.Breath).ToList();
         Assert.All(breaths, breath => Assert.All(others, other =>
             Assert.Equal(TimeSpan.Zero, CutAnalyzer.Overlap(breath.Start, breath.End, other.Start, other.End))));
+    }
+
+    [Fact]
+    public void AnalyzeAsync_reports_no_progress_after_its_result_on_a_busy_ui_thread()
+    {
+        var audio = Voice(1.5).Then(Room(0.25)).Then(Breath(0.4)).Then(Room(0.15))
+            .Then(Voice(1.5)).Then(Room(2.2)).Then(Voice(1.5));
+        using var source = audio.WriteTemp();
+        var options = new CutAnalysisOptions { Silence = new SilenceOptions(), DetectBreaths = true };
+        var ui = new QueueContext();
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(ui);
+        bool done = false;
+        int late = 0;
+        try
+        {
+            async Task Run()
+            {
+                // Like the edit view model: its own Progress posts to the UI thread.
+                var progress = new Progress<CutAnalysisProgress>(_ => { if (done) late++; });
+                await CutAnalyzer.AnalyzeAsync(source.Path, options, progress);
+                done = true;
+            }
+
+            var task = Run();
+            ui.RunUntil(task, busy: TimeSpan.FromMilliseconds(30));
+            ui.Drain();
+            Assert.Null(task.Exception);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        Assert.Equal(0, late);
+    }
+
+    /// <summary>A single-threaded UI queue that is slow to get to each item, like a busy window.</summary>
+    private sealed class QueueContext : SynchronizationContext
+    {
+        private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = new();
+
+        public override void Post(SendOrPostCallback d, object? state) => _queue.Add((d, state));
+
+        public void RunUntil(Task task, TimeSpan busy)
+        {
+            while (!task.IsCompleted)
+            {
+                if (_queue.TryTake(out var item, 50))
+                {
+                    Thread.Sleep(busy);
+                    item.Callback(item.State);
+                }
+            }
+        }
+
+        public void Drain()
+        {
+            Thread.Sleep(200);
+            while (_queue.TryTake(out var item)) item.Callback(item.State);
+        }
     }
 }

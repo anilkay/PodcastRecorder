@@ -50,9 +50,9 @@ public static class CutAnalyzer
         // Silence detection is quick; most of the time goes to Whisper.
         double silenceShare = fillers ? 0.1 : 1;
         var fillerList = FillerMatcher.ParseList(options.FillerWords);
-        var silenceProgress = progress is null ? null : new Progress<double>(p =>
+        var silenceProgress = progress is null ? null : new Relay<double>(p =>
             progress.Report(new CutAnalysisProgress(CutAnalysisStage.Silences, p * silenceShare)));
-        var fillerProgress = progress is null ? null : new Progress<TranscriptionProgress>(p =>
+        var fillerProgress = progress is null ? null : new Relay<TranscriptionProgress>(p =>
             progress.Report(new CutAnalysisProgress(CutAnalysisStage.Speech,
                 silenceShare + p.Fraction * (1 - silenceShare), p.Stage)));
         string? whisperProblem = null;
@@ -95,7 +95,7 @@ public static class CutAnalyzer
         {
             progress?.Report(new CutAnalysisProgress(CutAnalysisStage.Breaths, 0));
             var others = found;
-            var breathProgress = progress is null ? null : new Progress<double>(p =>
+            var breathProgress = progress is null ? null : new Relay<double>(p =>
                 progress.Report(new CutAnalysisProgress(CutAnalysisStage.Breaths, p)));
             found.AddRange(await Task.Run(() => BreathDetector.WithoutOverlaps(
                 BreathDetector.DetectFile(path, words, breathProgress, cancellationToken, options.ReduceNoise), others), cancellationToken));
@@ -136,6 +136,15 @@ public static class CutAnalyzer
         var start = aStart > bStart ? aStart : bStart;
         var end = aEnd < bEnd ? aEnd : bEnd;
         return end > start ? end - start : TimeSpan.Zero;
+    }
+
+    /// <summary>
+    /// Passes each report straight on. <see cref="Progress{T}"/> would post it to the UI thread a
+    /// second time (the caller's progress posts too), so a last report could land after the result.
+    /// </summary>
+    private sealed class Relay<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
     }
 
     internal static CutRegion ApplyBreath(CutRegion region, BreathAction action, double reduceDb) =>
