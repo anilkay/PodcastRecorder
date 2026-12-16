@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PodcastRecorder.App.Localization;
@@ -32,13 +31,13 @@ public partial class MainViewModel
     [RelayCommand]
     private void DownloadUpdate()
     {
-        if (Update is { } u) OpenUrl(u.DownloadUrl);
+        if (Update is { } u) _shell.OpenUrl(u.DownloadUrl);
     }
 
     [RelayCommand]
     private void OpenUpdatePage()
     {
-        if (Update is { } u) OpenUrl(u.PageUrl);
+        if (Update is { } u) _shell.OpenUrl(u.PageUrl);
     }
 
     [RelayCommand]
@@ -46,20 +45,5 @@ public partial class MainViewModel
     {
         if (Update is { } u) _settings.DismissedUpdate = u.Version.ToString();
         Update = null;
-    }
-
-    /// <summary>Opens a web address in the default browser.</summary>
-    internal static void OpenUrl(string url)
-    {
-        try
-        {
-            if (OperatingSystem.IsWindows()) Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-            else if (OperatingSystem.IsMacOS()) Process.Start("open", [url]);
-            else Process.Start("xdg-open", [url]);
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            // No browser registered; nothing useful to do.
-        }
     }
 }

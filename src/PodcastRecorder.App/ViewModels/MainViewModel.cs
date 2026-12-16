@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -31,6 +30,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly AppSettings _settings;
     private readonly IFileDialogs _dialogs;
     private readonly IThemeService _theme;
+    private readonly IShellService _shell;
     private readonly SynchronizationContext _ui;
     private readonly PeriodicTimer _timer = new(TimeSpan.FromMilliseconds(50));
     private readonly List<ChannelStripViewModel> _microphoneStrips = [];
@@ -40,13 +40,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private PendingNormalization? _pendingNormalization;
 
     /// <param name="audio">The sound system: WASAPI on Windows, PortAudio elsewhere; chosen by the app.</param>
-    public MainViewModel(SettingsStore settingsStore, IFileDialogs dialogs, ILiveSettingsDialog liveDialog, IThemeService theme, IAudioBackend audio)
+    public MainViewModel(SettingsStore settingsStore, IFileDialogs dialogs, ILiveSettingsDialog liveDialog, IThemeService theme, IShellService shell, IAudioBackend audio)
     {
         _devices = audio;
         _settingsStore = settingsStore;
         _settings = settingsStore.Load();
         _dialogs = dialogs;
         _theme = theme;
+        _shell = shell;
         _ui = SynchronizationContext.Current ?? new SynchronizationContext();
 
         Playlist = new PlaylistViewModel(_engine.Playlist, dialogs, _ui) { AutoAdvance = _settings.AutoAdvance };
@@ -54,9 +55,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
         Browser = new FolderBrowserViewModel(dialogs, path => Playlist.AddFiles([path]));
         MasterMeter = new LevelMeterViewModel(_engine.Mixer.MasterMeter);
         Live = new LiveStreamViewModel(_engine.Live, _settings.Live, liveDialog, () => _engine.IsOutputRunning, _ui);
-        Ai = new AiViewModel(_settings.Ai, () => RecordingFolder, Playlist, Jingles, dialogs);
+        Ai = new AiViewModel(_settings.Ai, () => RecordingFolder, Playlist, Jingles, dialogs, shell);
         Edit = new EditViewModel(_settings.Edit, () => RecordingFolder, () => Ai.WhisperModel, () => Ai.Language,
-            _engine.Preview, () => _engine.IsOutputRunning, dialogs, _ui);
+            _engine.Preview, () => _engine.IsOutputRunning, dialogs, shell, _ui);
         Tags = new RecordingTagsViewModel(_settings.Tags, dialogs, () => LastRecordingPath, message => StatusMessage = message);
         SelectedTheme = ThemeOptions.All.FirstOrDefault(o => o.Theme == _settings.Theme) ?? ThemeOptions.All[0];
         _selectedLanguage = Loc.Languages.FirstOrDefault(l => l.Code == _settings.Language) ?? Loc.Languages[0];
@@ -737,25 +738,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void OpenRecordingFolder()
     {
         Directory.CreateDirectory(RecordingFolder);
-        RevealInFolder(RecordingFolder, LastRecordingPath is { } path && File.Exists(path) ? path : null);
-    }
-
-    /// <summary>Opens <paramref name="folder"/> in the file manager, with <paramref name="file"/> selected where the platform can.</summary>
-    internal static void RevealInFolder(string folder, string? file)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            var target = file is not null ? $"/select,\"{file}\"" : $"\"{folder}\"";
-            Process.Start(new ProcessStartInfo("explorer.exe", target) { UseShellExecute = true });
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            Process.Start("open", file is not null ? ["-R", file] : [folder]);
-        }
-        else
-        {
-            Process.Start("xdg-open", [folder]);
-        }
+        _shell.RevealInFolder(RecordingFolder, LastRecordingPath is { } path && File.Exists(path) ? path : null);
     }
 
     /// <summary>One file per mixer channel, named after the channel, in its own folder.</summary>

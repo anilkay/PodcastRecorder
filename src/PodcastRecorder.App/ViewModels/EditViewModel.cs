@@ -83,6 +83,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
     private readonly Func<bool> _isOutputRunning;
     private readonly PreviewPlayer _preview;
     private readonly IFileDialogs _dialogs;
+    private readonly IShellService _shell;
     private readonly SynchronizationContext _ui;
     private CancellationTokenSource? _work;
     private TimeSpan _length;
@@ -90,7 +91,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
     private string? _whisperProblem;
 
     public EditViewModel(EditSettings settings, Func<string> recordingFolder, Func<string> whisperModel, Func<string> language,
-        PreviewPlayer preview, Func<bool> isOutputRunning, IFileDialogs dialogs, SynchronizationContext ui)
+        PreviewPlayer preview, Func<bool> isOutputRunning, IFileDialogs dialogs, IShellService shell, SynchronizationContext ui)
     {
         _settings = settings;
         _recordingFolder = recordingFolder;
@@ -99,6 +100,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
         _preview = preview;
         _isOutputRunning = isOutputRunning;
         _dialogs = dialogs;
+        _shell = shell;
         _ui = ui;
 
         SilenceThresholdDb = settings.SilenceThresholdDb;
@@ -743,7 +745,7 @@ public partial class EditViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(HasExport))]
     private void RevealExport()
     {
-        if (LastExportPath is { } path) MainViewModel.RevealInFolder(Path.GetDirectoryName(path) ?? "", path);
+        if (LastExportPath is { } path) _shell.RevealInFolder(Path.GetDirectoryName(path) ?? "", path);
     }
 
     /// <summary>Plays a few seconds around <paramref name="item"/> on the headphones, with or without the cut.</summary>
