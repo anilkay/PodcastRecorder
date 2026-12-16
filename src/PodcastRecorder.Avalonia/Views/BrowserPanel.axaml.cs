@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using PodcastRecorder.App.ViewModels;
 
@@ -11,7 +12,13 @@ public partial class BrowserPanel : UserControl
     private PointerPressedEventArgs? _dragStart;
     private BrowserEntry? _dragEntry;
 
-    public BrowserPanel() => InitializeComponent();
+    public BrowserPanel()
+    {
+        InitializeComponent();
+        // Tunnel: the list box marks the press as handled when it selects the item.
+        BrowserList.AddHandler(PointerPressedEvent, BrowserList_PointerPressed, RoutingStrategies.Tunnel);
+        BrowserList.AddHandler(PointerMovedEvent, BrowserList_PointerMoved, RoutingStrategies.Tunnel);
+    }
 
     private void BrowserList_DoubleTapped(object? sender, TappedEventArgs e)
     {

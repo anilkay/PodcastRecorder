@@ -32,7 +32,7 @@ public partial class AiPanel : UserControl
     }
 
     /// <summary>
-    /// Scrolls "Servis ayarlari" into view when it opens or its tab changes (a ? Ayarlar button or a
+    /// Scrolls "Servis ayarları" into view when it opens or its tab changes (a ⚙ Ayarlar button or a
     /// missing key), since it sits at the bottom of the AI panel.
     /// </summary>
     private void ScrollToServiceSettings() =>
