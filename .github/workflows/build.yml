@@ -44,6 +44,7 @@ jobs:
           echo "RNNOISE_DYLIB=$RUNNER_TEMP/rnnoise/librnnoise.dylib" >> "$GITHUB_ENV"
       - run: dotnet build src/PodcastRecorder.Avalonia --configuration Release
       - run: dotnet test tests/PodcastRecorder.Audio.Tests --configuration Release
+      - run: dotnet test tests/PodcastRecorder.Presentation.Tests --configuration Release
       - name: Package the macOS app and open it
         if: runner.os == 'macOS'
         run: |

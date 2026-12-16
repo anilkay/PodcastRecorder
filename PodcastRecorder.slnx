@@ -9,5 +9,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PodcastRecorder.Audio.Tests/PodcastRecorder.Audio.Tests.csproj" />
+    <Project Path="tests/PodcastRecorder.Presentation.Tests/PodcastRecorder.Presentation.Tests.csproj" />
   </Folder>
 </Solution>
