@@ -102,29 +102,28 @@ public partial class MainViewModel
         try
         {
             Directory.CreateDirectory(RecordingFolder);
-            var name = $"podcast-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}";
             var encoder = SelectedEncoder.Create();
-            var finalPath = Path.Combine(RecordingFolder, name + encoder.FileExtension);
-            if (NormalizeOnStop)
+            var plan = RecordingPlan.Create(RecordingFolder, DateTime.Now, encoder.FileExtension, NormalizeOnStop, RecordStems, Loc.T("Main_StemsFolderSuffix"));
+            if (plan.NormalizeOnStop)
             {
                 // Capture the mix losslessly first; the final file is written after measuring it.
-                mix = new RecordingTarget(Path.Combine(RecordingFolder, name + ".tmp.wav"), new WavEncoder(floatingPoint: true));
-                pending = new PendingNormalization(mix.Path, new RecordingTarget(finalPath, encoder));
+                mix = new RecordingTarget(plan.MixPath, new WavEncoder(floatingPoint: true));
+                pending = new PendingNormalization(mix.Path, new RecordingTarget(plan.FinalPath, encoder));
             }
             else
             {
-                mix = new RecordingTarget(finalPath, encoder);
+                mix = new RecordingTarget(plan.FinalPath, encoder);
             }
 
-            stems = RecordStems ? StemTargets(Path.Combine(RecordingFolder, name + " " + Loc.T("Main_StemsFolderSuffix"))) : null;
+            stems = plan.StemsFolder is not null ? StemTargets(plan.StemsFolder) : null;
             string? backupError = null;
-            backup = BackupRecording ? BackupTarget(name, out backupError) : null;
+            backup = BackupRecording ? BackupTarget(plan.Name, out backupError) : null;
             _engine.Recorder.Start(mix, stems, backup);
             started = true;
             _pendingNormalization = pending;
             MarkerCount = 0;
             _engine.Loudness.ResetIntegrated();
-            StatusMessage = Loc.F("Main_RecordingTo", finalPath) + (stems is null ? "" : Loc.F("Main_RecordingStems", stems.Count))
+            StatusMessage = Loc.F("Main_RecordingTo", plan.FinalPath) + (stems is null ? "" : Loc.F("Main_RecordingStems", stems.Count))
                 + (_engine.Recorder.BackupPath is not null ? Loc.T("Main_RecordingBackup")
                     : (backupError ?? _engine.Recorder.BackupError?.Message) is { } error ? Loc.F("Main_BackupFailed", error) : "");
         }
