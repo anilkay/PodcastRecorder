@@ -15,13 +15,13 @@ public partial class JinglePad : UserControl
         AddHandler(DragDrop.DropEvent, FileDrop_Drop);
     }
 
-    private void FileDrop_DragOver(object? sender, DragEventArgs e)
+    private static void FileDrop_DragOver(object? sender, DragEventArgs e)
     {
         e.DragEffects = CellTarget(e) is not null && DragFormats.DroppedAudioFiles(e).Any() ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
-    private void FileDrop_Drop(object? sender, DragEventArgs e)
+    private static void FileDrop_Drop(object? sender, DragEventArgs e)
     {
         if (CellTarget(e) is { } cell && DragFormats.DroppedAudioFiles(e).FirstOrDefault() is { } path)
         {

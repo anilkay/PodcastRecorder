@@ -55,11 +55,10 @@ public partial class EditViewModel
             {
                 var result = await EpisodeMaster.ExportAsync(path, target, regions, options, progress, _work.Token);
                 LastExportPath = result.Path;
-                var loudness = !double.IsFinite(result.MeasuredLufs)
-                    ? ""
-                    : options.Normalize || options.Level
-                        ? Loc.F("Edit_AutoLoudness", result.MeasuredLufs, result.FinalLufs)
-                        : Loc.F("Edit_AutoLoudnessKept", result.MeasuredLufs);
+                string loudness;
+                if (!double.IsFinite(result.MeasuredLufs)) loudness = "";
+                else if (options.Normalize || options.Level) loudness = Loc.F("Edit_AutoLoudness", result.MeasuredLufs, result.FinalLufs);
+                else loudness = Loc.F("Edit_AutoLoudnessKept", result.MeasuredLufs);
                 done = Loc.F("Edit_AutoDone", result.Path, regions.Count, FormatTime(result.Removed), FormatTime(result.Length), loudness);
                 if (whisperProblem is not null) done += " " + Loc.F("Edit_AutoNoWhisper", whisperProblem);
                 if (IsLossy(path) && IsLossy(result.Path)) done += " " + Loc.T("Edit_AutoLossySource");

@@ -42,8 +42,6 @@ public partial class MainViewModel
         InputToAdd = null;
     }
 
-    private bool CanAddMicrophone() => IsIdle && InputToAdd is { } device && _microphoneStrips.All(m => m.DeviceId != device.Id);
-
     private void AddMicrophone(AudioDevice device, MicrophoneSettings saved)
     {
         try
@@ -76,6 +74,8 @@ public partial class MainViewModel
         AddMicrophoneCommand.NotifyCanExecuteChanged();
     }
 
+    private bool CanAddMicrophone() => IsIdle && InputToAdd is { } device && _microphoneStrips.All(m => m.DeviceId != device.Id);
+
     private void RemoveMicrophone(ChannelStripViewModel strip)
     {
         if (!IsIdle)
@@ -93,10 +93,9 @@ public partial class MainViewModel
 
     private int NextMicrophoneNumber()
     {
-        for (int n = 1; ; n++)
-        {
-            if (_microphoneStrips.All(m => m.MicrophoneNumber != n)) return n;
-        }
+        int n = 1;
+        while (_microphoneStrips.Any(m => m.MicrophoneNumber == n)) n++;
+        return n;
     }
 
     private void LoadMicrophones()

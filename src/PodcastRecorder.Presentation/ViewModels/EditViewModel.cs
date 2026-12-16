@@ -17,7 +17,7 @@ namespace PodcastRecorder.App.ViewModels;
 /// "Düzenle": finds long silences and filler sounds in a recording, lets the user pick which go,
 /// previews them and writes an edited copy next to the original (and its tracks, in sync).
 /// </summary>
-public partial class EditViewModel : ObservableObject, IDisposable
+public sealed partial class EditViewModel : ObservableObject, IDisposable
 {
     private readonly EditSettings _settings;
     private readonly Func<string> _recordingFolder;
