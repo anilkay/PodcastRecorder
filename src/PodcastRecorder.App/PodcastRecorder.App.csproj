@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\PodcastRecorder.Audio\PodcastRecorder.Audio.csproj" />
     <ProjectReference Include="..\PodcastRecorder.Speech\PodcastRecorder.Speech.csproj" />
+    <ProjectReference Include="..\PodcastRecorder.Presentation\PodcastRecorder.Presentation.csproj" />
   </ItemGroup>
 
 </Project>

@@ -12,7 +12,7 @@ public partial class LocalizationTests
     /// <summary>Every project with texts: the Turkish Strings.resx and its English twin.</summary>
     public static TheoryData<string> ResourceFolders => new()
     {
-        "src/PodcastRecorder.App/Localization",
+        "src/PodcastRecorder.Presentation/Localization",
         "src/PodcastRecorder.Audio",
         "src/PodcastRecorder.Speech",
     };
