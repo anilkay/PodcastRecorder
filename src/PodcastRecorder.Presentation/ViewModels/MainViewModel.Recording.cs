@@ -104,6 +104,33 @@ public partial class MainViewModel
             Directory.CreateDirectory(RecordingFolder);
             var encoder = SelectedEncoder.Create();
             var plan = RecordingPlan.Create(RecordingFolder, DateTime.Now, encoder.FileExtension, NormalizeOnStop, RecordStems, Loc.T("Main_StemsFolderSuffix"));
+            (mix, pending, backup, stems) = CreateRecordingTargets(plan, encoder, out var backupError);
+            _engine.Recorder.Start(mix, stems, backup);
+            started = true;
+            _pendingNormalization = pending;
+            MarkerCount = 0;
+            _engine.Loudness.ResetIntegrated();
+            StatusMessage = RecordingStartedMessage(plan, stems, backupError);
+        }
+        catch (Exception ex)
+        {
+            if (!started) CancelRecordingTargets(mix, pending, backup, stems);
+            StatusMessage = Loc.F("Main_StartFailed", ex.Message);
+        }
+
+        RecordingState = _engine.Recorder.State;
+    }
+
+    private (RecordingTarget Mix, PendingNormalization? Pending, RecordingTarget? Backup, Dictionary<MixerChannel, RecordingTarget>? Stems) CreateRecordingTargets(
+        RecordingPlan plan, IAudioEncoder encoder, out string? backupError)
+    {
+        RecordingTarget? mix = null;
+        PendingNormalization? pending = null;
+        RecordingTarget? backup = null;
+        Dictionary<MixerChannel, RecordingTarget>? stems = null;
+        backupError = null;
+        try
+        {
             if (plan.NormalizeOnStop)
             {
                 // Capture the mix losslessly first; the final file is written after measuring it.
@@ -116,34 +143,33 @@ public partial class MainViewModel
             }
 
             stems = plan.StemsFolder is not null ? StemTargets(plan.StemsFolder) : null;
-            string? backupError = null;
             backup = BackupRecording ? BackupTarget(plan.Name, out backupError) : null;
-            _engine.Recorder.Start(mix, stems, backup);
-            started = true;
-            _pendingNormalization = pending;
-            MarkerCount = 0;
-            _engine.Loudness.ResetIntegrated();
-            var stemsText = stems is null ? "" : Loc.F("Main_RecordingStems", stems.Count);
-            string backupText;
-            if (_engine.Recorder.BackupPath is not null) backupText = Loc.T("Main_RecordingBackup");
-            else if ((backupError ?? _engine.Recorder.BackupError?.Message) is { } error) backupText = Loc.F("Main_BackupFailed", error);
-            else backupText = "";
-            StatusMessage = Loc.F("Main_RecordingTo", plan.FinalPath) + stemsText + backupText;
+            return (mix, pending, backup, stems);
         }
-        catch (Exception ex)
+        catch
         {
-            if (!started)
-            {
-                mix?.Encoder.Cancel();
-                pending?.Final.Encoder.Cancel();
-                backup?.Encoder.Cancel();
-                if (stems is not null) foreach (var stem in stems.Values) stem.Encoder.Cancel();
-            }
-
-            StatusMessage = Loc.F("Main_StartFailed", ex.Message);
+            CancelRecordingTargets(mix, pending, backup, stems);
+            throw;
         }
+    }
 
-        RecordingState = _engine.Recorder.State;
+    private static void CancelRecordingTargets(RecordingTarget? mix, PendingNormalization? pending,
+        RecordingTarget? backup, Dictionary<MixerChannel, RecordingTarget>? stems)
+    {
+        mix?.Encoder.Cancel();
+        pending?.Final.Encoder.Cancel();
+        backup?.Encoder.Cancel();
+        if (stems is not null) foreach (var stem in stems.Values) stem.Encoder.Cancel();
+    }
+
+    private string RecordingStartedMessage(RecordingPlan plan, Dictionary<MixerChannel, RecordingTarget>? stems, string? backupError)
+    {
+        var stemsText = stems is null ? "" : Loc.F("Main_RecordingStems", stems.Count);
+        string backupText;
+        if (_engine.Recorder.BackupPath is not null) backupText = Loc.T("Main_RecordingBackup");
+        else if ((backupError ?? _engine.Recorder.BackupError?.Message) is { } error) backupText = Loc.F("Main_BackupFailed", error);
+        else backupText = "";
+        return Loc.F("Main_RecordingTo", plan.FinalPath) + stemsText + backupText;
     }
 
     [RelayCommand(CanExecute = nameof(CanPause))]
