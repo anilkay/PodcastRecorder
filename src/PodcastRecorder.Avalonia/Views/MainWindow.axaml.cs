@@ -19,13 +19,8 @@ namespace PodcastRecorder.App.Views;
 /// </summary>
 public partial class MainWindow : Window
 {
-    /// <summary>Files dragged from the folder browser, inside the app.</summary>
-    private static readonly DataFormat<string> BrowserFile = DataFormat.CreateInProcessFormat<string>("PodcastRecorder.BrowserFile");
-
     /// <summary>Keys held down, so auto-repeat does not toggle a jingle again and again.</summary>
     private readonly HashSet<Key> _heldKeys = [];
-    private PointerPressedEventArgs? _dragStart;
-    private BrowserEntry? _dragEntry;
 
     /// <summary>The logo in the help header (the window icon is the same picture).</summary>
     private static readonly Lazy<Bitmap> LogoBitmap =
@@ -40,10 +35,6 @@ public partial class MainWindow : Window
         // A key released in another window never reaches this one; without this the next press
         // would look like auto-repeat and be ignored.
         Deactivated += (_, _) => _heldKeys.Clear();
-        AddHandler(DragDrop.DragOverEvent, FileDrop_DragOver);
-        AddHandler(DragDrop.DropEvent, FileDrop_Drop);
-        BrowserList.AddHandler(PointerPressedEvent, BrowserList_PointerPressed, RoutingStrategies.Tunnel);
-        BrowserList.AddHandler(PointerMovedEvent, BrowserList_PointerMoved, RoutingStrategies.Tunnel);
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
@@ -144,81 +135,5 @@ public partial class MainWindow : Window
         };
         ok.Click += (_, _) => help.Close();
         _ = help.ShowDialog(this);
-    }
-
-    private void BrowserList_DoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (ViewModel?.Browser.OpenCommand is { } open && open.CanExecute(null)) open.Execute(null);
-    }
-
-    private void PlaylistList_DoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (ViewModel?.Playlist.PlayCommand is { } play && play.CanExecute(null)) play.Execute(null);
-    }
-
-    private void BrowserList_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        _dragStart = e.GetCurrentPoint(BrowserList).Properties.IsLeftButtonPressed ? e : null;
-        _dragEntry = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as BrowserEntry;
-    }
-
-    private async void BrowserList_PointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (_dragStart is not { } start || _dragEntry is not { IsFolder: false } entry
-            || !e.GetCurrentPoint(BrowserList).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-
-        var delta = e.GetPosition(BrowserList) - start.GetPosition(BrowserList);
-        if (Math.Abs(delta.X) < 4 && Math.Abs(delta.Y) < 4) return;
-
-        _dragStart = null;
-        _dragEntry = null;
-        var data = new DataTransfer();
-        data.Add(DataTransferItem.Create(BrowserFile, entry.FullPath));
-        await DragDrop.DoDragDropAsync(start, data, DragDropEffects.Copy);
-    }
-
-    private void FileDrop_DragOver(object? sender, DragEventArgs e)
-    {
-        e.DragEffects = DropTarget(e) is not null && DroppedAudioFiles(e).Any() ? DragDropEffects.Copy : DragDropEffects.None;
-        e.Handled = true;
-    }
-
-    /// <summary>Files dropped on the playlist join it; a file dropped on a jingle pad is assigned to it.</summary>
-    private void FileDrop_Drop(object? sender, DragEventArgs e)
-    {
-        var files = DroppedAudioFiles(e).ToList();
-        switch (DropTarget(e))
-        {
-            case JingleCellViewModel cell when files.Count > 0:
-                cell.Assign(files[0]);
-                break;
-            case PlaylistViewModel playlist:
-                playlist.AddFiles(files);
-                break;
-        }
-
-        e.Handled = true;
-    }
-
-    private object? DropTarget(DragEventArgs e)
-    {
-        for (var visual = e.Source as Visual; visual is not null; visual = visual.GetVisualParent())
-        {
-            if (visual is Button { DataContext: JingleCellViewModel cell }) return cell;
-            if (ReferenceEquals(visual, PlaylistList)) return ViewModel?.Playlist;
-        }
-
-        return null;
-    }
-
-    private static IEnumerable<string> DroppedAudioFiles(DragEventArgs e)
-    {
-        var paths = e.DataTransfer.TryGetValues(BrowserFile) is { } own
-            ? own
-            : (e.DataTransfer.TryGetFiles() ?? []).Select(f => f.TryGetLocalPath()).OfType<string>();
-        return paths.Where(AudioFiles.IsSupported);
     }
 }
