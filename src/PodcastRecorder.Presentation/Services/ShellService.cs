@@ -1,23 +1,30 @@
 using System.Diagnostics;
+using System.IO;
 
 namespace PodcastRecorder.App.Services;
 
 public sealed class ShellService : IShellService
 {
+    private static readonly string ExplorerPath =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+
+    private const string OpenPath = "/usr/bin/open";
+    private const string XdgOpenPath = "/usr/bin/xdg-open";
+
     public void RevealInFolder(string folder, string? file)
     {
         if (OperatingSystem.IsWindows())
         {
             var target = file is not null ? $"/select,\"{file}\"" : $"\"{folder}\"";
-            Process.Start(new ProcessStartInfo("explorer.exe", target) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(ExplorerPath, target) { UseShellExecute = true });
         }
         else if (OperatingSystem.IsMacOS())
         {
-            Process.Start("open", file is not null ? ["-R", file] : [folder]);
+            Process.Start(OpenPath, file is not null ? ["-R", file] : [folder]);
         }
         else
         {
-            Process.Start("xdg-open", [folder]);
+            Process.Start(XdgOpenPath, [folder]);
         }
     }
 
@@ -31,8 +38,8 @@ public sealed class ShellService : IShellService
         try
         {
             if (OperatingSystem.IsWindows()) Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-            else if (OperatingSystem.IsMacOS()) Process.Start("open", [url]);
-            else Process.Start("xdg-open", [url]);
+            else if (OperatingSystem.IsMacOS()) Process.Start(OpenPath, [url]);
+            else Process.Start(XdgOpenPath, [url]);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {

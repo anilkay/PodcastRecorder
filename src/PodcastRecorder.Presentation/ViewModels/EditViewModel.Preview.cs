@@ -21,7 +21,7 @@ public partial class EditViewModel
             var region = ForExport(item.Region);
             var cut = new TimeRange(region.Start, region.End, region.Pause);
             bool change = withCut && region.Enabled;
-            var clip = await Task.Run(() => EditPreview.Render(path, cut, change, gainDb: region.GainDb));
+            var clip = await Task.Run(() => EditPreview.Render(path, cut, change, gainDb: region.GainDb), CancellationToken.None);
             _preview.Play(clip);
             IsPreviewing = true;
         }

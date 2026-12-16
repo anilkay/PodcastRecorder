@@ -11,8 +11,11 @@ public partial class AiPanel : UserControl
     {
         InitializeComponent();
         SystemVoicesTab.Header = Loc.T(OperatingSystem.IsWindows() ? "Main_WindowsSesleri" : "Cross_SystemVoices");
-        SystemVoicesHelp.Text = Loc.T(OperatingSystem.IsWindows() ? "Main_InternetsizVeUcretsizdirTurkceSes"
-            : OperatingSystem.IsMacOS() ? "Cross_SystemVoicesMac" : "Cross_SystemVoicesLinux");
+        string helpKey;
+        if (OperatingSystem.IsWindows()) helpKey = "Main_InternetsizVeUcretsizdirTurkceSes";
+        else if (OperatingSystem.IsMacOS()) helpKey = "Cross_SystemVoicesMac";
+        else helpKey = "Cross_SystemVoicesLinux";
+        SystemVoicesHelp.Text = Loc.T(helpKey);
         ServiceSettings.PropertyChanged += (_, e) =>
         {
             if (e.Property == Expander.IsExpandedProperty) ScrollToServiceSettings();

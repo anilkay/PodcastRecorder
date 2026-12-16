@@ -123,9 +123,12 @@ public partial class MainViewModel
             _pendingNormalization = pending;
             MarkerCount = 0;
             _engine.Loudness.ResetIntegrated();
-            StatusMessage = Loc.F("Main_RecordingTo", plan.FinalPath) + (stems is null ? "" : Loc.F("Main_RecordingStems", stems.Count))
-                + (_engine.Recorder.BackupPath is not null ? Loc.T("Main_RecordingBackup")
-                    : (backupError ?? _engine.Recorder.BackupError?.Message) is { } error ? Loc.F("Main_BackupFailed", error) : "");
+            var stemsText = stems is null ? "" : Loc.F("Main_RecordingStems", stems.Count);
+            string backupText;
+            if (_engine.Recorder.BackupPath is not null) backupText = Loc.T("Main_RecordingBackup");
+            else if ((backupError ?? _engine.Recorder.BackupError?.Message) is { } error) backupText = Loc.F("Main_BackupFailed", error);
+            else backupText = "";
+            StatusMessage = Loc.F("Main_RecordingTo", plan.FinalPath) + stemsText + backupText;
         }
         catch (Exception ex)
         {
@@ -159,7 +162,7 @@ public partial class MainViewModel
         try
         {
             // Off the UI thread: closing can take a while (WMA converts the whole file at the end).
-            path = await Task.Run(_engine.Recorder.StopAsync);
+            path = await Task.Run(_engine.Recorder.StopAsync, CancellationToken.None);
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -196,7 +199,7 @@ public partial class MainViewModel
         var progress = new Progress<double>(p => StatusMessage = Loc.F("Main_Normalizing", p * 100));
         try
         {
-            await Normalizer.NormalizeAsync(pending.CapturePath, pending.Final, gain, progress);
+            await Normalizer.NormalizeAsync(pending.CapturePath, pending.Final, gain, progress, CancellationToken.None);
             File.Delete(pending.CapturePath);
             LastRecordingPath = pending.Final.Path;
             StatusMessage = Loc.F("Main_SavedNormalized", pending.Final.Path, FormatLufs(measured), Normalizer.PodcastTargetLufs, gain);
@@ -245,7 +248,7 @@ public partial class MainViewModel
             await Task.Run(() =>
             {
                 foreach (var file in stems.Where(File.Exists).Prepend(path)) Chapters.Write(file, chapters);
-            });
+            }, CancellationToken.None);
             StatusMessage = $"{saved} · {Loc.F("Main_ChaptersWritten", chapters.Count)}";
         }
         catch (IOException ex)

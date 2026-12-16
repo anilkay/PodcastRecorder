@@ -10,7 +10,7 @@ using PodcastRecorder.Audio.Recording;
 
 namespace PodcastRecorder.App.ViewModels;
 
-public partial class MainViewModel : ObservableObject, IDisposable
+public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly AudioEngine _engine = new();
     private readonly IAudioBackend _devices;
@@ -119,9 +119,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public LevelMeterViewModel MasterMeter { get; }
 
-    public string HelpTitle => Loc.T("Help_Title");
+    public static string HelpTitle => Loc.T("Help_Title");
 
-    public string HelpShortcuts => Loc.T("Help_Shortcuts");
+    public static string HelpShortcuts => Loc.T("Help_Shortcuts");
 
     /// <summary>Opens the devices from the saved settings and starts the audio output.</summary>
     public void Initialize()
