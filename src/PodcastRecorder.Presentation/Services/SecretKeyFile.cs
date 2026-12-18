@@ -25,7 +25,7 @@ internal static class SecretKeyFile
         if (File.Exists(path)) return Read(path);
 
         var key = RandomNumberGenerator.GetBytes(KeySize);
-        var folder = Path.GetDirectoryName(path)!;
+        var folder = Path.GetDirectoryName(path) ?? throw new InvalidOperationException("The key path has no folder.");
         Directory.CreateDirectory(folder);
         var temp = Path.Combine(folder, $"{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
         using (var file = new FileStream(temp, new FileStreamOptions

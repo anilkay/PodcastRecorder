@@ -154,7 +154,7 @@ public partial class MainViewModel
         CheckProgress = (before + length) / total;
     }
 
-    private string LevelText(MicrophoneCheck check) => check.LevelIssue switch
+    private static string LevelText(MicrophoneCheck check) => check.LevelIssue switch
     {
         LevelIssue.NoSignal => Loc.T("Check_NoSignal") + (OperatingSystem.IsMacOS() ? " " + Loc.T("Check_NoSignalMac") : ""),
         LevelIssue.Clipping => Loc.F("Check_Clipping", check.PeakDb),

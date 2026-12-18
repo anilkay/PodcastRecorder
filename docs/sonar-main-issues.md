@@ -87,36 +87,36 @@ Kaynak: [SonarCloud](https://sonarcloud.io/dashboard?id=anilkay_PodcastRecorder&
 | 28 | PR-1 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Audio/Recording/RecordingTags.cs` | 65 | Remove this null-forgiving operator; nullable warnings are disabled here. |
 | 29 | PR-1 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Audio/Recording/RecordingTags.cs` | 66 | Remove this null-forgiving operator; nullable warnings are disabled here. |
 | 30 | PR-1 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Avalonia/Services/LiveSettingsDialog.cs` | 9 | Remove this null-forgiving operator; nullable warnings are disabled here. |
-| 31 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/Services/SecretKeyFile.cs` | 28 | Remove this null-forgiving operator; nullable warnings are disabled here. |
-| 32 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/Services/SettingsStore.cs` | 33 | Remove this null-forgiving operator; nullable warnings are disabled here. |
-| 33 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/ViewModels/FolderBrowserViewModel.cs` | 65 | Remove this null-forgiving operator; nullable warnings are disabled here. |
-| 34 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.cs` | 256 | Remove this null-forgiving operator; nullable warnings are disabled here. |
-| 35 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.cs` | 293 | Remove this null-forgiving operator; nullable warnings are disabled here. |
-| 36 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/ViewModels/RecordingTagsViewModel.cs` | 115 | Remove this null-forgiving operator; nullable warnings are disabled here. |
-| 37 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Controls/LevelBar.cs` | 40 | Make 'Value' a static property. |
-| 38 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Controls/LevelBar.cs` | 46 | Make 'Peak' a static property. |
-| 39 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Controls/LevelBar.cs` | 52 | Make 'TrackBrush' a static property. |
-| 40 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/MainWindow.xaml.cs` | 29 | Make 'JingleKey_KeyDown' a static method. |
-| 41 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/MainWindow.xaml.cs` | 54 | Make 'CollapseAi' a static method. |
-| 42 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/RecordingTagsWindow.xaml.cs` | 24 | Make 'Convert' a static method. |
-| 43 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/RecordingTagsWindow.xaml.cs` | 48 | Make 'ConvertBack' a static method. |
-| 44 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/AiPanel.xaml.cs` | 29 | Make 'ScrollToServiceSettings' a static method. |
-| 45 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/JinglePad.xaml.cs` | 11 | Make 'FileDrop_DragOver' a static method. |
-| 46 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/JinglePad.xaml.cs` | 17 | Make 'JingleCell_Drop' a static method. |
-| 47 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/PlaylistPanel.xaml.cs` | 11 | Make 'FileDrop_DragOver' a static method. |
-| 48 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/PlaylistPanel.xaml.cs` | 17 | Make 'Playlist_Drop' a static method. |
-| 49 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Audio.PortAudio/PortAudioBackend.cs` | 68 | Make 'Find' a static method. |
-| 50 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Avalonia/Views/AiPanel.axaml.cs` | 41 | Make 'ScrollToServiceSettings' a static method. |
-| 51 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Avalonia/Views/MainWindow.axaml.cs` | 78 | Make 'CollapseAi' a static method. |
-| 52 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/ChannelStripViewModel.cs` | 71 | Make 'MaskOptions' a static property. |
-| 53 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/EditViewModel.cs` | 111 | Make 'IsNoiseReductionAvailable' a static property. |
-| 54 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/EditViewModel.cs` | 117 | Make 'MaskOptions' a static property. |
-| 55 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Check.cs` | 157 | Make 'LevelText' a static method. |
-| 56 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Mixer.cs` | 70 | Make 'IsNoiseReductionAvailable' a static property. |
-| 57 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Mixer.cs` | 74 | Make 'MaskOptions' a static property. |
-| 58 | PR-2 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Recording.cs` | 17 | Make 'Encoders' a static property. |
-| 59 | PR-2 | Bekliyor | MAJOR | CODE_SMELL | `csharpsquid:S3358` | `src/PodcastRecorder.App/Controls/LevelBar.cs` | 79 | Extract this nested ternary operation into an independent statement. |
-| 60 | PR-2 | Bekliyor | MAJOR | CODE_SMELL | `csharpsquid:S3358` | `src/PodcastRecorder.Audio/Editing/CutList.cs` | 98 | Extract this nested ternary operation into an independent statement. |
+| 31 | PR-2 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/Services/SecretKeyFile.cs` | 28 | Remove this null-forgiving operator; nullable warnings are disabled here. |
+| 32 | PR-2 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/Services/SettingsStore.cs` | 33 | Remove this null-forgiving operator; nullable warnings are disabled here. |
+| 33 | PR-2 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/ViewModels/FolderBrowserViewModel.cs` | 65 | Remove this null-forgiving operator; nullable warnings are disabled here. |
+| 34 | PR-2 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.cs` | 256 | Remove this null-forgiving operator; nullable warnings are disabled here. |
+| 35 | PR-2 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.cs` | 293 | Remove this null-forgiving operator; nullable warnings are disabled here. |
+| 36 | PR-2 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S8970` | `src/PodcastRecorder.Presentation/ViewModels/RecordingTagsViewModel.cs` | 115 | Remove this null-forgiving operator; nullable warnings are disabled here. |
+| 37 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Controls/LevelBar.cs` | 40 | Make 'Value' a static property. |
+| 38 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Controls/LevelBar.cs` | 46 | Make 'Peak' a static property. |
+| 39 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Controls/LevelBar.cs` | 52 | Make 'TrackBrush' a static property. |
+| 40 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/MainWindow.xaml.cs` | 29 | Make 'JingleKey_KeyDown' a static method. |
+| 41 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/MainWindow.xaml.cs` | 54 | Make 'CollapseAi' a static method. |
+| 42 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/RecordingTagsWindow.xaml.cs` | 24 | Make 'Convert' a static method. |
+| 43 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/RecordingTagsWindow.xaml.cs` | 48 | Make 'ConvertBack' a static method. |
+| 44 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/AiPanel.xaml.cs` | 29 | Make 'ScrollToServiceSettings' a static method. |
+| 45 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/JinglePad.xaml.cs` | 11 | Make 'FileDrop_DragOver' a static method. |
+| 46 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/JinglePad.xaml.cs` | 17 | Make 'JingleCell_Drop' a static method. |
+| 47 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/PlaylistPanel.xaml.cs` | 11 | Make 'FileDrop_DragOver' a static method. |
+| 48 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.App/Views/PlaylistPanel.xaml.cs` | 17 | Make 'Playlist_Drop' a static method. |
+| 49 | PR-2 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Audio.PortAudio/PortAudioBackend.cs` | 68 | Make 'Find' a static method. |
+| 50 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Avalonia/Views/AiPanel.axaml.cs` | 41 | Make 'ScrollToServiceSettings' a static method. |
+| 51 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Avalonia/Views/MainWindow.axaml.cs` | 78 | Make 'CollapseAi' a static method. |
+| 52 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/ChannelStripViewModel.cs` | 71 | Make 'MaskOptions' a static property. |
+| 53 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/EditViewModel.cs` | 111 | Make 'IsNoiseReductionAvailable' a static property. |
+| 54 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/EditViewModel.cs` | 117 | Make 'MaskOptions' a static property. |
+| 55 | PR-2 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Check.cs` | 157 | Make 'LevelText' a static method. |
+| 56 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Mixer.cs` | 70 | Make 'IsNoiseReductionAvailable' a static property. |
+| 57 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Mixer.cs` | 74 | Make 'MaskOptions' a static property. |
+| 58 | PR-2 | False positive | MINOR | CODE_SMELL | `csharpsquid:S2325` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Recording.cs` | 17 | Make 'Encoders' a static property. |
+| 59 | PR-2 | Çözüldü | MAJOR | CODE_SMELL | `csharpsquid:S3358` | `src/PodcastRecorder.App/Controls/LevelBar.cs` | 79 | Extract this nested ternary operation into an independent statement. |
+| 60 | PR-2 | Çözüldü | MAJOR | CODE_SMELL | `csharpsquid:S3358` | `src/PodcastRecorder.Audio/Editing/CutList.cs` | 98 | Extract this nested ternary operation into an independent statement. |
 | 61 | PR-3 | Bekliyor | MAJOR | CODE_SMELL | `csharpsquid:S3358` | `src/PodcastRecorder.Audio/Recording/Flac/BitWriter.cs` | 65 | Extract this nested ternary operation into an independent statement. |
 | 62 | PR-3 | Bekliyor | MAJOR | CODE_SMELL | `csharpsquid:S3358` | `src/PodcastRecorder.Audio/Recording/Flac/BitWriter.cs` | 65 | Extract this nested ternary operation into an independent statement. |
 | 63 | PR-3 | Bekliyor | MAJOR | CODE_SMELL | `csharpsquid:S3358` | `src/PodcastRecorder.Audio/Recording/Flac/BitWriter.cs` | 65 | Extract this nested ternary operation into an independent statement. |

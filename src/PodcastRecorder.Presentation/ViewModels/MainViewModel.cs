@@ -253,7 +253,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _settings.InputDeviceId = null;
         _settings.Microphones = _microphoneStrips
-            .Select(m => new MicrophoneSettings { DeviceId = m.DeviceId!, Volume = m.Volume, MonitorEnabled = m.MonitorEnabled, Mask = m.Mask.Style })
+            .Select(m => new MicrophoneSettings { DeviceId = m.DeviceId ?? "", Volume = m.Volume, MonitorEnabled = m.MonitorEnabled, Mask = m.Mask.Style })
             .ToList();
         _settings.RecordStems = RecordStems;
         _settings.NormalizeOnStop = NormalizeOnStop;
@@ -290,7 +290,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 Columns = b.Columns,
                 Slots = b.Cells
                     .Where(c => c.FilePath is not null)
-                    .Select(c => new JingleSlot { Index = c.Index, FilePath = c.FilePath! })
+                    .Select(c => new JingleSlot { Index = c.Index, FilePath = c.FilePath ?? "" })
                     .ToList(),
             })
             .ToList();

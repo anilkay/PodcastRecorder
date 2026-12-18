@@ -94,8 +94,11 @@ public static class CutList
 
     internal static long ToFrame(TimeSpan time, int sampleRate) => (long)Math.Round(time.TotalSeconds * sampleRate);
 
-    private static TimeSpan Clamp(TimeSpan time, TimeSpan length) =>
-        time < TimeSpan.Zero ? TimeSpan.Zero : time > length ? length : time;
+    private static TimeSpan Clamp(TimeSpan time, TimeSpan length)
+    {
+        if (time < TimeSpan.Zero) return TimeSpan.Zero;
+        return time > length ? length : time;
+    }
 
     private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
 
