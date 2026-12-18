@@ -237,6 +237,7 @@ public sealed class Recorder : IProgramSink
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // Cancelling an encoder is best effort during start-up failure.
         }
     }
 

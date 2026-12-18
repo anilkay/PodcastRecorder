@@ -21,8 +21,8 @@ public partial class MainViewModel
     private async Task CheckForUpdateAsync()
     {
         if (!_settings.CheckForUpdates) return;
-        await Task.Delay(TimeSpan.FromSeconds(3));
-        var update = await UpdateChecker.CheckAsync();
+        await Task.Delay(TimeSpan.FromSeconds(3), CancellationToken.None);
+        var update = await UpdateChecker.CheckAsync(CancellationToken.None);
         // "Kapat" on a version hides it for good; the next version shows the bar again.
         if (update is null || _disposed || update.Version.ToString() == _settings.DismissedUpdate) return;
         _ui.Post(_ => Update = update, null);

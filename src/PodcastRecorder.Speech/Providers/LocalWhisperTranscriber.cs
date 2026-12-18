@@ -149,6 +149,7 @@ public sealed class LocalWhisperTranscriber(string modelFolder, string modelSize
             }
             catch (IOException) when (File.Exists(modelPath))
             {
+                // Another process downloaded the model first; use that file.
             }
         }
         catch (HttpRequestException ex)
@@ -163,6 +164,7 @@ public sealed class LocalWhisperTranscriber(string modelFolder, string modelSize
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                // The temporary download is best effort to remove.
             }
 
             gate.Release();

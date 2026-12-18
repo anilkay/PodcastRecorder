@@ -43,6 +43,7 @@ public sealed class SpeechException(string message, Exception? inner = null) : E
         }
         catch (JsonException)
         {
+            // Not JSON: show the raw body below.
         }
 
         return body.Length > 300 ? body[..300] : body;

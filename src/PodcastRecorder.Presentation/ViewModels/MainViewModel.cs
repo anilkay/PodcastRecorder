@@ -173,7 +173,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Updates meters and clocks; continues on the UI thread that called <see cref="Initialize"/>.</summary>
     private async Task RefreshLoopAsync()
     {
-        while (await _timer.WaitForNextTickAsync())
+        while (await _timer.WaitForNextTickAsync(CancellationToken.None))
         {
             Refresh();
         }
@@ -232,7 +232,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 {
                     // Closing mid-recording: finish the file before exiting.
                     var gain = Normalizer.GainFor(_engine.Loudness.IntegratedLufs);
-                    Normalizer.NormalizeAsync(pending.CapturePath, pending.Final, gain).GetAwaiter().GetResult();
+                    Normalizer.NormalizeAsync(pending.CapturePath, pending.Final, gain, cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
                     File.Delete(pending.CapturePath);
                 }
             }

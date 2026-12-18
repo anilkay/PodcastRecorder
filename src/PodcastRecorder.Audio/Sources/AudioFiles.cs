@@ -70,13 +70,19 @@ internal static class FfmpegDecoder
     private static readonly TimeSpan MaxAge = TimeSpan.FromDays(7);
     private const long MaxCacheBytes = 2L * 1024 * 1024 * 1024;
 
-    private static readonly string CacheFolder = Path.Combine(
-        OperatingSystem.IsMacOS()
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Caches")
-            : Environment.GetEnvironmentVariable("XDG_CACHE_HOME") is { Length: > 0 } xdg
-                ? xdg
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache"),
-        "PodcastRecorder", "decoded");
+    private static readonly string CacheFolder = Path.Combine(CacheBase(), "PodcastRecorder", "decoded");
+
+    private static string CacheBase()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Caches");
+        }
+
+        return Environment.GetEnvironmentVariable("XDG_CACHE_HOME") is { Length: > 0 } xdg
+            ? xdg
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache");
+    }
 
     /// <summary>
     /// An app opened from Finder gets only the system PATH (/usr/bin:/bin…), not Homebrew's, so
@@ -186,6 +192,7 @@ internal static class FfmpegDecoder
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // The cache is a convenience; trimming it must not stop playback.
         }
     }
 

@@ -174,6 +174,7 @@ public static class EditExporter
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // Best effort: a leftover temporary file must not fail the export.
         }
     }
 

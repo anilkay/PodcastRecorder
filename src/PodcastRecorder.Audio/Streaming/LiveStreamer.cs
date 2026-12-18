@@ -154,7 +154,7 @@ public sealed class LiveStreamer : IProgramSink
             FullMode = BoundedChannelFullMode.Wait,
         });
         _queue = queue;
-        _sender = Task.Run(() => SendLoopAsync(queue, encoder, client, settings, session));
+        _sender = Task.Run(() => SendLoopAsync(queue, encoder, client, settings, session), CancellationToken.None);
         _state = LiveState.Live;
     }
 
@@ -227,7 +227,7 @@ public sealed class LiveStreamer : IProgramSink
         Exception? failure = null;
         bool reconnect = false; // false when the break came from StopAsync closing things
         byte[] pcm = [];
-        await foreach (var block in queue.Reader.ReadAllAsync().ConfigureAwait(false))
+        await foreach (var block in queue.Reader.ReadAllAsync(CancellationToken.None).WithCancellation(CancellationToken.None).ConfigureAwait(false))
         {
             try
             {
@@ -276,7 +276,7 @@ public sealed class LiveStreamer : IProgramSink
             {
                 if (_state == LiveState.Reconnecting)
                 {
-                    _reconnect = Task.Run(() => ReconnectAsync(settings, failure, session));
+                    _reconnect = Task.Run(() => ReconnectAsync(settings, failure, session), CancellationToken.None);
                 }
             }
         }
