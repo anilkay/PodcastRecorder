@@ -46,16 +46,7 @@ public static class FillerMatcher
     public static bool IsFiller(string word, IReadOnlySet<string> fillers) =>
         CountLetters(word) >= 2 && Normalize(word) is { Length: > 0 } normalized && fillers.Contains(normalized);
 
-    private static int CountLetters(string word)
-    {
-        int count = 0;
-        foreach (char c in word)
-        {
-            if (char.IsLetter(c)) count++;
-        }
-
-        return count;
-    }
+    private static int CountLetters(string word) => word.Count(char.IsLetter);
 
     /// <summary>
     /// One cut per run of fillers, widened by <paramref name="padding"/> on each side to cover the

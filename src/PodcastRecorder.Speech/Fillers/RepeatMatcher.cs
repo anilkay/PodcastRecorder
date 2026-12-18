@@ -125,14 +125,6 @@ public static class RepeatMatcher
     }
 
     /// <summary>Turkish lower case, letters and digits only.</summary>
-    internal static string Key(string word)
-    {
-        var text = new StringBuilder(word.Length);
-        foreach (char c in word.ToLower(Turkish))
-        {
-            if (char.IsLetterOrDigit(c)) text.Append(c);
-        }
-
-        return text.ToString();
-    }
+    internal static string Key(string word) =>
+        string.Concat(word.ToLower(Turkish).Where(char.IsLetterOrDigit));
 }

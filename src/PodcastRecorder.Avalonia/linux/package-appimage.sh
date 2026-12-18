@@ -11,7 +11,7 @@ version=$2
 output=$3
 tool=${APPIMAGETOOL:-appimagetool}
 runtime_args=()
-if [ -n "${APPIMAGE_RUNTIME:-}" ]; then runtime_args=(--runtime-file "$APPIMAGE_RUNTIME"); fi
+if [[ -n "${APPIMAGE_RUNTIME:-}" ]]; then runtime_args=(--runtime-file "$APPIMAGE_RUNTIME"); fi
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 appdir=$(mktemp -d)/PodcastRecorder.AppDir
 

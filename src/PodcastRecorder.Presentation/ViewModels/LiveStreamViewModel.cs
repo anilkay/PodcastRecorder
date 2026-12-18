@@ -57,7 +57,7 @@ public partial class LiveStreamViewModel : ObservableObject
     public partial string? Message { get; set; }
 
     [ObservableProperty]
-    public partial bool IsExpanded { get; set; } = true;
+    public partial bool IsExpanded { get; set; }
 
     partial void OnIsExpandedChanged(bool value) => _settings.PanelExpanded = value;
 

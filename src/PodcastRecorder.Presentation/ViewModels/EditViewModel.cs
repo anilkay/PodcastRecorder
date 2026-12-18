@@ -17,6 +17,9 @@ namespace PodcastRecorder.App.ViewModels;
 /// "Düzenle": finds long silences and filler sounds in a recording, lets the user pick which go,
 /// previews them and writes an edited copy next to the original (and its tracks, in sync).
 /// </summary>
+public sealed record EditViewModelSources(
+    Func<string> RecordingFolder, Func<string> WhisperModel, Func<string> Language, Func<bool> IsOutputRunning);
+
 public sealed partial class EditViewModel : ObservableObject, IDisposable
 {
     private readonly EditSettings _settings;
@@ -33,15 +36,15 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
     private bool _bulkChange;
     private string? _whisperProblem;
 
-    public EditViewModel(EditSettings settings, Func<string> recordingFolder, Func<string> whisperModel, Func<string> language,
-        PreviewPlayer preview, Func<bool> isOutputRunning, IFileDialogs dialogs, IShellService shell, SynchronizationContext ui)
+    public EditViewModel(EditSettings settings, EditViewModelSources sources,
+        PreviewPlayer preview, IFileDialogs dialogs, IShellService shell, SynchronizationContext ui)
     {
         _settings = settings;
-        _recordingFolder = recordingFolder;
-        _whisperModel = whisperModel;
-        _language = language;
+        _recordingFolder = sources.RecordingFolder;
+        _whisperModel = sources.WhisperModel;
+        _language = sources.Language;
         _preview = preview;
-        _isOutputRunning = isOutputRunning;
+        _isOutputRunning = sources.IsOutputRunning;
         _dialogs = dialogs;
         _shell = shell;
         _ui = ui;

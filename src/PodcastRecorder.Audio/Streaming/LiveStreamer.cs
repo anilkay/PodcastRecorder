@@ -183,7 +183,7 @@ public sealed class LiveStreamer : IProgramSink
             _settings = null;
         }
 
-        session?.Cancel();
+        if (session is not null) await session.CancelAsync().ConfigureAwait(false);
         if (sender is not null) await sender.ConfigureAwait(false);
         if (reconnect is not null) await reconnect.ConfigureAwait(false);
         session?.Dispose();
@@ -234,7 +234,7 @@ public sealed class LiveStreamer : IProgramSink
                 if (failure is null)
                 {
                     int bytes = PcmConversion.ToPcm16(block.Samples.AsSpan(0, block.Length), ref pcm);
-                    encoder.Write(pcm, 0, bytes);
+                    await encoder.WriteAsync(pcm.AsMemory(0, bytes), CancellationToken.None).ConfigureAwait(false);
                 }
             }
             catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
@@ -261,7 +261,7 @@ public sealed class LiveStreamer : IProgramSink
 
         try
         {
-            encoder.Dispose();
+            await encoder.DisposeAsync().ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
         {

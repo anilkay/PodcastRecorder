@@ -27,7 +27,7 @@ public sealed class VoiceLeveler
     private VoiceLeveler(float[] gains) => _gains = gains;
 
     /// <summary>The gain of each block, in dB; for tests and curiosity.</summary>
-    public IReadOnlyList<double> GainsDb => _gains.Select(g => 20 * Math.Log10(g)).ToList();
+    public IReadOnlyList<double> GainsDb() => _gains.Select(g => 20 * Math.Log10(g)).ToList();
 
     /// <summary>Collects the level of a recording as it streams by.</summary>
     public sealed class Analyzer
@@ -59,6 +59,56 @@ public sealed class VoiceLeveler
             _sum = 0;
             _frames = 0;
         }
+
+        private static float[] Gains(List<double> energies, double maximumDb)
+        {
+            int count = energies.Count;
+            var gains = new float[count];
+            Array.Fill(gains, 1f);
+
+            var audible = energies.Where(e => ToDb(e) > FloorDb).ToList();
+            if (audible.Count == 0) return gains;
+            double gate = ToDb(audible.Average()) + GateDb;
+            var speech = energies.Select(e => ToDb(e) > gate).ToArray();
+            // The level every passage is brought to: that of the speech as a whole.
+            double reference = ToDb(energies.Where((_, i) => speech[i]).Average());
+
+            var wanted = new double[count];
+            double last = double.NaN;
+            for (int i = 0; i < count; i++)
+            {
+                double sum = 0;
+                int found = 0;
+                for (int k = Math.Max(0, i - WindowBlocks); k <= Math.Min(count - 1, i + WindowBlocks); k++)
+                {
+                    if (!speech[k]) continue;
+                    sum += energies[k];
+                    found++;
+                }
+
+                // Too little speech around here to judge: hold the gain.
+                if (found >= 5) last = Math.Clamp(reference - ToDb(sum / found), -maximumDb, maximumDb);
+                wanted[i] = last;
+            }
+
+            // Before the first passage: its gain.
+            double first = wanted.FirstOrDefault(w => !double.IsNaN(w), 0);
+            for (int i = 0; i < count; i++)
+            {
+                if (double.IsNaN(wanted[i])) wanted[i] = double.IsNaN(first) ? 0 : first;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                double sum = 0;
+                int from = Math.Max(0, i - SmoothBlocks);
+                int to = Math.Min(count - 1, i + SmoothBlocks);
+                for (int k = from; k <= to; k++) sum += wanted[k];
+                gains[i] = (float)Math.Pow(10, sum / (to - from + 1) / 20);
+            }
+
+            return gains;
+        }
     }
 
     /// <summary>Applies the gain to interleaved stereo samples that start at <paramref name="frame"/> of the recording.</summary>
@@ -76,56 +126,6 @@ public sealed class VoiceLeveler
             samples[i] *= gain;
             samples[i + 1] *= gain;
         }
-    }
-
-    private static float[] Gains(List<double> energies, double maximumDb)
-    {
-        int count = energies.Count;
-        var gains = new float[count];
-        Array.Fill(gains, 1f);
-
-        var audible = energies.Where(e => ToDb(e) > FloorDb).ToList();
-        if (audible.Count == 0) return gains;
-        double gate = ToDb(audible.Average()) + GateDb;
-        var speech = energies.Select(e => ToDb(e) > gate).ToArray();
-        // The level every passage is brought to: that of the speech as a whole.
-        double reference = ToDb(energies.Where((_, i) => speech[i]).Average());
-
-        var wanted = new double[count];
-        double last = double.NaN;
-        for (int i = 0; i < count; i++)
-        {
-            double sum = 0;
-            int found = 0;
-            for (int k = Math.Max(0, i - WindowBlocks); k <= Math.Min(count - 1, i + WindowBlocks); k++)
-            {
-                if (!speech[k]) continue;
-                sum += energies[k];
-                found++;
-            }
-
-            // Too little speech around here to judge: hold the gain.
-            if (found >= 5) last = Math.Clamp(reference - ToDb(sum / found), -maximumDb, maximumDb);
-            wanted[i] = last;
-        }
-
-        // Before the first passage: its gain.
-        double first = wanted.FirstOrDefault(w => !double.IsNaN(w), 0);
-        for (int i = 0; i < count; i++)
-        {
-            if (double.IsNaN(wanted[i])) wanted[i] = double.IsNaN(first) ? 0 : first;
-        }
-
-        for (int i = 0; i < count; i++)
-        {
-            double sum = 0;
-            int from = Math.Max(0, i - SmoothBlocks);
-            int to = Math.Min(count - 1, i + SmoothBlocks);
-            for (int k = from; k <= to; k++) sum += wanted[k];
-            gains[i] = (float)Math.Pow(10, sum / (to - from + 1) / 20);
-        }
-
-        return gains;
     }
 
     private static double ToDb(double meanSquare) => meanSquare <= 0 ? double.NegativeInfinity : 10 * Math.Log10(meanSquare);

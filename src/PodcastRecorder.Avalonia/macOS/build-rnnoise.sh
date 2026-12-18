@@ -16,7 +16,7 @@ version=0.2
 sha256=90fce4b00b9ff24c08dbfe31b82ffd43bae383d85c5535676d28b0a2b11c0d37
 work=$(mktemp -d)
 
-curl -fsSL -o "$work/rnnoise.tar.gz" \
+curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o "$work/rnnoise.tar.gz" \
     "https://github.com/xiph/rnnoise/releases/download/v$version/rnnoise-$version.tar.gz"
 echo "$sha256  $work/rnnoise.tar.gz" | shasum -a 256 -c -
 tar -xzf "$work/rnnoise.tar.gz" -C "$work"

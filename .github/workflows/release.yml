@@ -6,11 +6,10 @@ on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write
-
 jobs:
   cross-platform:
+    permissions:
+      contents: read
     strategy:
       matrix:
         include:
@@ -61,6 +60,8 @@ jobs:
 
   release:
     needs: cross-platform
+    permissions:
+      contents: write
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5

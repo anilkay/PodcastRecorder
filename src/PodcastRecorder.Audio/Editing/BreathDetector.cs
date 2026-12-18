@@ -100,7 +100,7 @@ public static class BreathDetector
         breaths.Where(b => !others.Any(o => Overlap(b.Start, b.End, o.Start, o.End) > b.Duration / 2)).ToList();
 
     /// <summary>One 10 ms window: its level in dBFS, the share of high frequencies and how periodic it is (0..1).</summary>
-    internal readonly record struct Frame(double Db, double HighShare, double Periodicity);
+    internal readonly record struct Frame(double Db, double HighShare, double Periodic);
 
     internal static List<Frame> Measure(ISampleProvider source, TimeSpan length, IProgress<double>? progress, CancellationToken cancellationToken)
     {
@@ -224,20 +224,20 @@ public static class BreathDetector
     {
         if (frames.Count == 0) return [];
 
-        var voicedLevels = frames.Where(f => f.Periodicity >= VoicedPeriodicity && f.Db > -70).Select(f => f.Db).Order().ToList();
+        var voicedLevels = frames.Where(f => f.Periodic >= VoicedPeriodicity && f.Db > -70).Select(f => f.Db).Order().ToList();
         // No speech to compare with: nothing can be told apart as a breath.
         if (voicedLevels.Count < 10) return [];
         double speech = voicedLevels[voicedLevels.Count / 2];
         // The room: the quiet end of what is not speech (with few pauses the 10th percentile of
         // everything would still be speech).
-        var unvoiced = frames.Where(f => f.Periodicity < VoicedPeriodicity).Select(f => f.Db).Order().ToList();
+        var unvoiced = frames.Where(f => f.Periodic < VoicedPeriodicity).Select(f => f.Db).Order().ToList();
         double room = unvoiced.Count > 0 ? unvoiced[unvoiced.Count / 10] : -120;
         if (speech - room < BelowSpeechMin + AboveRoom) return [];
 
         double loudest = speech - BelowSpeechMin;
         double quietest = Math.Max(speech - BelowSpeechMax, room + AboveRoom);
-        bool IsBreath(Frame f) => f.Db >= quietest && f.Db <= loudest && f.Periodicity < BreathPeriodicity && f.HighShare >= BreathHighShare;
-        bool IsVoiced(Frame f) => f.Periodicity >= VoicedPeriodicity && f.Db > speech - 20;
+        bool IsBreath(Frame f) => f.Db >= quietest && f.Db <= loudest && f.Periodic < BreathPeriodicity && f.HighShare >= BreathHighShare;
+        bool IsVoiced(Frame f) => f.Periodic >= VoicedPeriodicity && f.Db > speech - 20;
         bool IsQuiet(Frame f) => f.Db < room + AboveRoom;
 
         int minFrames = (int)Math.Ceiling(MinimumLength / window);
@@ -272,9 +272,9 @@ public static class BreathDetector
             i = end;
             // Its faint edges, while they stay unpitched and above the room.
             int edge = 0;
-            while (start > 0 && edge++ < 5 && frames[start - 1].Db > room + 3 && frames[start - 1].Periodicity < BreathPeriodicity) start--;
+            while (start > 0 && edge++ < 5 && frames[start - 1].Db > room + 3 && frames[start - 1].Periodic < BreathPeriodicity) start--;
             edge = 0;
-            while (end < frames.Count && edge++ < 5 && frames[end].Db > room + 3 && frames[end].Periodicity < BreathPeriodicity) end++;
+            while (end < frames.Count && edge++ < 5 && frames[end].Db > room + 3 && frames[end].Periodic < BreathPeriodicity) end++;
 
             int length = end - start;
             if (length < minFrames || length > maxFrames) continue;
@@ -291,7 +291,7 @@ public static class BreathDetector
             var run = frames.Skip(start).Take(length).ToList();
             double energy = run.Average(f => Math.Pow(10, f.Db / 10));
             double level = 10 * Math.Log10(energy);
-            double confidence = Math.Clamp(1 - run.Average(f => f.Periodicity), 0, 1);
+            double confidence = Math.Clamp(1 - run.Average(f => f.Periodic), 0, 1);
 
             // Cut out, it would join the words around it without a pause if there is little quiet on either side.
             int quietBefore = 0, quietAfter = 0;
