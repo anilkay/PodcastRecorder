@@ -130,10 +130,10 @@ public partial class MainViewModel
         foreach (var line in results) CheckResults.Add(line);
         int warnings = results.Count(r => r.Status == CheckStatus.Warning);
         int problems = results.Count(r => r.Status == CheckStatus.Problem);
-        CheckSummary = results.Count == 0 ? null
-            : problems > 0 ? Loc.F("Check_SummaryProblems", problems + warnings)
-            : warnings > 0 ? Loc.F("Check_SummaryWarnings", warnings)
-            : Loc.T("Check_SummaryOk");
+        if (results.Count == 0) CheckSummary = null;
+        else if (problems > 0) CheckSummary = Loc.F("Check_SummaryProblems", problems + warnings);
+        else if (warnings > 0) CheckSummary = Loc.F("Check_SummaryWarnings", warnings);
+        else CheckSummary = Loc.T("Check_SummaryOk");
         StatusMessage = CheckSummary ?? Loc.T("Check_Cancelled");
         OnPropertyChanged(nameof(IsCheckPanelVisible));
     }
@@ -185,11 +185,10 @@ public partial class MainViewModel
 
         var disk = PreRecordingCheck.AnalyzeDisk(free, BytesPerHour());
         var freeText = FormatBytes(free);
-        var time = disk.RecordingTime >= TimeSpan.FromHours(100)
-            ? Loc.T("Check_DiskPlenty")
-            : disk.RecordingTime >= TimeSpan.FromHours(1)
-                ? Loc.F("Check_Hours", Math.Floor(disk.RecordingTime.TotalHours))
-                : Loc.F("Check_Minutes", Math.Floor(disk.RecordingTime.TotalMinutes));
+        string time;
+        if (disk.RecordingTime >= TimeSpan.FromHours(100)) time = Loc.T("Check_DiskPlenty");
+        else if (disk.RecordingTime >= TimeSpan.FromHours(1)) time = Loc.F("Check_Hours", Math.Floor(disk.RecordingTime.TotalHours));
+        else time = Loc.F("Check_Minutes", Math.Floor(disk.RecordingTime.TotalMinutes));
         var key = disk.Status switch
         {
             CheckStatus.Ok => "Check_DiskOk",

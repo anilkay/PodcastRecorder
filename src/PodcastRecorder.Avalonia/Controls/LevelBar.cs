@@ -80,7 +80,10 @@ public sealed class LevelBar : Control
         if (peak > 0.02)
         {
             double y = Math.Clamp(bounds.Height * (1 - peak) - 1, 0, Math.Max(0, bounds.Height - 2));
-            var peakBrush = peak >= 0.92 ? PeakRedBrush : peak >= 0.75 ? PeakAmberBrush : PeakGreenBrush;
+            IBrush peakBrush;
+            if (peak >= 0.92) peakBrush = PeakRedBrush;
+            else if (peak >= 0.75) peakBrush = PeakAmberBrush;
+            else peakBrush = PeakGreenBrush;
             context.DrawRectangle(peakBrush, null, new Rect(0, y, bounds.Width, Math.Min(2, bounds.Height)), 1, 1);
         }
     }

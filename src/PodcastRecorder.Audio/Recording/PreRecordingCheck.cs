@@ -88,19 +88,51 @@ public static class PreRecordingCheck
         double voice = ToDb(Percentile(speech.WindowRms, 0.9));
         double peak = ToDb(Math.Max(quiet.Peak, speech.Peak));
 
-        var (levelStatus, levelIssue) =
-            voice < NoSignalDb || voice - noise < 6 ? (CheckStatus.Problem, LevelIssue.NoSignal)
-            : peak >= ClippingPeakDb ? (CheckStatus.Problem, LevelIssue.Clipping)
-            : voice > LoudSpeechDb ? (CheckStatus.Warning, LevelIssue.TooLoud)
-            : voice < QuietSpeechDb ? (CheckStatus.Warning, LevelIssue.TooQuiet)
-            : (CheckStatus.Ok, LevelIssue.None);
+        CheckStatus levelStatus;
+        LevelIssue levelIssue;
+        if (voice < NoSignalDb || voice - noise < 6)
+        {
+            (levelStatus, levelIssue) = (CheckStatus.Problem, LevelIssue.NoSignal);
+        }
+        else if (peak >= ClippingPeakDb)
+        {
+            (levelStatus, levelIssue) = (CheckStatus.Problem, LevelIssue.Clipping);
+        }
+        else if (voice > LoudSpeechDb)
+        {
+            (levelStatus, levelIssue) = (CheckStatus.Warning, LevelIssue.TooLoud);
+        }
+        else if (voice < QuietSpeechDb)
+        {
+            (levelStatus, levelIssue) = (CheckStatus.Warning, LevelIssue.TooQuiet);
+        }
+        else
+        {
+            (levelStatus, levelIssue) = (CheckStatus.Ok, LevelIssue.None);
+        }
 
-        var (noiseStatus, noiseIssue) =
-            levelIssue == LevelIssue.NoSignal ? (CheckStatus.Warning, NoiseIssue.NotMeasured)
-            : noise > LoudNoiseDb ? (CheckStatus.Problem, NoiseIssue.Loud)
-            : noise > NoticeableNoiseDb ? (CheckStatus.Warning, NoiseIssue.Noticeable)
-            : voice - noise < MinimumSeparationDb ? (CheckStatus.Warning, NoiseIssue.LowSeparation)
-            : (CheckStatus.Ok, NoiseIssue.None);
+        CheckStatus noiseStatus;
+        NoiseIssue noiseIssue;
+        if (levelIssue == LevelIssue.NoSignal)
+        {
+            (noiseStatus, noiseIssue) = (CheckStatus.Warning, NoiseIssue.NotMeasured);
+        }
+        else if (noise > LoudNoiseDb)
+        {
+            (noiseStatus, noiseIssue) = (CheckStatus.Problem, NoiseIssue.Loud);
+        }
+        else if (noise > NoticeableNoiseDb)
+        {
+            (noiseStatus, noiseIssue) = (CheckStatus.Warning, NoiseIssue.Noticeable);
+        }
+        else if (voice - noise < MinimumSeparationDb)
+        {
+            (noiseStatus, noiseIssue) = (CheckStatus.Warning, NoiseIssue.LowSeparation);
+        }
+        else
+        {
+            (noiseStatus, noiseIssue) = (CheckStatus.Ok, NoiseIssue.None);
+        }
 
         return new MicrophoneCheck(voice, noise, peak, levelStatus, levelIssue, noiseStatus, noiseIssue);
     }
@@ -110,9 +142,10 @@ public static class PreRecordingCheck
     {
         long usable = Math.Max(0, freeBytes - Reserve);
         var time = bytesPerHour > 0 ? TimeSpan.FromHours((double)usable / bytesPerHour) : TimeSpan.MaxValue;
-        var status = time >= TimeSpan.FromHours(3) ? CheckStatus.Ok
-            : time >= TimeSpan.FromHours(1) ? CheckStatus.Warning
-            : CheckStatus.Problem;
+        CheckStatus status;
+        if (time >= TimeSpan.FromHours(3)) status = CheckStatus.Ok;
+        else if (time >= TimeSpan.FromHours(1)) status = CheckStatus.Warning;
+        else status = CheckStatus.Problem;
         return new DiskCheck(freeBytes, time, status);
     }
 

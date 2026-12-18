@@ -22,6 +22,7 @@ internal static class ConversionFallback
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // Best effort: the caller is already reporting the conversion failure.
         }
     }
 
@@ -44,6 +45,7 @@ internal static class ConversionFallback
             }
             catch (IOException) when (File.Exists(candidate))
             {
+                // Another writer took that name; try the next one.
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

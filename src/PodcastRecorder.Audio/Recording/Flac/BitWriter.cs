@@ -62,7 +62,13 @@ internal sealed class BitWriter
             return;
         }
 
-        int bytes = value < 0x800 ? 2 : value < 0x10000 ? 3 : value < 0x200000 ? 4 : value < 0x4000000 ? 5 : value < 0x80000000 ? 6 : 7;
+        int bytes;
+        if (value < 0x800) bytes = 2;
+        else if (value < 0x10000) bytes = 3;
+        else if (value < 0x200000) bytes = 4;
+        else if (value < 0x4000000) bytes = 5;
+        else if (value < 0x80000000) bytes = 6;
+        else bytes = 7;
         int shift = (bytes - 1) * 6;
         uint lead = (uint)(0xFF00 >> bytes) & 0xFF;
         Write(lead | (uint)(value >> shift), 8);
