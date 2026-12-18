@@ -49,21 +49,25 @@ public static class Chapters
         var moved = new List<Chapter>();
         foreach (var chapter in chapters.OrderBy(c => c.Start))
         {
-            var removed = TimeSpan.Zero;
-            var start = chapter.Start;
-            foreach (var cut in cuts)
-            {
-                if (cut.Start >= chapter.Start) break;
-                removed += chapter.Start < cut.End ? chapter.Start - cut.Start : cut.Removed;
-            }
-
-            start -= removed;
+            var start = MovedStart(chapter.Start, cuts);
             if (moved.Count > 0 && start - moved[^1].Start < MinimumGap) moved.RemoveAt(moved.Count - 1);
             moved.Add(chapter with { Start = start < TimeSpan.Zero ? TimeSpan.Zero : start });
         }
 
         if (moved.Count > 0 && moved[0].Start != TimeSpan.Zero) moved[0] = moved[0] with { Start = TimeSpan.Zero };
         return moved;
+    }
+
+    private static TimeSpan MovedStart(TimeSpan chapterStart, IReadOnlyList<TimeRange> cuts)
+    {
+        var removed = TimeSpan.Zero;
+        foreach (var cut in cuts)
+        {
+            if (cut.Start >= chapterStart) break;
+            removed += chapterStart < cut.End ? chapterStart - cut.Start : cut.Removed;
+        }
+
+        return chapterStart - removed;
     }
 
     /// <summary>

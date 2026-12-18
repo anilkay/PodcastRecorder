@@ -22,23 +22,9 @@ internal static class Mp4Chapters
 
     public static void Write(string path, IReadOnlyList<Chapter> chapters)
     {
-        List<TopBox> top;
-        Box moov;
-        long length;
-        using (var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-        {
-            length = input.Length;
-            top = ScanTopLevel(input);
-            var moovEntry = top.SingleOrDefault(b => b.Type == "moov") ?? throw new InvalidDataException("No moov box.");
-            var bytes = new byte[moovEntry.Size - moovEntry.HeaderSize];
-            input.Position = moovEntry.Offset + moovEntry.HeaderSize;
-            input.ReadExactly(bytes);
-            moov = new Box("moov", bytes, Containers);
-        }
-
+        var moov = ReadMoov(path, out var length, out var top);
         var oldMoov = top.Single(b => b.Type == "moov");
         RemoveChapters(moov);
-
         var mvhd = moov.Child("mvhd") ?? throw new InvalidDataException("No mvhd box.");
         var mvhdData = mvhd.Data ?? throw new InvalidDataException("No mvhd data.");
         var (movieScale, movieDuration) = ReadScaleAndDuration(mvhdData);
@@ -57,30 +43,11 @@ internal static class Mp4Chapters
             var durations = Durations(chapters, totalMs);
             bool wide = length + 1_000_000 + samples.Length > uint.MaxValue;
             chapterTrak = ChapterTrak(trackId, movieDuration, totalMs, durations, sizes, wide);
-
-            var tref = audio.Child("tref");
-            if (tref is null)
-            {
-                tref = Box.Container("tref");
-                audio.Insert(audio.IndexOf("tkhd") + 1, tref);
-            }
-
-            tref.Add(Box.Leaf("chap", U32(trackId)));
-            moov.Add(chapterTrak);
-
-            var udta = moov.Child("udta");
-            if (udta is null)
-            {
-                udta = Box.Container("udta");
-                moov.Add(udta);
-            }
-
-            udta.Add(Box.Leaf("chpl", Chpl(chapters)));
+            AddChapterReferences(moov, audio, chapterTrak, trackId, chapters);
         }
 
         // Laying out: the new moov replaces the old one; anything after it moves by the difference.
-        long newMoovSize = moov.Size;
-        long delta = newMoovSize - oldMoov.Size;
+        long delta = moov.Size - oldMoov.Size;
         long oldMoovEnd = oldMoov.Offset + oldMoov.Size;
         foreach (var trak in moov.Children("trak"))
         {
@@ -88,58 +55,68 @@ internal static class Mp4Chapters
             ShiftChunkOffsets(trak, oldMoovEnd, delta);
         }
 
-        long chapterData = length + delta + 8;
-        if (chapterTrak is not null)
-        {
-            var offsets = new List<long>();
-            long offset = chapterData;
-            foreach (var size in sizes)
-            {
-                offsets.Add(offset);
-                offset += size;
-            }
+        if (chapterTrak is not null) SetChapterOffsets(chapterTrak, length + delta + 8, sizes);
+        WriteFile(path, top, oldMoov, moov, samples, length + delta);
+    }
 
-            SetChunkOffsets(chapterTrak, offsets);
+    private static Box ReadMoov(string path, out long length, out List<TopBox> top)
+    {
+        using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        length = input.Length;
+        top = ScanTopLevel(input);
+        var moovEntry = top.SingleOrDefault(b => b.Type == "moov") ?? throw new InvalidDataException("No moov box.");
+        var bytes = new byte[moovEntry.Size - moovEntry.HeaderSize];
+        input.Position = moovEntry.Offset + moovEntry.HeaderSize;
+        input.ReadExactly(bytes);
+        return new Box("moov", bytes, Containers);
+    }
+
+    private static void AddChapterReferences(Box moov, Box audio, Box chapterTrak, uint trackId, IReadOnlyList<Chapter> chapters)
+    {
+        var tref = audio.Child("tref");
+        if (tref is null)
+        {
+            tref = Box.Container("tref");
+            audio.Insert(audio.IndexOf("tkhd") + 1, tref);
         }
 
+        tref.Add(Box.Leaf("chap", U32(trackId)));
+        moov.Add(chapterTrak);
+
+        var udta = moov.Child("udta");
+        if (udta is null)
+        {
+            udta = Box.Container("udta");
+            moov.Add(udta);
+        }
+
+        udta.Add(Box.Leaf("chpl", Chpl(chapters)));
+    }
+
+    private static void SetChapterOffsets(Box chapterTrak, long startOffset, IReadOnlyList<int> sizes)
+    {
+        var offsets = new List<long>();
+        long offset = startOffset;
+        foreach (var size in sizes)
+        {
+            offsets.Add(offset);
+            offset += size;
+        }
+
+        SetChunkOffsets(chapterTrak, offsets);
+    }
+
+    private static void WriteFile(string path, List<TopBox> top, TopBox oldMoov, Box moov, byte[] samples, long length)
+    {
         var temp = path + ".bolumler.tmp";
         try
         {
             using (var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var output = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                foreach (var box in top)
-                {
-                    if (ReferenceEquals(box, oldMoov))
-                    {
-                        moov.WriteTo(output);
-                        continue;
-                    }
-
-                    input.Position = box.Offset;
-                    if (box.SizeToEnd)
-                    {
-                        // "Runs to the end of the file" no longer holds once chapters follow it.
-                        if (box.Size > uint.MaxValue) throw new NotSupportedException("Box too large.");
-                        output.Write(U32((uint)box.Size));
-                        output.Write(Encoding.ASCII.GetBytes(box.Type));
-                        input.Position += 8;
-                        CopyBytes(input, output, box.Size - 8);
-                    }
-                    else
-                    {
-                        CopyBytes(input, output, box.Size);
-                    }
-                }
-
-                if (samples.Length > 0)
-                {
-                    output.Write(U32((uint)(samples.Length + 8)));
-                    output.Write("mdat"u8);
-                    output.Write(samples);
-                }
-
-                if (output.Length != length + delta + (samples.Length > 0 ? samples.Length + 8 : 0))
+                foreach (var box in top) WriteTopBox(input, output, box, oldMoov, moov);
+                WriteChapterData(output, samples);
+                if (output.Length != length + (samples.Length > 0 ? samples.Length + 8 : 0))
                 {
                     throw new InvalidDataException("Unexpected layout.");
                 }
@@ -151,6 +128,38 @@ internal static class Mp4Chapters
         {
             if (File.Exists(temp)) File.Delete(temp);
         }
+    }
+
+    private static void WriteTopBox(Stream input, Stream output, TopBox box, TopBox oldMoov, Box moov)
+    {
+        if (ReferenceEquals(box, oldMoov))
+        {
+            moov.WriteTo(output);
+            return;
+        }
+
+        input.Position = box.Offset;
+        if (box.SizeToEnd)
+        {
+            // "Runs to the end of the file" no longer holds once chapters follow it.
+            if (box.Size > uint.MaxValue) throw new NotSupportedException("Box too large.");
+            output.Write(U32((uint)box.Size));
+            output.Write(Encoding.ASCII.GetBytes(box.Type));
+            input.Position += 8;
+            CopyBytes(input, output, box.Size - 8);
+        }
+        else
+        {
+            CopyBytes(input, output, box.Size);
+        }
+    }
+
+    private static void WriteChapterData(Stream output, byte[] samples)
+    {
+        if (samples.Length == 0) return;
+        output.Write(U32((uint)(samples.Length + 8)));
+        output.Write("mdat"u8);
+        output.Write(samples);
     }
 
     /// <summary>Reads the Nero chapter list, which every file written by <see cref="Write"/> has.</summary>
@@ -185,31 +194,39 @@ internal static class Mp4Chapters
     private static void RemoveChapters(Box moov)
     {
         var chapterIds = new HashSet<uint>();
-        foreach (var trak in moov.Children("trak"))
-        {
-            if (trak.Child("tref") is not { } tref) continue;
-            foreach (var chap in tref.Children("chap").ToList())
-            {
-                if (chap.Data is { } chapData)
-                {
-                    for (int i = 0; i + 4 <= chapData.Length; i += 4) chapterIds.Add(BinaryPrimitives.ReadUInt32BigEndian(chapData.AsSpan(i)));
-                }
+        foreach (var trak in moov.Children("trak")) RemoveChapterReferences(trak, chapterIds);
+        RemoveChapterTracks(moov, chapterIds);
+        RemoveChpl(moov);
+    }
 
-                tref.Remove(chap);
+    private static void RemoveChapterReferences(Box trak, HashSet<uint> chapterIds)
+    {
+        if (trak.Child("tref") is not { } tref) return;
+        foreach (var chap in tref.Children("chap").ToList())
+        {
+            if (chap.Data is { } chapData)
+            {
+                for (int i = 0; i + 4 <= chapData.Length; i += 4) chapterIds.Add(BinaryPrimitives.ReadUInt32BigEndian(chapData.AsSpan(i)));
             }
 
-            if (tref.ChildCount == 0) trak.Remove(tref);
+            tref.Remove(chap);
         }
 
+        if (tref.ChildCount == 0) trak.Remove(tref);
+    }
+
+    private static void RemoveChapterTracks(Box moov, HashSet<uint> chapterIds)
+    {
         foreach (var trak in moov.Children("trak").ToList())
         {
             if (trak.Child("tkhd")?.Data is { } tkhd && chapterIds.Contains(TrackId(tkhd))) moov.Remove(trak);
         }
+    }
 
-        if (moov.Child("udta") is { } udta)
-        {
-            foreach (var chpl in udta.Children("chpl").ToList()) udta.Remove(chpl);
-        }
+    private static void RemoveChpl(Box moov)
+    {
+        if (moov.Child("udta") is not { } udta) return;
+        foreach (var chpl in udta.Children("chpl").ToList()) udta.Remove(chpl);
     }
 
     private static Box ChapterTrak(uint trackId, ulong movieDuration, long totalMs, IReadOnlyList<uint> durations, IReadOnlyList<int> sizes, bool wide)
@@ -353,14 +370,20 @@ internal static class Mp4Chapters
         {
             data.AddRange(U64((ulong)Math.Max(0, chapter.Start.Ticks)));
             var title = Encoding.UTF8.GetBytes(chapter.Title);
-            int len = Math.Min(title.Length, 255);
-            // Do not cut a UTF-8 character in half.
-            while (len < title.Length && len > 0 && (title[len] & 0xC0) == 0x80) len--;
+            int len = Utf8Length(title);
             data.Add((byte)len);
             data.AddRange(title.AsSpan(0, len).ToArray());
         }
 
         return [.. data];
+    }
+
+    private static int Utf8Length(byte[] title)
+    {
+        int len = Math.Min(title.Length, 255);
+        // Do not cut a UTF-8 character in half.
+        while (len < title.Length && len > 0 && (title[len] & 0xC0) == 0x80) len--;
+        return len;
     }
 
     private static void ShiftChunkOffsets(Box trak, long after, long delta)

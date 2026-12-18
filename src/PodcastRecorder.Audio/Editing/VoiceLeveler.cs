@@ -62,8 +62,7 @@ public sealed class VoiceLeveler
 
         private static float[] Gains(List<double> energies, double maximumDb)
         {
-            int count = energies.Count;
-            var gains = new float[count];
+            var gains = new float[energies.Count];
             Array.Fill(gains, 1f);
 
             var audible = energies.Where(e => ToDb(e) > FloorDb).ToList();
@@ -73,13 +72,21 @@ public sealed class VoiceLeveler
             // The level every passage is brought to: that of the speech as a whole.
             double reference = ToDb(energies.Where((_, i) => speech[i]).Average());
 
-            var wanted = new double[count];
+            var wanted = WantedGains(energies, speech, reference, maximumDb);
+            FillMissing(wanted);
+            Smoothen(wanted, gains);
+            return gains;
+        }
+
+        private static double[] WantedGains(List<double> energies, bool[] speech, double reference, double maximumDb)
+        {
+            var wanted = new double[energies.Count];
             double last = double.NaN;
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < wanted.Length; i++)
             {
                 double sum = 0;
                 int found = 0;
-                for (int k = Math.Max(0, i - WindowBlocks); k <= Math.Min(count - 1, i + WindowBlocks); k++)
+                for (int k = Math.Max(0, i - WindowBlocks); k <= Math.Min(wanted.Length - 1, i + WindowBlocks); k++)
                 {
                     if (!speech[k]) continue;
                     sum += energies[k];
@@ -91,23 +98,29 @@ public sealed class VoiceLeveler
                 wanted[i] = last;
             }
 
+            return wanted;
+        }
+
+        private static void FillMissing(double[] wanted)
+        {
             // Before the first passage: its gain.
             double first = wanted.FirstOrDefault(w => !double.IsNaN(w), 0);
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < wanted.Length; i++)
             {
                 if (double.IsNaN(wanted[i])) wanted[i] = double.IsNaN(first) ? 0 : first;
             }
+        }
 
-            for (int i = 0; i < count; i++)
+        private static void Smoothen(double[] wanted, float[] gains)
+        {
+            for (int i = 0; i < wanted.Length; i++)
             {
                 double sum = 0;
                 int from = Math.Max(0, i - SmoothBlocks);
-                int to = Math.Min(count - 1, i + SmoothBlocks);
+                int to = Math.Min(wanted.Length - 1, i + SmoothBlocks);
                 for (int k = from; k <= to; k++) sum += wanted[k];
                 gains[i] = (float)Math.Pow(10, sum / (to - from + 1) / 20);
             }
-
-            return gains;
         }
     }
 

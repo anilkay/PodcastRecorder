@@ -201,26 +201,26 @@ Kaynak: [SonarCloud](https://sonarcloud.io/dashboard?id=anilkay_PodcastRecorder&
 | 142 | PR-5 | Çözüldü | MAJOR | CODE_SMELL | `csharpsquid:S107` | `src/PodcastRecorder.Audio/Editing/EpisodeMaster.cs` | 180 | Method has 11 parameters, which is greater than the 7 authorized. |
 | 143 | PR-5 | Çözüldü | MAJOR | CODE_SMELL | `csharpsquid:S107` | `src/PodcastRecorder.Presentation/ViewModels/EditViewModel.cs` | 36 | Constructor has 9 parameters, which is greater than the 7 authorized. |
 | 144 | PR-5 | False positive | CRITICAL | VULNERABILITY | `csharpsquid:S4790` | `src/PodcastRecorder.Audio/Recording/FlacEncoder.cs` | 46 | Use a stronger hashing algorithm. |
-| 145 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/BreathDetector.cs` | 105 | Refactor this method to reduce its Cognitive Complexity from 31 to the 15 allowed. |
-| 146 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/BreathDetector.cs` | 223 | Refactor this method to reduce its Cognitive Complexity from 40 to the 15 allowed. |
-| 147 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/CutRefiner.cs` | 81 | Refactor this method to reduce its Cognitive Complexity from 114 to the 15 allowed. |
-| 148 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/CutRenderer.cs` | 77 | Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed. |
-| 149 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/CutRenderer.cs` | 283 | Refactor this method to reduce its Cognitive Complexity from 26 to the 15 allowed. |
-| 150 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/EpisodeMaster.cs` | 180 | Refactor this method to reduce its Cognitive Complexity from 16 to the 15 allowed. |
-| 151 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/SilenceDetector.cs` | 45 | Refactor this method to reduce its Cognitive Complexity from 39 to the 15 allowed. |
-| 152 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/SilenceDetector.cs` | 105 | Refactor this method to reduce its Cognitive Complexity from 25 to the 15 allowed. |
-| 153 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/VoiceLeveler.cs` | 81 | Refactor this method to reduce its Cognitive Complexity from 18 to the 15 allowed. |
-| 154 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Masking/VoiceMasker.cs` | 88 | Refactor this method to reduce its Cognitive Complexity from 41 to the 15 allowed. |
-| 155 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Chapters.cs` | 47 | Refactor this method to reduce its Cognitive Complexity from 16 to the 15 allowed. |
-| 156 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Flac/BitWriter.cs` | 57 | Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed. |
-| 157 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Mp4Chapters.cs` | 23 | Refactor this method to reduce its Cognitive Complexity from 27 to the 15 allowed. |
-| 158 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Mp4Chapters.cs` | 184 | Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed. |
-| 159 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Mp4Chapters.cs` | 361 | Refactor this method to reduce its Cognitive Complexity from 18 to the 15 allowed. |
-| 160 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/PreRecordingCheck.cs` | 83 | Refactor this method to reduce its Cognitive Complexity from 21 to the 15 allowed. |
-| 161 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/RecordingTags.cs` | 30 | Refactor this method to reduce its Cognitive Complexity from 21 to the 15 allowed. |
-| 162 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Check.cs` | 71 | Refactor this method to reduce its Cognitive Complexity from 20 to the 15 allowed. |
-| 163 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Speech/Fillers/RepeatMatcher.cs` | 27 | Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed. |
-| 164 | PR-6 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Speech/Fillers/RepeatMatcher.cs` | 70 | Refactor this method to reduce its Cognitive Complexity from 26 to the 15 allowed. |
+| 145 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/BreathDetector.cs` | 105 | Refactor this method to reduce its Cognitive Complexity from 31 to the 15 allowed. |
+| 146 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/BreathDetector.cs` | 223 | Refactor this method to reduce its Cognitive Complexity from 40 to the 15 allowed. |
+| 147 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/CutRefiner.cs` | 81 | Refactor this method to reduce its Cognitive Complexity from 114 to the 15 allowed. |
+| 148 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/CutRenderer.cs` | 77 | Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed. |
+| 149 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/CutRenderer.cs` | 283 | Refactor this method to reduce its Cognitive Complexity from 26 to the 15 allowed. |
+| 150 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/EpisodeMaster.cs` | 180 | Refactor this method to reduce its Cognitive Complexity from 16 to the 15 allowed. |
+| 151 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/SilenceDetector.cs` | 45 | Refactor this method to reduce its Cognitive Complexity from 39 to the 15 allowed. |
+| 152 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/SilenceDetector.cs` | 105 | Refactor this method to reduce its Cognitive Complexity from 25 to the 15 allowed. |
+| 153 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Editing/VoiceLeveler.cs` | 81 | Refactor this method to reduce its Cognitive Complexity from 18 to the 15 allowed. |
+| 154 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Masking/VoiceMasker.cs` | 88 | Refactor this method to reduce its Cognitive Complexity from 41 to the 15 allowed. |
+| 155 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Chapters.cs` | 47 | Refactor this method to reduce its Cognitive Complexity from 16 to the 15 allowed. |
+| 156 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Flac/BitWriter.cs` | 57 | Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed. |
+| 157 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Mp4Chapters.cs` | 23 | Refactor this method to reduce its Cognitive Complexity from 27 to the 15 allowed. |
+| 158 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Mp4Chapters.cs` | 184 | Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed. |
+| 159 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/Mp4Chapters.cs` | 361 | Refactor this method to reduce its Cognitive Complexity from 18 to the 15 allowed. |
+| 160 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/PreRecordingCheck.cs` | 83 | Refactor this method to reduce its Cognitive Complexity from 21 to the 15 allowed. |
+| 161 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Audio/Recording/RecordingTags.cs` | 30 | Refactor this method to reduce its Cognitive Complexity from 21 to the 15 allowed. |
+| 162 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Check.cs` | 71 | Refactor this method to reduce its Cognitive Complexity from 20 to the 15 allowed. |
+| 163 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Speech/Fillers/RepeatMatcher.cs` | 27 | Refactor this method to reduce its Cognitive Complexity from 17 to the 15 allowed. |
+| 164 | PR-6 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S3776` | `src/PodcastRecorder.Speech/Fillers/RepeatMatcher.cs` | 70 | Refactor this method to reduce its Cognitive Complexity from 26 to the 15 allowed. |
 
 ## PR Grupları
 
@@ -228,8 +228,8 @@ Kaynak: [SonarCloud](https://sonarcloud.io/dashboard?id=anilkay_PodcastRecorder&
 - PR-2: 31-60
 - PR-3: 61-90
 - PR-4: 91-120
-- PR-5: 121-150
-- PR-6: 151-164
+- PR-5: 121-144
+- PR-6: 145-164 (20 karmaşıklık refactor'ü)
 
 ## Notlar
 

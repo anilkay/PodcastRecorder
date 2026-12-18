@@ -76,151 +76,200 @@ public static class CutRefiner
 
     private static bool NeedsRefining(CutRegion region) => region.Kind is CutKind.Filler or CutKind.Repeat;
 
-    private static TimeSpan Midpoint(TimeRange word) => word.Start + (word.End - word.Start) / 2;
+    private static CutRegion Refine(Envelope env, CutRegion region, double quietDb, TimeSpan keptPause, TimeRange[] sortedWords) =>
+        new Refiner(env, region, quietDb, keptPause, sortedWords).Compute();
 
-    private static CutRegion Refine(Envelope env, CutRegion region, double quietDb, TimeSpan keptPause, TimeRange[] sortedWords)
+    private sealed class Refiner
     {
-        int s = Math.Clamp(env.Index(region.Start), 0, env.Count - 1);
-        int e = Math.Clamp(env.Index(region.End), s + 1, env.Count);
-        int gapWindows = env.Windows(MaximumGap);
-        int minGap = Math.Max(1, env.Windows(MinimumGap));
-        bool Quiet(int i) => env.Level(i) < quietDb;
+        private static TimeSpan Midpoint(TimeRange word) => word.Start + (word.End - word.Start) / 2;
 
-        TimeRange? prevWord = null;
-        TimeRange? nextWord = null;
-        TimeRange? lastCutWord = null;
-        foreach (var w in sortedWords)
+        private readonly Envelope _env;
+        private readonly CutRegion _region;
+        private readonly double _quietDb;
+        private readonly TimeSpan _keptPause;
+        private readonly int _s;
+        private readonly int _e;
+        private readonly int _gapWindows;
+        private readonly int _minGap;
+        private readonly TimeRange? _prevWord;
+        private readonly TimeRange? _nextWord;
+        private readonly TimeRange? _lastCutWord;
+
+        public Refiner(Envelope env, CutRegion region, double quietDb, TimeSpan keptPause, TimeRange[] sortedWords)
         {
-            var mid = Midpoint(w);
-            if (w.Start < region.Start && mid < region.Start)
+            _env = env;
+            _region = region;
+            _quietDb = quietDb;
+            _keptPause = keptPause;
+            _s = Math.Clamp(env.Index(region.Start), 0, env.Count - 1);
+            _e = Math.Clamp(env.Index(region.End), _s + 1, env.Count);
+            _gapWindows = env.Windows(MaximumGap);
+            _minGap = Math.Max(1, env.Windows(MinimumGap));
+
+            TimeRange? prev = null, next = null, lastCut = null;
+            foreach (var w in sortedWords)
             {
-                prevWord = w;
+                var mid = Midpoint(w);
+                if (w.Start < region.Start && mid < region.Start)
+                {
+                    prev = w;
+                }
+                else if (w.End > region.End && mid > region.End)
+                {
+                    next ??= w;
+                }
+                else if (w.Start >= region.Start && mid <= region.End)
+                {
+                    lastCut = w;
+                }
             }
-            else if (w.End > region.End && mid > region.End)
-            {
-                nextWord ??= w;
-            }
-            else if (w.Start >= region.Start && mid <= region.End)
-            {
-                lastCutWord = w;
-            }
+
+            _prevWord = prev;
+            _nextWord = next;
+            _lastCutWord = lastCut;
         }
+
+        private bool Quiet(int i) => _env.Level(i) < _quietDb;
 
         // The quiet run a cut edge borders, or null when the sound runs straight on.
-        (int Start, int End)? RunAround(int i)
+        private (int Start, int End)? RunAround(int i)
         {
-            if (i < 0 || i >= env.Count || !Quiet(i)) return null;
+            if (i < 0 || i >= _env.Count || !Quiet(i)) return null;
             int a = i, b = i + 1;
-            while (a > 0 && i - a < gapWindows && Quiet(a - 1)) a--;
-            while (b < env.Count && b - i < gapWindows && Quiet(b)) b++;
-            return b - a >= minGap ? (a, b) : null;
+            while (a > 0 && i - a < _gapWindows && Quiet(a - 1)) a--;
+            while (b < _env.Count && b - i < _gapWindows && Quiet(b)) b++;
+            return b - a >= _minGap ? (a, b) : null;
         }
 
-        (int Start, int End)? Search(int from, int limit, int step)
+        private (int Start, int End)? Search(int from, int limit, int step)
         {
             for (int i = from; step > 0 ? i < limit : i > limit; i += step)
             {
-                if (i < 0 || i >= env.Count) break;
+                if (i < 0 || i >= _env.Count) break;
                 if (RunAround(i) is { } run) return run;
             }
 
             return null;
         }
 
-        // After it. Computed before `before` so Lead() cannot mistake `after` for `before`.
-        // A filler's sound may run on past Whisper's end, so its gap is looked for forwards;
-        // a repeat's cut ends where the second attempt starts, so it is looked for backwards.
-        var after = RunAround(e - 1) ?? RunAround(e) ?? (region.Kind == CutKind.Filler ? Tail() : RepeatAfter());
+        public CutRegion Compute()
+        {
+            // After it. Computed before `before` so Lead() cannot mistake `after` for `before`.
+            // A filler's sound may run on past Whisper's end, so its gap is looked for forwards;
+            // a repeat's cut ends where the second attempt starts, so it is looked for backwards.
+            var after = RunAround(_e - 1) ?? RunAround(_e) ?? (_region.Kind == CutKind.Filler ? Tail() : RepeatAfter());
+            var before = RunAround(_s) ?? RunAround(_s - 1) ?? Lead(after) ?? Search(_s - 1, BeforeLimit(), -1);
+
+            // Nothing loud between the two gaps: Whisper put the cut in a pause; leave it to the user.
+            if (before is { } b0 && after is { } a0 && a0.Start <= b0.End) return _region;
+
+            int start = StartPosition(before, after);
+            int end = EndPosition(before, after);
+            if (end <= start) return _region;
+
+            // Words that would end up touching get a short pause of room tone between them.
+            var pause = PauseBetween(before, after, start, end);
+            return _region with { Start = _env.Time(start), End = _env.Time(end), Pause = pause };
+        }
 
         // A filler's tail fades from its own level; anything louder, or a rise after it had faded,
         // is the next word starting, which must not be swallowed on the way to the next gap.
-        (int Start, int End)? Tail()
+        private (int Start, int End)? Tail()
         {
-            int limit = e + env.Windows(MaximumTail);
-            int minAfterGap = 0;
-            int nextStart = 0;
-            int nextEnd = 0;
-            if (nextWord is { } nw)
-            {
-                nextStart = env.Index(nw.Start);
-                nextEnd = env.Index(nw.End);
-                int nextLen = Math.Max(1, nextEnd - nextStart);
-                minAfterGap = Math.Min(env.Windows(TimeSpan.FromMilliseconds(80)), Math.Max(1, nextLen / 2));
-                limit = Math.Min(limit, nextEnd - minAfterGap);
-                if (nextStart > e) limit = Math.Min(limit, nextStart + env.Windows(TimeSpan.FromMilliseconds(50)));
-            }
+            var bounds = TailBounds();
+            if (bounds.Limit <= _e) return null;
+            if (Search(_e, bounds.Limit, 1) is not { } found) return null;
+            double own = OwnLevel();
+            if (!TailGapAllowed(found, bounds, own)) return null;
+            return LevelsStayQuiet(found.Start, own) ? found : null;
+        }
 
-            if (limit <= e) return null;
-            var gap = Search(e, limit, 1);
-            if (gap is not { } found) return null;
+        private TailBound TailBounds()
+        {
+            int limit = _e + _env.Windows(MaximumTail);
+            if (_nextWord is not { } nextWord) return new TailBound(limit, 0, 0, 0, false);
+            int nextStart = _env.Index(nextWord.Start);
+            int nextEnd = _env.Index(nextWord.End);
+            int nextLen = Math.Max(1, nextEnd - nextStart);
+            int minAfterGap = Math.Min(_env.Windows(TimeSpan.FromMilliseconds(80)), Math.Max(1, nextLen / 2));
+            limit = Math.Min(limit, nextEnd - minAfterGap);
+            if (nextStart > _e) limit = Math.Min(limit, nextStart + _env.Windows(TimeSpan.FromMilliseconds(50)));
+            return new TailBound(limit, nextStart, nextEnd, minAfterGap, true);
+        }
 
+        private double OwnLevel()
+        {
             double own = double.MinValue;
-            for (int i = s; i < e; i++) own = Math.Max(own, env.Level(i));
+            for (int i = _s; i < _e; i++) own = Math.Max(own, _env.Level(i));
+            return own;
+        }
 
-            if (nextWord is not null)
+        private bool TailGapAllowed((int Start, int End) found, TailBound bounds, double own)
+        {
+            if (!bounds.HasNextWord) return true;
+            if (found.End + bounds.MinAfterGap > bounds.NextEnd) return false;
+            if (!HasSpeechAfter(found.End, bounds.NextEnd)) return false;
+            if (found.Start <= bounds.NextStart + _env.Windows(TimeSpan.FromMilliseconds(50))) return true;
+            bool isRealPause = found.End - found.Start >= _env.Windows(TimeSpan.FromMilliseconds(40));
+            bool fadedIntoGap = _env.Level(found.Start - 1) < own - 3;
+            return isRealPause || fadedIntoGap;
+        }
+
+        private bool HasSpeechAfter(int from, int nextEnd)
+        {
+            int speechLimit = Math.Min(nextEnd, _env.Count);
+            for (int i = from; i < speechLimit; i++)
             {
-                if (found.End + minAfterGap > nextEnd) return null;
-
-                bool hasSpeechAfter = false;
-                int speechLimit = Math.Min(nextEnd, env.Count);
-                for (int i = found.End; i < speechLimit; i++)
-                {
-                    if (!Quiet(i))
-                    {
-                        hasSpeechAfter = true;
-                        break;
-                    }
-                }
-
-                if (!hasSpeechAfter) return null;
-
-                if (found.Start > nextStart + env.Windows(TimeSpan.FromMilliseconds(50)))
-                {
-                    bool isRealPause = found.End - found.Start >= env.Windows(TimeSpan.FromMilliseconds(40));
-                    bool fadedIntoGap = env.Level(found.Start - 1) < own - 3;
-                    if (!isRealPause && !fadedIntoGap) return null;
-                }
+                if (!Quiet(i)) return true;
             }
 
+            return false;
+        }
+
+        private bool LevelsStayQuiet(int until, double own)
+        {
             double lowest = double.MaxValue;
-            for (int i = e; i < found.Start; i++)
+            for (int i = _e; i < until; i++)
             {
                 // Over 30 ms, so the dips between voice pulses do not count as the sound dying down.
-                double level = Math.Max(env.Level(i - 1), Math.Max(env.Level(i), env.Level(i + 1)));
-                // Louder than the filler, or rising back near its level after it had died down:
-                // a new word. A quieter second pulse ("ıı-ıı") still belongs to the filler.
-                if (level > own + 1 || (level > lowest + 6 && level > own - 6)) return null;
+                double level = Math.Max(_env.Level(i - 1), Math.Max(_env.Level(i), _env.Level(i + 1)));
+                if (LevelTooLoud(level, lowest, own)) return false;
                 lowest = Math.Min(lowest, level);
             }
 
-            return found;
+            return true;
         }
 
-        (int Start, int End)? RepeatAfter()
+        // Louder than the filler, or rising back near its level after it had died down:
+        // a new word. A quieter second pulse ("ii-ii") still belongs to the filler.
+        private static bool LevelTooLoud(double level, double lowest, double own) =>
+            level > own + 1 || (level > lowest + 6 && level > own - 6);
+
+        private (int Start, int End)? RepeatAfter()
         {
-            int floor = Math.Max(s, e - 1 - env.Windows(MaximumLate));
-            if (lastCutWord is { } last)
+            int floor = Math.Max(_s, _e - 1 - _env.Windows(MaximumLate));
+            if (_lastCutWord is { } last)
             {
-                int lastStart = env.Index(last.Start);
-                int lastEnd = env.Index(last.End);
+                int lastStart = _env.Index(last.Start);
+                int lastEnd = _env.Index(last.End);
                 floor = Math.Max(floor, lastStart + (lastEnd - lastStart) / 2);
             }
 
-            return Search(e - 1, floor - 1, -1);
+            return Search(_e - 1, floor - 1, -1);
         }
 
         // Whisper often starts a cut too early, in the tail of the word before it: the quiet
         // that really comes before the cut is then a little after the start, with the cut's
         // sound still to come.
-        (int Start, int End)? Lead()
+        private (int Start, int End)? Lead((int Start, int End)? after)
         {
-            int maxForward = env.Windows(region.Kind == CutKind.Filler ? MaximumLate : MaximumLead);
-            int limit = Math.Min(s + maxForward, s + (e - s) / 2);
+            int maxForward = _env.Windows(_region.Kind == CutKind.Filler ? MaximumLate : MaximumLead);
+            int limit = Math.Min(_s + maxForward, _s + (_e - _s) / 2);
             if (after is { } a) limit = Math.Min(limit, a.Start);
-            if (limit <= s + 1) return null;
-            if (Search(s + 1, limit, 1) is not { } gap) return null;
+            if (limit <= _s + 1) return null;
+            if (Search(_s + 1, limit, 1) is not { } gap) return null;
             if (after is { } a2 && gap.End >= a2.Start) return null;
-            int soundEnd = after is { } a3 ? Math.Min(e, a3.Start) : e;
+            int soundEnd = after is { } a3 ? Math.Min(_e, a3.Start) : _e;
             for (int i = gap.End; i < soundEnd; i++)
             {
                 if (!Quiet(i)) return gap;
@@ -230,79 +279,88 @@ public static class CutRefiner
         }
 
         // Before the cut: the quiet it starts in, forward past a previous word's tail, or a little earlier.
-        int beforeLimit = s - 1 - env.Windows(MaximumLead);
-        if (prevWord is { } pw)
+        private int BeforeLimit()
         {
-            int prevStart = env.Index(pw.Start);
-            int prevEnd = env.Index(pw.End);
-            int prevFloor = Math.Max(prevStart + Math.Max(1, (prevEnd - prevStart) / 2), prevEnd - env.Windows(TimeSpan.FromMilliseconds(40)));
-            beforeLimit = Math.Max(beforeLimit, prevFloor - 1);
-        }
-
-        var before = RunAround(s) ?? RunAround(s - 1) ?? Lead() ?? Search(s - 1, beforeLimit, -1);
-
-        // Nothing loud between the two gaps: Whisper put the cut in a pause; leave it to the user.
-        if (before is { } b0 && after is { } a0 && a0.Start <= b0.End) return region;
-
-        int keep = env.Windows(keptPause);
-        int margin = env.Windows(Margin);
-        int gb = before is { } bb ? bb.End - bb.Start : 0;
-        int ga = after is { } aa ? aa.End - aa.Start : 0;
-        int kept = Math.Min(gb + ga, keep);
-        int kb = Math.Min(gb, kept / 2);
-        int ka = Math.Min(ga, kept - kb);
-        kb = Math.Min(gb, kept - ka);
-
-        int start, end;
-        if (before is { } gapBefore)
-        {
-            // Keep the crossfade clear of the sounds on both sides, as far as the gap allows.
-            int m = Math.Min(margin, gb / 2);
-            start = Math.Clamp(gapBefore.Start + kb, gapBefore.Start + m, gapBefore.End - m);
-        }
-        else
-        {
-            int minStart = s - env.Windows(TimeSpan.FromMilliseconds(40));
-            if (prevWord is { } prev)
+            int beforeLimit = _s - 1 - _env.Windows(MaximumLead);
+            if (_prevWord is { } pw)
             {
-                int prevStart = env.Index(prev.Start);
-                int prevEnd = env.Index(prev.End);
-                minStart = Math.Max(minStart, Math.Max(prevStart + (prevEnd - prevStart) / 2, prevEnd - env.Windows(TimeSpan.FromMilliseconds(20))));
+                int prevStart = _env.Index(pw.Start);
+                int prevEnd = _env.Index(pw.End);
+                int prevFloor = Math.Max(prevStart + Math.Max(1, (prevEnd - prevStart) / 2), prevEnd - _env.Windows(TimeSpan.FromMilliseconds(40)));
+                beforeLimit = Math.Max(beforeLimit, prevFloor - 1);
             }
 
-            int maxStart = Math.Max(minStart, Math.Min(e - 1, s + env.Windows(TimeSpan.FromMilliseconds(40))));
-            start = env.QuietestNear(minStart, maxStart, s, preferLate: true);
+            return beforeLimit;
         }
 
-        if (after is { } gapAfter)
+        private (int Before, int After) KeptParts((int Start, int End)? before, (int Start, int End)? after)
         {
-            int m = Math.Min(margin, ga / 2);
-            end = Math.Clamp(gapAfter.End - ka, gapAfter.Start + m, gapAfter.End - m);
+            int keep = _env.Windows(_keptPause);
+            int gb = before is { } bb ? bb.End - bb.Start : 0;
+            int ga = after is { } aa ? aa.End - aa.Start : 0;
+            int kept = Math.Min(gb + ga, keep);
+            int kb = Math.Min(gb, kept / 2);
+            int ka = Math.Min(ga, kept - kb);
+            kb = Math.Min(gb, kept - ka);
+            return (kb, ka);
         }
-        else
+
+        private int StartPosition((int Start, int End)? before, (int Start, int End)? after)
         {
-            // The sound runs straight into the next word: join at the quietest moment near the edge.
-            int minEnd = Math.Max(s + 1, e - env.Windows(TimeSpan.FromMilliseconds(40)));
-            int maxEnd = e + env.Windows(TimeSpan.FromMilliseconds(40));
-            if (nextWord is { } next)
+            var (kb, _) = KeptParts(before, after);
+            if (before is { } gapBefore)
             {
-                int nextStart = env.Index(next.Start);
-                int nextEnd = env.Index(next.End);
-                maxEnd = Math.Min(maxEnd, Math.Min(nextEnd - (nextEnd - nextStart) / 2, nextStart + env.Windows(TimeSpan.FromMilliseconds(20))));
+                // Keep the crossfade clear of the sounds on both sides, as far as the gap allows.
+                int margin = _env.Windows(Margin);
+                int m = Math.Min(margin, (gapBefore.End - gapBefore.Start) / 2);
+                return Math.Clamp(gapBefore.Start + kb, gapBefore.Start + m, gapBefore.End - m);
+            }
+
+            int minStart = _s - _env.Windows(TimeSpan.FromMilliseconds(40));
+            if (_prevWord is { } prev)
+            {
+                int prevStart = _env.Index(prev.Start);
+                int prevEnd = _env.Index(prev.End);
+                minStart = Math.Max(minStart, Math.Max(prevStart + (prevEnd - prevStart) / 2, prevEnd - _env.Windows(TimeSpan.FromMilliseconds(20))));
+            }
+
+            int maxStart = Math.Max(minStart, Math.Min(_e - 1, _s + _env.Windows(TimeSpan.FromMilliseconds(40))));
+            return _env.QuietestNear(minStart, maxStart, _s, preferLate: true);
+        }
+
+        private int EndPosition((int Start, int End)? before, (int Start, int End)? after)
+        {
+            var (_, ka) = KeptParts(before, after);
+            if (after is { } gapAfter)
+            {
+                int margin = _env.Windows(Margin);
+                int m = Math.Min(margin, (gapAfter.End - gapAfter.Start) / 2);
+                return Math.Clamp(gapAfter.End - ka, gapAfter.Start + m, gapAfter.End - m);
+            }
+
+            // The sound runs straight into the next word: join at the quietest moment near the edge.
+            int minEnd = Math.Max(_s + 1, _e - _env.Windows(TimeSpan.FromMilliseconds(40)));
+            int maxEnd = _e + _env.Windows(TimeSpan.FromMilliseconds(40));
+            if (_nextWord is { } next)
+            {
+                int nextStart = _env.Index(next.Start);
+                int nextEnd = _env.Index(next.End);
+                maxEnd = Math.Min(maxEnd, Math.Min(nextEnd - (nextEnd - nextStart) / 2, nextStart + _env.Windows(TimeSpan.FromMilliseconds(20))));
             }
 
             if (minEnd > maxEnd) minEnd = maxEnd;
-            end = env.QuietestNear(minEnd, maxEnd, e, preferLate: false);
+            return _env.QuietestNear(minEnd, maxEnd, _e, preferLate: false);
         }
 
-        if (end <= start) return region;
+        private TimeSpan PauseBetween((int Start, int End)? before, (int Start, int End)? after, int start, int end)
+        {
+            var left = _env.Time((before is { } lb ? start - lb.Start : 0) + (after is { } la ? la.End - end : 0));
+            var wanted = _keptPause < AddedPause ? _keptPause : AddedPause;
+            if (left < MinimumPause && wanted > left) return wanted - left;
+            return TimeSpan.Zero;
+        }
 
-        // Words that would end up touching get a short pause of room tone between them.
-        var left = env.Time((before is { } lb ? start - lb.Start : 0) + (after is { } la ? la.End - end : 0));
-        var pause = TimeSpan.Zero;
-        var wanted = keptPause < AddedPause ? keptPause : AddedPause;
-        if (left < MinimumPause && wanted > left) pause = wanted - left;
-        return region with { Start = env.Time(start), End = env.Time(end), Pause = pause };
+        private readonly record struct TailBound(int Limit, int NextStart, int NextEnd, int MinAfterGap, bool HasNextWord);
     }
 }
 
