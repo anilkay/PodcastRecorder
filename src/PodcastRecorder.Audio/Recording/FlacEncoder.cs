@@ -68,7 +68,7 @@ public sealed class FlacEncoder : IAudioEncoder
             if (++_filled == BlockSize) EncodeFrame();
         }
 
-        _md5!.AppendData(_md5Buffer, 0, frames * _channels * 2);
+        (_md5 ?? throw new InvalidOperationException("Encoder is not open.")).AppendData(_md5Buffer, 0, frames * _channels * 2);
         _totalFrames += frames;
     }
 
@@ -78,7 +78,7 @@ public sealed class FlacEncoder : IAudioEncoder
 
         if (_filled > 0) EncodeFrame();
         _stream.Position = StreamInfoOffset;
-        _stream.Write(StreamInfo(_md5!.GetHashAndReset()));
+        _stream.Write(StreamInfo((_md5 ?? throw new InvalidOperationException("Encoder is not open.")).GetHashAndReset()));
         _stream.Dispose();
         _md5.Dispose();
         _stream = null;
@@ -108,7 +108,7 @@ public sealed class FlacEncoder : IAudioEncoder
         _frame.Write(FlacCrc.Crc16(_frame.Written), 16);
 
         var bytes = _frame.Written;
-        _stream!.Write(bytes);
+        (_stream ?? throw new InvalidOperationException("Encoder is not open.")).Write(bytes);
         _minFrameBytes = Math.Min(_minFrameBytes, bytes.Length);
         _maxFrameBytes = Math.Max(_maxFrameBytes, bytes.Length);
         _frameNumber++;

@@ -10,7 +10,7 @@ using PodcastRecorder.App.Localization;
 namespace PodcastRecorder.App.ViewModels;
 
 /// <summary>Transcripts of recordings and spoken announcements generated from text.</summary>
-public partial class AiViewModel : ObservableObject, IDisposable
+public sealed partial class AiViewModel : ObservableObject, IDisposable
 {
     private readonly AiSettings _settings;
     private readonly Func<string> _recordingFolder;

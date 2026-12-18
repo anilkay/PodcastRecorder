@@ -83,7 +83,7 @@ public sealed class BackupEncoder : IAudioEncoder
         {
             _samplesSinceFlush = 0;
             // Only the file: flushing the MP3 writer itself would end the MP3 stream.
-            _file!.Flush(flushToDisk: true);
+            _file?.Flush(flushToDisk: true);
         }
     }
 

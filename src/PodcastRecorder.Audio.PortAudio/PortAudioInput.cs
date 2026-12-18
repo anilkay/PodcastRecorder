@@ -96,7 +96,7 @@ internal sealed unsafe class PortAudioInput : IAudioInput
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int Callback(void* input, void* output, CULong frameCount, void* timeInfo, CULong statusFlags, void* userData)
     {
-        var self = (PortAudioInput)GCHandle.FromIntPtr((IntPtr)userData).Target!;
+        if (GCHandle.FromIntPtr((IntPtr)userData).Target is not PortAudioInput self) return Continue;
         if (input is null) return Continue;
         try
         {

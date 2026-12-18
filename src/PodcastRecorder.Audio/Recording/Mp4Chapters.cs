@@ -40,7 +40,8 @@ internal static class Mp4Chapters
         RemoveChapters(moov);
 
         var mvhd = moov.Child("mvhd") ?? throw new InvalidDataException("No mvhd box.");
-        var (movieScale, movieDuration) = ReadScaleAndDuration(mvhd.Data!);
+        var mvhdData = mvhd.Data ?? throw new InvalidDataException("No mvhd data.");
+        var (movieScale, movieDuration) = ReadScaleAndDuration(mvhdData);
         var audio = moov.Children("trak").FirstOrDefault(t => Handler(t) == "soun")
                     ?? throw new InvalidDataException("No audio track.");
 
@@ -49,8 +50,8 @@ internal static class Mp4Chapters
         Box? chapterTrak = null;
         if (chapters.Count > 0)
         {
-            uint trackId = NextTrackId(mvhd.Data!);
-            SetNextTrackId(mvhd.Data!, trackId + 1);
+            uint trackId = NextTrackId(mvhdData);
+            SetNextTrackId(mvhdData, trackId + 1);
             (samples, sizes) = Samples(chapters);
             long totalMs = movieScale == 0 ? 0 : (long)(movieDuration * 1000.0 / movieScale);
             var durations = Durations(chapters, totalMs);
@@ -189,7 +190,11 @@ internal static class Mp4Chapters
             if (trak.Child("tref") is not { } tref) continue;
             foreach (var chap in tref.Children("chap").ToList())
             {
-                for (int i = 0; i + 4 <= chap.Data!.Length; i += 4) chapterIds.Add(BinaryPrimitives.ReadUInt32BigEndian(chap.Data.AsSpan(i)));
+                if (chap.Data is { } chapData)
+                {
+                    for (int i = 0; i + 4 <= chapData.Length; i += 4) chapterIds.Add(BinaryPrimitives.ReadUInt32BigEndian(chapData.AsSpan(i)));
+                }
+
                 tref.Remove(chap);
             }
 
@@ -391,14 +396,15 @@ internal static class Mp4Chapters
 
     private static void SetChunkOffsets(Box trak, IReadOnlyList<long> offsets)
     {
-        var stbl = trak.Child("mdia")!.Child("minf")!.Child("stbl")!;
+        var stbl = trak.Child("mdia")?.Child("minf")?.Child("stbl")
+            ?? throw new InvalidDataException("No stbl box.");
         if (stbl.Child("stco")?.Data is { } stco)
         {
             for (int i = 0; i < offsets.Count; i++) BinaryPrimitives.WriteUInt32BigEndian(stco.AsSpan(8 + i * 4), checked((uint)offsets[i]));
         }
         else
         {
-            var co64 = stbl.Child("co64")!.Data!;
+            var co64 = stbl.Child("co64")?.Data ?? throw new InvalidDataException("No co64 box.");
             for (int i = 0; i < offsets.Count; i++) BinaryPrimitives.WriteUInt64BigEndian(co64.AsSpan(8 + i * 8), (ulong)offsets[i]);
         }
     }
@@ -512,7 +518,10 @@ internal static class Mp4Chapters
 
         public int ChildCount => _children?.Count ?? 0;
 
-        public long Size => 8 + (Data?.Length ?? _children!.Sum(c => c.Size));
+        private List<Box> ContainerChildren =>
+            _children ?? throw new InvalidOperationException("Leaf box has no children.");
+
+        public long Size => 8 + (Data?.Length ?? _children?.Sum(c => c.Size) ?? 0);
 
         public static Box Leaf(string type, byte[] data) => new(type, data, (List<Box>?)null);
 
@@ -522,13 +531,13 @@ internal static class Mp4Chapters
 
         public IEnumerable<Box> Children(string type) => _children?.Where(c => c.Type == type) ?? [];
 
-        public int IndexOf(string type) => _children!.FindIndex(c => c.Type == type);
+        public int IndexOf(string type) => ContainerChildren.FindIndex(c => c.Type == type);
 
-        public void Add(Box box) => _children!.Add(box);
+        public void Add(Box box) => ContainerChildren.Add(box);
 
-        public void Insert(int index, Box box) => _children!.Insert(index, box);
+        public void Insert(int index, Box box) => ContainerChildren.Insert(index, box);
 
-        public void Remove(Box box) => _children!.Remove(box);
+        public void Remove(Box box) => ContainerChildren.Remove(box);
 
         public byte[] ToBytes()
         {
@@ -548,7 +557,7 @@ internal static class Mp4Chapters
             }
             else
             {
-                foreach (var child in _children!) child.WriteTo(output);
+                foreach (var child in _children ?? []) child.WriteTo(output);
             }
         }
 

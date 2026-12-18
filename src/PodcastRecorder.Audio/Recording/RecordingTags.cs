@@ -52,18 +52,18 @@ public static class TagWriter
 
             // file.Tag combines every tag in the file, so each field reaches all of them.
             var tag = file.Tag;
-            if (HasText(tags.Title)) tag.Title = tags.Title!.Trim();
-            if (HasText(tags.Artist))
+            if (tags.Title is { } title && HasText(title)) tag.Title = title.Trim();
+            if (tags.Artist is { } artist && HasText(artist))
             {
-                tag.Performers = [tags.Artist!.Trim()];
-                tag.AlbumArtists = [tags.Artist!.Trim()];
+                tag.Performers = [artist.Trim()];
+                tag.AlbumArtists = [artist.Trim()];
             }
 
-            if (HasText(tags.Album)) tag.Album = tags.Album!.Trim();
+            if (tags.Album is { } album && HasText(album)) tag.Album = album.Trim();
             if (tags.Track is { } track) tag.Track = track;
             if (tags.Year is { } year) tag.Year = year;
-            if (HasText(tags.Genre)) tag.Genres = [tags.Genre!.Trim()];
-            if (HasText(tags.Comment)) tag.Comment = tags.Comment!.Trim();
+            if (tags.Genre is { } genre && HasText(genre)) tag.Genres = [genre.Trim()];
+            if (tags.Comment is { } comment && HasText(comment)) tag.Comment = comment.Trim();
             if (HasText(tags.CoverImagePath) && File.Exists(tags.CoverImagePath))
             {
                 tag.Pictures = [new TagLib.Picture(tags.CoverImagePath) { Type = TagLib.PictureType.FrontCover }];
