@@ -28,6 +28,8 @@ public sealed class FlacEncoder : IAudioEncoder
     private int _filled;
     private long _totalFrames;
     private ulong _frameNumber;
+    private const string NotOpenMessage = "Encoder is not open.";
+
     private int _minFrameBytes = int.MaxValue;
     private int _maxFrameBytes;
 
@@ -51,7 +53,7 @@ public sealed class FlacEncoder : IAudioEncoder
 
     public void Write(float[] samples, int offset, int count)
     {
-        if (_stream is null) throw new InvalidOperationException("Encoder is not open.");
+        if (_stream is null) throw new InvalidOperationException(NotOpenMessage);
 
         int frames = count / _channels;
         if (_md5Buffer.Length < frames * _channels * 2) _md5Buffer = new byte[frames * _channels * 2];
@@ -68,7 +70,7 @@ public sealed class FlacEncoder : IAudioEncoder
             if (++_filled == BlockSize) EncodeFrame();
         }
 
-        (_md5 ?? throw new InvalidOperationException("Encoder is not open.")).AppendData(_md5Buffer, 0, frames * _channels * 2);
+        (_md5 ?? throw new InvalidOperationException(NotOpenMessage)).AppendData(_md5Buffer, 0, frames * _channels * 2);
         _totalFrames += frames;
     }
 
@@ -78,7 +80,7 @@ public sealed class FlacEncoder : IAudioEncoder
 
         if (_filled > 0) EncodeFrame();
         _stream.Position = StreamInfoOffset;
-        _stream.Write(StreamInfo((_md5 ?? throw new InvalidOperationException("Encoder is not open.")).GetHashAndReset()));
+        _stream.Write(StreamInfo((_md5 ?? throw new InvalidOperationException(NotOpenMessage)).GetHashAndReset()));
         _stream.Dispose();
         _md5.Dispose();
         _stream = null;
@@ -108,7 +110,7 @@ public sealed class FlacEncoder : IAudioEncoder
         _frame.Write(FlacCrc.Crc16(_frame.Written), 16);
 
         var bytes = _frame.Written;
-        (_stream ?? throw new InvalidOperationException("Encoder is not open.")).Write(bytes);
+        (_stream ?? throw new InvalidOperationException(NotOpenMessage)).Write(bytes);
         _minFrameBytes = Math.Min(_minFrameBytes, bytes.Length);
         _maxFrameBytes = Math.Max(_maxFrameBytes, bytes.Length);
         _frameNumber++;

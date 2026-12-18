@@ -391,29 +391,32 @@ internal static class Mp4Chapters
         if (delta == 0) return;
         var stbl = trak.Child("mdia")?.Child("minf")?.Child("stbl");
         if (stbl is null) return;
-        if (stbl.Child("stco")?.Data is { } stco)
-        {
-            uint count = BinaryPrimitives.ReadUInt32BigEndian(stco.AsSpan(4));
-            for (int i = 0; i < count; i++)
-            {
-                var span = stco.AsSpan(8 + i * 4, 4);
-                long value = BinaryPrimitives.ReadUInt32BigEndian(span);
-                if (value < after) continue;
-                value += delta;
-                if (value is < 0 or > uint.MaxValue) throw new NotSupportedException("Chunk offset out of range.");
-                BinaryPrimitives.WriteUInt32BigEndian(span, (uint)value);
-            }
-        }
+        if (stbl.Child("stco")?.Data is { } stco) ShiftStco(stco, after, delta);
+        if (stbl.Child("co64")?.Data is { } co64) ShiftCo64(co64, after, delta);
+    }
 
-        if (stbl.Child("co64")?.Data is { } co64)
+    private static void ShiftStco(byte[] stco, long after, long delta)
+    {
+        uint count = BinaryPrimitives.ReadUInt32BigEndian(stco.AsSpan(4));
+        for (int i = 0; i < count; i++)
         {
-            uint count = BinaryPrimitives.ReadUInt32BigEndian(co64.AsSpan(4));
-            for (int i = 0; i < count; i++)
-            {
-                var span = co64.AsSpan(8 + i * 8, 8);
-                long value = (long)BinaryPrimitives.ReadUInt64BigEndian(span);
-                if (value >= after) BinaryPrimitives.WriteUInt64BigEndian(span, (ulong)(value + delta));
-            }
+            var span = stco.AsSpan(8 + i * 4, 4);
+            long value = BinaryPrimitives.ReadUInt32BigEndian(span);
+            if (value < after) continue;
+            value += delta;
+            if (value is < 0 or > uint.MaxValue) throw new NotSupportedException("Chunk offset out of range.");
+            BinaryPrimitives.WriteUInt32BigEndian(span, (uint)value);
+        }
+    }
+
+    private static void ShiftCo64(byte[] co64, long after, long delta)
+    {
+        uint count = BinaryPrimitives.ReadUInt32BigEndian(co64.AsSpan(4));
+        for (int i = 0; i < count; i++)
+        {
+            var span = co64.AsSpan(8 + i * 8, 8);
+            long value = (long)BinaryPrimitives.ReadUInt64BigEndian(span);
+            if (value >= after) BinaryPrimitives.WriteUInt64BigEndian(span, (ulong)(value + delta));
         }
     }
 
