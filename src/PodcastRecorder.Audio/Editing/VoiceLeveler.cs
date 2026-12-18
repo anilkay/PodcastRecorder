@@ -122,6 +122,8 @@ public sealed class VoiceLeveler
                 gains[i] = (float)Math.Pow(10, sum / (to - from + 1) / 20);
             }
         }
+
+        private static double ToDb(double meanSquare) => meanSquare <= 0 ? double.NegativeInfinity : 10 * Math.Log10(meanSquare);
     }
 
     /// <summary>Applies the gain to interleaved stereo samples that start at <paramref name="frame"/> of the recording.</summary>
@@ -141,5 +143,4 @@ public sealed class VoiceLeveler
         }
     }
 
-    private static double ToDb(double meanSquare) => meanSquare <= 0 ? double.NegativeInfinity : 10 * Math.Log10(meanSquare);
 }

@@ -13,7 +13,8 @@ public sealed class FileDialogs : IFileDialogs
     public IReadOnlyList<string> PickAudioFiles(bool multiple)
     {
         var dialog = new OpenFileDialog { Filter = AudioFilter, Multiselect = multiple };
-        return dialog.ShowDialog() is true ? dialog.FileNames : [];
+        bool? shown = dialog.ShowDialog();
+        return shown.GetValueOrDefault() ? dialog.FileNames : [];
     }
 
     public string? PickFolder(string? initialFolder)
@@ -24,12 +25,14 @@ public sealed class FileDialogs : IFileDialogs
             dialog.InitialDirectory = initialFolder;
         }
 
-        return dialog.ShowDialog() is true ? dialog.FolderName : null;
+        bool? shown = dialog.ShowDialog();
+        return shown.GetValueOrDefault() ? dialog.FolderName : null;
     }
 
     public string? PickImage()
     {
         var dialog = new OpenFileDialog { Filter = Loc.T("Dialog_Images") + "|*.jpg;*.jpeg;*.png" };
-        return dialog.ShowDialog() is true ? dialog.FileName : null;
+        bool? shown = dialog.ShowDialog();
+        return shown.GetValueOrDefault() ? dialog.FileName : null;
     }
 }
