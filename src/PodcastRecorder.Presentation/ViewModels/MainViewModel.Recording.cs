@@ -202,7 +202,8 @@ public partial class MainViewModel
         var pending = _pendingNormalization;
         _pendingNormalization = null;
         var stems = _engine.Recorder.StemPaths;
-        var chapters = Chapters.FromMarkers(_engine.Recorder.Markers, n => Loc.F("Main_ChapterTitle", n));
+        var markers = _engine.Recorder.GetMarkers();
+        var chapters = Chapters.FromMarkers(markers, n => Loc.F("Main_ChapterTitle", n));
         if (pending is null)
         {
             RecordingState = _engine.Recorder.State;
@@ -249,9 +250,10 @@ public partial class MainViewModel
     private void AddChapterMarker()
     {
         if (_engine.Recorder.AddMarker() is not { } time) return;
-        MarkerCount = _engine.Recorder.Markers.Count;
+        var markers = _engine.Recorder.GetMarkers();
+        MarkerCount = markers.Count;
         // Chapter 1 is the opening, so the first marker starts chapter 2.
-        int number = Chapters.FromMarkers(_engine.Recorder.Markers, n => "").Count;
+        int number = Chapters.FromMarkers(markers, n => "").Count;
         StatusMessage = Loc.F("Main_ChapterAdded", Math.Max(number, 1), time.ToString(@"hh\:mm\:ss"));
     }
 

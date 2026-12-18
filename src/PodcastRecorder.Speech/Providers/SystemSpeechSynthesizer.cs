@@ -32,7 +32,7 @@ public sealed class SystemSpeechSynthesizer : ITextToSpeech
 
     public async Task SynthesizeAsync(string text, string voice, string outputPath, CancellationToken cancellationToken)
     {
-        var textFile = Path.GetTempFileName();
+        var textFile = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
             await File.WriteAllTextAsync(textFile, text, cancellationToken).ConfigureAwait(false);

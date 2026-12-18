@@ -137,7 +137,7 @@ public sealed class ChapterTests : IDisposable
         await recorder.StopAsync();
 
         Assert.Equal(TimeSpan.FromSeconds(1), first);
-        Assert.Equal([TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1)], recorder.Markers);
+        Assert.Equal([TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1)], recorder.GetMarkers());
         Assert.Equal(second, first);
     }
 

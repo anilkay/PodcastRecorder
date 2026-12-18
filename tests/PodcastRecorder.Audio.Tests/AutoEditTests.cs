@@ -136,7 +136,7 @@ public class AutoEditTests
         var analyzer = new VoiceLeveler.Analyzer();
         analyzer.Add(Synth.Tone(10, 1000, level: 0.2).Then(Synth.Noise(5, -70)).Then(Synth.Tone(10, 1000, level: 0.2)).Samples);
 
-        Assert.All(analyzer.Build().GainsDb, gain => Assert.Equal(0, gain, 1));
+        Assert.All(analyzer.Build().GainsDb(), gain => Assert.Equal(0, gain, 1));
     }
 
     [Fact]

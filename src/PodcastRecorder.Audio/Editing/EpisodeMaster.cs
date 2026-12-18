@@ -131,7 +131,7 @@ public static class EpisodeMaster
                 try
                 {
                     encoder.Open(output.Path, AudioFormat.Mix);
-                    Mix(speech, leveler, intro, outro, plan, gainDb, options.DuckDb, options.CeilingDb, encoder,
+                    Mix(new MixInputs(speech, leveler, intro, outro), plan, new MixLevels(gainDb, options.DuckDb, options.CeilingDb), encoder,
                         progress is null ? null : new Scaled(progress, 0.55, 0.45), cancellationToken);
                 }
                 catch
@@ -177,10 +177,16 @@ public static class EpisodeMaster
         return meter.IntegratedLufs;
     }
 
+    private sealed record MixInputs(ISampleProvider Speech, VoiceLeveler? Leveler, Music? Intro, Music? Outro);
+
+    private sealed record MixLevels(double GainDb, double DuckDb, double CeilingDb);
+
     private static void Mix(
-        ISampleProvider speech, VoiceLeveler? leveler, Music? intro, Music? outro, Timeline plan, double gainDb, double duckDb, double ceilingDb,
-        IAudioEncoder encoder, IProgress<double>? progress, CancellationToken cancellationToken)
+        MixInputs inputs, Timeline plan, MixLevels levels, IAudioEncoder encoder,
+        IProgress<double>? progress, CancellationToken cancellationToken)
     {
+        var (speech, leveler, intro, outro) = inputs;
+        var (gainDb, duckDb, ceilingDb) = levels;
         const int channels = AudioFormat.Channels;
         float gain = ToGain(gainDb);
         float duck = ToGain(duckDb);

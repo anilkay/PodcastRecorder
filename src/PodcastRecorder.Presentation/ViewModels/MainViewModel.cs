@@ -44,8 +44,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         MasterMeter = new LevelMeterViewModel(_engine.Mixer.MasterMeter);
         Live = new LiveStreamViewModel(_engine.Live, _settings.Live, liveDialog, () => _engine.IsOutputRunning, _ui);
         Ai = new AiViewModel(_settings.Ai, () => RecordingFolder, Playlist, Jingles, dialogs, shell);
-        Edit = new EditViewModel(_settings.Edit, () => RecordingFolder, () => Ai.WhisperModel, () => Ai.Language,
-            _engine.Preview, () => _engine.IsOutputRunning, dialogs, shell, _ui);
+        Edit = new EditViewModel(_settings.Edit,
+            new EditViewModelSources(() => RecordingFolder, () => Ai.WhisperModel, () => Ai.Language, () => _engine.IsOutputRunning),
+            _engine.Preview, dialogs, shell, _ui);
         Tags = new RecordingTagsViewModel(_settings.Tags, dialogs, () => LastRecordingPath, message => StatusMessage = message);
         SelectedTheme = ThemeOptions.All.FirstOrDefault(o => o.Theme == _settings.Theme) ?? ThemeOptions.All[0];
         _selectedLanguage = Loc.Languages.FirstOrDefault(l => l.Code == _settings.Language) ?? Loc.Languages[0];

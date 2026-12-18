@@ -13,7 +13,6 @@ namespace PodcastRecorder.App.ViewModels;
 /// </summary>
 public partial class RecordingTagsViewModel : ObservableObject
 {
-    private readonly RecordingTagsSettings _settings;
     private readonly IFileDialogs _dialogs;
     private readonly Func<string?> _lastRecording;
     private readonly Action<string> _report;
@@ -23,7 +22,6 @@ public partial class RecordingTagsViewModel : ObservableObject
 
     public RecordingTagsViewModel(RecordingTagsSettings settings, IFileDialogs dialogs, Func<string?> lastRecording, Action<string> report)
     {
-        _settings = settings;
         _dialogs = dialogs;
         _lastRecording = lastRecording;
         _report = report;

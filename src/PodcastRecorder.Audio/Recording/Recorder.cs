@@ -51,12 +51,9 @@ public sealed class Recorder : IProgramSink
     /// Where chapter markers were dropped in the current or last recording, in file time (paused
     /// time does not count). Kept after <see cref="StopAsync"/> so the chapters can be written.
     /// </summary>
-    public IReadOnlyList<TimeSpan> Markers
+    public IReadOnlyList<TimeSpan> GetMarkers()
     {
-        get
-        {
-            lock (_gate) return [.. _markers];
-        }
+        lock (_gate) return [.. _markers];
     }
 
     /// <summary>Drops a chapter marker at the current position.</summary>

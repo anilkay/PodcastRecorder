@@ -35,13 +35,11 @@ public static class TagWriter
             var wanted = TagTypesFor(path);
             if (wanted != TagLib.TagTypes.None)
             {
-                foreach (TagLib.TagTypes type in Enum.GetValues<TagLib.TagTypes>())
+                foreach (var type in Enum.GetValues<TagLib.TagTypes>().Where(type =>
+                    type is not (TagLib.TagTypes.None or TagLib.TagTypes.AllTags or TagLib.TagTypes.FlacMetadata)
+                    && wanted.HasFlag(type)))
                 {
-                    if (type is not (TagLib.TagTypes.None or TagLib.TagTypes.AllTags or TagLib.TagTypes.FlacMetadata)
-                        && wanted.HasFlag(type))
-                    {
-                        file.GetTag(type, create: true);
-                    }
+                    file.GetTag(type, create: true);
                 }
             }
 

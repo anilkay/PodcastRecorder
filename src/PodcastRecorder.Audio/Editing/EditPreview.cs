@@ -38,15 +38,15 @@ public static class EditPreview
         return [.. edited];
     }
 
-    private sealed class ArraySource(float[] samples, int count) : ISampleProvider
+    private sealed class ArraySource(float[] samples, int length) : ISampleProvider
     {
         private int _position;
 
         public WaveFormat WaveFormat => AudioFormat.Mix;
 
-        public int Read(float[] buffer, int offset, int wanted)
+        public int Read(float[] buffer, int offset, int count)
         {
-            int n = Math.Min(wanted, count - _position);
+            int n = Math.Min(count, length - _position);
             Array.Copy(samples, _position, buffer, offset, n);
             _position += n;
             return n;
