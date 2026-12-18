@@ -65,6 +65,11 @@ public sealed class WmaEncoder(int bitrateKbps) : IAudioEncoder
         _writer = null;
         _path = null;
         _wavPath = null;
+        Convert(path, wavPath, pcmFormat);
+    }
+
+    private void Convert(string path, string wavPath, WaveFormat pcmFormat)
+    {
         try
         {
             using (var reader = new WaveFileReader(wavPath))

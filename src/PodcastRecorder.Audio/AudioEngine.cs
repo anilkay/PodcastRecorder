@@ -264,7 +264,7 @@ public sealed class AudioEngine : IDisposable
         bool trigger = _duckingMode == DuckingMode.WhileMicrophoneLive || _voiceDucked;
         bool duck = _duckingEnabled && _microphoneLive && _microphoneChannels.Length > 0 && trigger;
         float target = duck ? _duckLevel : 1f;
-        if (MusicChannel.FadeTarget != target) MusicChannel.FadeTo(target, DuckFadeTime);
+        if (Math.Abs(MusicChannel.FadeTarget - target) > 1e-6f) MusicChannel.FadeTo(target, DuckFadeTime);
     }
 
     /// <summary>Runs on the audio thread after every block to follow the speaker.</summary>

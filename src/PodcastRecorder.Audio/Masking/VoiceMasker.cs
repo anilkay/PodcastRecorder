@@ -50,7 +50,7 @@ public sealed class VoiceMasker
 
     private volatile bool _enabled;
     private volatile int _requestedStyle;
-    private VoiceMaskStyle _style;
+    private VoiceMaskStyle _activeStyle;
     private VoiceMaskStyle _fromStyle;
     private int _styleFadeLeft;
     private float _mix;
@@ -62,7 +62,7 @@ public sealed class VoiceMasker
         _delay = new float[channels][];
         for (int c = 0; c < channels; c++) _delay[c] = new float[BufferLength];
         _frame = new float[channels];
-        _style = _fromStyle = style;
+        _activeStyle = _fromStyle = style;
         _requestedStyle = (int)style;
         _enabled = enabled;
         _mix = enabled ? 1 : 0;
@@ -90,10 +90,10 @@ public sealed class VoiceMasker
         if (output.Length < input.Length) throw new ArgumentException("The output is shorter than the input.", nameof(output));
 
         var requested = (VoiceMaskStyle)_requestedStyle;
-        if (requested != _style)
+        if (requested != _activeStyle)
         {
-            _fromStyle = _style;
-            _style = requested;
+            _fromStyle = _activeStyle;
+            _activeStyle = requested;
             _styleFadeLeft = _mix > 0 ? FadeFrames : 0;
         }
 
@@ -109,7 +109,7 @@ public sealed class VoiceMasker
 
             if (_mix != target) _mix = target > _mix ? Math.Min(target, _mix + 1f / FadeFrames) : Math.Max(target, _mix - 1f / FadeFrames);
 
-            if (_mix == 0)
+            if (_mix <= 0f)
             {
                 for (int c = 0; c < _channels; c++) output[i + c] = _frame[c];
             }
@@ -117,18 +117,18 @@ public sealed class VoiceMasker
             {
                 float styleWeight = _styleFadeLeft > 0 ? 1 - (float)_styleFadeLeft / FadeFrames : 1;
                 bool fading = _styleFadeLeft > 0;
-                Begin(_style);
-                if (fading && _fromStyle != _style) Begin(_fromStyle);
+                Begin(_activeStyle);
+                if (fading && _fromStyle != _activeStyle) Begin(_fromStyle);
 
                 for (int c = 0; c < _channels; c++)
                 {
-                    float wet = Wet(_style, c);
-                    if (fading && _fromStyle != _style) wet = wet * styleWeight + Wet(_fromStyle, c) * (1 - styleWeight);
+                    float wet = Wet(_activeStyle, c);
+                    if (fading && _fromStyle != _activeStyle) wet = wet * styleWeight + Wet(_fromStyle, c) * (1 - styleWeight);
                     output[i + c] = Math.Clamp(_frame[c] * (1 - _mix) + wet * _mix, -1f, 1f);
                 }
 
-                Advance(_style);
-                if (fading && _fromStyle != _style) Advance(_fromStyle);
+                Advance(_activeStyle);
+                if (fading && _fromStyle != _activeStyle) Advance(_fromStyle);
                 if (_styleFadeLeft > 0) _styleFadeLeft--;
             }
 

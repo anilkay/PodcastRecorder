@@ -33,7 +33,8 @@ internal static class ConversionFallback
 
         var folder = Path.GetDirectoryName(targetPath) ?? "";
         var stem = Path.GetFileNameWithoutExtension(targetPath);
-        for (int n = 1; ; n++)
+        int n = 1;
+        while (true)
         {
             var candidate = n == 1
                 ? Path.Combine(folder, $"{stem}.wav")
@@ -51,6 +52,8 @@ internal static class ConversionFallback
             {
                 return wavPath;
             }
+
+            n++;
         }
     }
 }

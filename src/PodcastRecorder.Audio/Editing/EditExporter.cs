@@ -29,9 +29,11 @@ public static class EditExporter
         var folder = Path.GetDirectoryName(sourcePath) ?? "";
         var name = Path.GetFileNameWithoutExtension(sourcePath) + suffix;
         var path = Path.Combine(folder, name + extension);
-        for (int n = 2; File.Exists(path); n++)
+        int n = 2;
+        while (File.Exists(path))
         {
             path = Path.Combine(folder, $"{name} ({n}){extension}");
+            n++;
         }
 
         return path;

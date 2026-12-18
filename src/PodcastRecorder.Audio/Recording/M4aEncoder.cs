@@ -67,6 +67,11 @@ public sealed class M4aEncoder(int bitrateKbps) : IAudioEncoder
         _writer = null;
         _path = null;
         _wavPath = null;
+        Convert(path, wavPath, pcmFormat);
+    }
+
+    private void Convert(string path, string wavPath, WaveFormat pcmFormat)
+    {
         try
         {
             if (OperatingSystem.IsWindows())
