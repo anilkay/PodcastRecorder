@@ -18,9 +18,9 @@ internal sealed class GainRamp(float initial)
             return;
         }
 
-        if (_current == target)
+        if (Math.Abs(_current - target) < 1e-7f)
         {
-            if (target == 1f) return;
+            if (Math.Abs(target - 1f) < 1e-7f) return;
             if (target == 0f)
             {
                 samples.Clear();

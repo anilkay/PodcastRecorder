@@ -12,7 +12,7 @@ internal sealed class Fade(float initial = 1f)
 
     public float Target { get; private set; } = initial;
 
-    public bool IsComplete => Current == Target;
+    public bool IsComplete => Math.Abs(Current - Target) < 1e-7f;
 
     public void Start(float target, TimeSpan duration)
     {
@@ -26,7 +26,7 @@ internal sealed class Fade(float initial = 1f)
     {
         if (IsComplete)
         {
-            if (Current == 1f) return;
+            if (Math.Abs(Current - 1f) < 1e-7f) return;
             if (Current == 0f)
             {
                 samples.Clear();

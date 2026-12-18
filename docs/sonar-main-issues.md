@@ -147,36 +147,36 @@ Kaynak: [SonarCloud](https://sonarcloud.io/dashboard?id=anilkay_PodcastRecorder&
 | 88 | PR-3 | Çözüldü | MAJOR | BUG | `csharpsquid:S8949` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.cs` | 176 | Pass the 'this._checkCancel.Token' to this method to allow cancellation of the operation, or use 'CancellationToken.None' to opt out explicitly. |
 | 89 | PR-3 | Çözüldü | MAJOR | BUG | `csharpsquid:S8949` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.cs` | 235 | Pass the 'this._checkCancel.Token' to this method to allow cancellation of the operation, or use 'CancellationToken.None' to opt out explicitly. |
 | 90 | PR-3 | Çözüldü | MAJOR | BUG | `csharpsquid:S8949` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Update.cs` | 24 | Pass the 'this._checkCancel.Token' to this method to allow cancellation of the operation, or use 'CancellationToken.None' to opt out explicitly. |
-| 91 | PR-4 | Bekliyor | MAJOR | BUG | `csharpsquid:S8949` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Update.cs` | 25 | Pass the 'this._checkCancel.Token' to this method to allow cancellation of the operation, or use 'CancellationToken.None' to opt out explicitly. |
-| 92 | PR-4 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S1125` | `src/PodcastRecorder.App/Services/FileDialogs.cs` | 16 | Remove the unnecessary Boolean literal(s). |
-| 93 | PR-4 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S1125` | `src/PodcastRecorder.App/Services/FileDialogs.cs` | 27 | Remove the unnecessary Boolean literal(s). |
-| 94 | PR-4 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S1125` | `src/PodcastRecorder.App/Services/FileDialogs.cs` | 33 | Remove the unnecessary Boolean literal(s). |
-| 95 | PR-4 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S1125` | `src/PodcastRecorder.App/Services/LiveSettingsDialog.cs` | 8 | Remove the unnecessary Boolean literal(s). |
-| 96 | PR-4 | Bekliyor | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/AudioEngine.cs` | 267 | Do not check floating point inequality with exact values, use a range instead. |
-| 97 | PR-4 | Bekliyor | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Masking/VoiceMasker.cs` | 110 | Do not check floating point inequality with exact values, use a range instead. |
-| 98 | PR-4 | Bekliyor | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Mixing/Fade.cs` | 15 | Do not check floating point equality with exact values, use a range instead. |
-| 99 | PR-4 | Bekliyor | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Mixing/Fade.cs` | 29 | Do not check floating point equality with exact values, use a range instead. |
-| 100 | PR-4 | Bekliyor | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Mixing/GainRamp.cs` | 21 | Do not check floating point equality with exact values, use a range instead. |
-| 101 | PR-4 | Bekliyor | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Mixing/GainRamp.cs` | 23 | Do not check floating point equality with exact values, use a range instead. |
-| 102 | PR-4 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S1075` | `src/PodcastRecorder.Avalonia/Views/MainWindow.axaml.cs` | 27 | Refactor your code not to use hardcoded absolute paths or URIs. |
-| 103 | PR-4 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S1075` | `src/PodcastRecorder.Presentation/Services/UpdateChecker.cs` | 19 | Refactor your code not to use hardcoded absolute paths or URIs. |
-| 104 | PR-4 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S1075` | `src/PodcastRecorder.Speech/Providers/OpenAiEndpoint.cs` | 11 | Refactor your code not to use hardcoded absolute paths or URIs. |
-| 105 | PR-4 | Bekliyor | MINOR | CODE_SMELL | `csharpsquid:S1075` | `src/PodcastRecorder.Speech/Providers/OpenAiEndpoint.cs` | 16 | Remove this hardcoded path-delimiter. |
-| 106 | PR-4 | Bekliyor | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio.PortAudio/PortAudioBackend.cs` | 11 | Avoid using this unsafe code block. |
-| 107 | PR-4 | Bekliyor | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio.PortAudio/PortAudioInput.cs` | 14 | Avoid using this unsafe code block. |
-| 108 | PR-4 | Bekliyor | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio.PortAudio/PortAudioNative.cs` | 6 | Avoid using this unsafe code block. |
-| 109 | PR-4 | Bekliyor | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio.PortAudio/PortAudioOutput.cs` | 13 | Avoid using this unsafe code block. |
-| 110 | PR-4 | Bekliyor | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio/Denoising/NoiseSuppressor.cs` | 138 | Avoid using this unsafe code block. |
-| 111 | PR-4 | Bekliyor | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio/Denoising/RnnoiseNative.cs` | 39 | Avoid using this unsafe code block. |
-| 112 | PR-4 | Bekliyor | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio/Denoising/RnnoiseNative.cs` | 72 | Avoid using this unsafe code block. |
-| 113 | PR-4 | Bekliyor | BLOCKER | CODE_SMELL | `csharpsquid:S3877` | `src/PodcastRecorder.Audio/Recording/M4aEncoder.cs` | 89 | Remove this 'throw' statement. |
-| 114 | PR-4 | Bekliyor | BLOCKER | CODE_SMELL | `csharpsquid:S3877` | `src/PodcastRecorder.Audio/Recording/WmaEncoder.cs` | 81 | Remove this 'throw' statement. |
-| 115 | PR-4 | Bekliyor | MAJOR | CODE_SMELL | `csharpsquid:S4220` | `src/PodcastRecorder.Audio.PortAudio/PortAudioInput.cs` | 90 | Use 'EventArgs.Empty' instead of null as the event args of this event invocation. |
-| 116 | PR-4 | Bekliyor | MAJOR | CODE_SMELL | `csharpsquid:S4220` | `src/PodcastRecorder.Audio.PortAudio/PortAudioOutput.cs` | 66 | Use 'EventArgs.Empty' instead of null as the event args of this event invocation. |
-| 117 | PR-4 | Bekliyor | CRITICAL | BUG | `csharpsquid:S4275` | `src/PodcastRecorder.Audio/Masking/VoiceMasker.cs` | 80 | Refactor this getter so that it actually refers to the field '_style'. |
-| 118 | PR-4 | Bekliyor | CRITICAL | BUG | `csharpsquid:S4275` | `src/PodcastRecorder.Audio/Masking/VoiceMasker.cs` | 81 | Refactor this setter so that it actually refers to the field '_style'. |
-| 119 | PR-4 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S1994` | `src/PodcastRecorder.Audio/Editing/EditExporter.cs` | 32 | This loop's stop condition tests 'path' but the incrementer updates 'n'. |
-| 120 | PR-4 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S1994` | `src/PodcastRecorder.Audio/Recording/ConversionFallback.cs` | 35 | This loop's stop incrementer updates 'n' but the stop condition doesn't test any variables. |
+| 91 | PR-4 | Çözüldü | MAJOR | BUG | `csharpsquid:S8949` | `src/PodcastRecorder.Presentation/ViewModels/MainViewModel.Update.cs` | 25 | Pass the 'this._checkCancel.Token' to this method to allow cancellation of the operation, or use 'CancellationToken.None' to opt out explicitly. |
+| 92 | PR-4 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S1125` | `src/PodcastRecorder.App/Services/FileDialogs.cs` | 16 | Remove the unnecessary Boolean literal(s). |
+| 93 | PR-4 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S1125` | `src/PodcastRecorder.App/Services/FileDialogs.cs` | 27 | Remove the unnecessary Boolean literal(s). |
+| 94 | PR-4 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S1125` | `src/PodcastRecorder.App/Services/FileDialogs.cs` | 33 | Remove the unnecessary Boolean literal(s). |
+| 95 | PR-4 | Çözüldü | MINOR | CODE_SMELL | `csharpsquid:S1125` | `src/PodcastRecorder.App/Services/LiveSettingsDialog.cs` | 8 | Remove the unnecessary Boolean literal(s). |
+| 96 | PR-4 | Çözüldü | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/AudioEngine.cs` | 267 | Do not check floating point inequality with exact values, use a range instead. |
+| 97 | PR-4 | Çözüldü | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Masking/VoiceMasker.cs` | 110 | Do not check floating point inequality with exact values, use a range instead. |
+| 98 | PR-4 | Çözüldü | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Mixing/Fade.cs` | 15 | Do not check floating point equality with exact values, use a range instead. |
+| 99 | PR-4 | Çözüldü | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Mixing/Fade.cs` | 29 | Do not check floating point equality with exact values, use a range instead. |
+| 100 | PR-4 | Çözüldü | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Mixing/GainRamp.cs` | 21 | Do not check floating point equality with exact values, use a range instead. |
+| 101 | PR-4 | Çözüldü | MAJOR | BUG | `csharpsquid:S1244` | `src/PodcastRecorder.Audio/Mixing/GainRamp.cs` | 23 | Do not check floating point equality with exact values, use a range instead. |
+| 102 | PR-4 | False positive | MINOR | CODE_SMELL | `csharpsquid:S1075` | `src/PodcastRecorder.Avalonia/Views/MainWindow.axaml.cs` | 27 | Refactor your code not to use hardcoded absolute paths or URIs. |
+| 103 | PR-4 | False positive | MINOR | CODE_SMELL | `csharpsquid:S1075` | `src/PodcastRecorder.Presentation/Services/UpdateChecker.cs` | 19 | Refactor your code not to use hardcoded absolute paths or URIs. |
+| 104 | PR-4 | False positive | MINOR | CODE_SMELL | `csharpsquid:S1075` | `src/PodcastRecorder.Speech/Providers/OpenAiEndpoint.cs` | 11 | Refactor your code not to use hardcoded absolute paths or URIs. |
+| 105 | PR-4 | False positive | MINOR | CODE_SMELL | `csharpsquid:S1075` | `src/PodcastRecorder.Speech/Providers/OpenAiEndpoint.cs` | 16 | Remove this hardcoded path-delimiter. |
+| 106 | PR-4 | False positive | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio.PortAudio/PortAudioBackend.cs` | 11 | Avoid using this unsafe code block. |
+| 107 | PR-4 | False positive | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio.PortAudio/PortAudioInput.cs` | 14 | Avoid using this unsafe code block. |
+| 108 | PR-4 | False positive | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio.PortAudio/PortAudioNative.cs` | 6 | Avoid using this unsafe code block. |
+| 109 | PR-4 | False positive | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio.PortAudio/PortAudioOutput.cs` | 13 | Avoid using this unsafe code block. |
+| 110 | PR-4 | False positive | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio/Denoising/NoiseSuppressor.cs` | 138 | Avoid using this unsafe code block. |
+| 111 | PR-4 | False positive | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio/Denoising/RnnoiseNative.cs` | 39 | Avoid using this unsafe code block. |
+| 112 | PR-4 | False positive | MAJOR | VULNERABILITY | `csharpsquid:S6640` | `src/PodcastRecorder.Audio/Denoising/RnnoiseNative.cs` | 72 | Avoid using this unsafe code block. |
+| 113 | PR-4 | Çözüldü | BLOCKER | CODE_SMELL | `csharpsquid:S3877` | `src/PodcastRecorder.Audio/Recording/M4aEncoder.cs` | 89 | Remove this 'throw' statement. |
+| 114 | PR-4 | Çözüldü | BLOCKER | CODE_SMELL | `csharpsquid:S3877` | `src/PodcastRecorder.Audio/Recording/WmaEncoder.cs` | 81 | Remove this 'throw' statement. |
+| 115 | PR-4 | False positive | MAJOR | CODE_SMELL | `csharpsquid:S4220` | `src/PodcastRecorder.Audio.PortAudio/PortAudioInput.cs` | 90 | Use 'EventArgs.Empty' instead of null as the event args of this event invocation. |
+| 116 | PR-4 | False positive | MAJOR | CODE_SMELL | `csharpsquid:S4220` | `src/PodcastRecorder.Audio.PortAudio/PortAudioOutput.cs` | 66 | Use 'EventArgs.Empty' instead of null as the event args of this event invocation. |
+| 117 | PR-4 | Çözüldü | CRITICAL | BUG | `csharpsquid:S4275` | `src/PodcastRecorder.Audio/Masking/VoiceMasker.cs` | 80 | Refactor this getter so that it actually refers to the field '_style'. |
+| 118 | PR-4 | Çözüldü | CRITICAL | BUG | `csharpsquid:S4275` | `src/PodcastRecorder.Audio/Masking/VoiceMasker.cs` | 81 | Refactor this setter so that it actually refers to the field '_style'. |
+| 119 | PR-4 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S1994` | `src/PodcastRecorder.Audio/Editing/EditExporter.cs` | 32 | This loop's stop condition tests 'path' but the incrementer updates 'n'. |
+| 120 | PR-4 | Çözüldü | CRITICAL | CODE_SMELL | `csharpsquid:S1994` | `src/PodcastRecorder.Audio/Recording/ConversionFallback.cs` | 35 | This loop's stop incrementer updates 'n' but the stop condition doesn't test any variables. |
 | 121 | PR-5 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S2365` | `src/PodcastRecorder.Audio/Editing/VoiceLeveler.cs` | 30 | Refactor 'GainsDb' into a method, properties should not copy collections. |
 | 122 | PR-5 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S2365` | `src/PodcastRecorder.Audio/Recording/Recorder.cs` | 58 | Refactor 'Markers' into a method, properties should not copy collections. |
 | 123 | PR-5 | Bekliyor | CRITICAL | CODE_SMELL | `csharpsquid:S927` | `src/PodcastRecorder.Audio/Editing/EditPreview.cs` | 47 | Rename parameter 'wanted' to 'count' to match the interface declaration. |
