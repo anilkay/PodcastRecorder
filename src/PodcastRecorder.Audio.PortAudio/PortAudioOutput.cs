@@ -81,7 +81,7 @@ internal sealed unsafe class PortAudioOutput : IAudioOutput
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static int Callback(void* input, void* output, CULong frameCount, void* timeInfo, CULong statusFlags, void* userData)
     {
-        var self = (PortAudioOutput)GCHandle.FromIntPtr((IntPtr)userData).Target!;
+        if (GCHandle.FromIntPtr((IntPtr)userData).Target is not PortAudioOutput self) return Continue;
         int samples = (int)frameCount.Value * AudioFormat.Channels;
         var destination = new Span<float>(output, samples);
         try

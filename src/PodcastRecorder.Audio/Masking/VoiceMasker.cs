@@ -143,7 +143,7 @@ public sealed class VoiceMasker
 
     private float Wet(VoiceMaskStyle style, int channel) => style switch
     {
-        VoiceMaskStyle.Robot => _vocoder!.Process(channel, _frame[channel]),
+        VoiceMaskStyle.Robot => _vocoder?.Process(channel, _frame[channel]) ?? 0f,
         VoiceMaskStyle.High => _high.Read(_delay[channel], _write),
         _ => _deep.Read(_delay[channel], _write),
     };
