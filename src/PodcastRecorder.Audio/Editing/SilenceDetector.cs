@@ -52,48 +52,7 @@ public static class SilenceDetector
         var minCut = TimeSpan.FromMilliseconds(Math.Min(150, Math.Max(40, (options.MinimumSilence - options.KeptGap).TotalMilliseconds)));
         foreach (var run in FindQuiet(source, options.ThresholdDb, options.Window, length, progress, cancellationToken))
         {
-            var quiet = run.Range;
-            if (quiet.Duration < options.MinimumSilence || quiet.Duration <= options.KeptGap) continue;
-
-            var cutStart = quiet.Start + halfGap;
-            var cutEnd = quiet.End - halfGap;
-
-            int count = run.WindowDb.Length;
-            if (count > halfGapWindows * 2)
-            {
-                var sorted = run.WindowDb.OrderBy(d => d).ToArray();
-                double pauseFloor = sorted[sorted.Length / 4];
-                double quietCeiling = Math.Min(options.ThresholdDb, pauseFloor + 6.0);
-
-                int startIdx = halfGapWindows;
-                int endIdx = count - halfGapWindows;
-                while (startIdx < endIdx && (run.WindowDb[startIdx] > quietCeiling || (startIdx > 0 && run.WindowDb[startIdx - 1] > quietCeiling)))
-                {
-                    startIdx++;
-                }
-
-                while (endIdx > startIdx && (run.WindowDb[endIdx - 1] > quietCeiling || (endIdx < count && run.WindowDb[endIdx] > quietCeiling)))
-                {
-                    endIdx--;
-                }
-
-                if (startIdx > halfGapWindows)
-                {
-                    var adjustedStart = quiet.Start + options.Window * startIdx;
-                    if (adjustedStart > cutStart) cutStart = adjustedStart;
-                }
-
-                if (endIdx < count - halfGapWindows)
-                {
-                    var adjustedEnd = quiet.Start + options.Window * endIdx;
-                    if (adjustedEnd < cutEnd) cutEnd = adjustedEnd;
-                }
-
-                bool moved = startIdx > halfGapWindows || endIdx < count - halfGapWindows;
-                if (moved && cutEnd - cutStart < minCut) continue;
-            }
-
-            if (cutEnd <= cutStart) continue;
+            if (!TryGetCut(run, options, halfGap, halfGapWindows, minCut, out var cutStart, out var cutEnd)) continue;
             var label = string.Create(CultureInfo.InvariantCulture, $"{run.LevelDb:0} dB");
             regions.Add(new CutRegion(cutStart, cutEnd, CutKind.Silence, label));
         }
@@ -101,84 +60,169 @@ public static class SilenceDetector
         return regions;
     }
 
+    private static bool TryGetCut(QuietRun run, SilenceOptions options, TimeSpan halfGap, int halfGapWindows,
+        TimeSpan minCut, out TimeSpan cutStart, out TimeSpan cutEnd)
+    {
+        var quiet = run.Range;
+        cutStart = quiet.Start + halfGap;
+        cutEnd = quiet.End - halfGap;
+        if (quiet.Duration < options.MinimumSilence || quiet.Duration <= options.KeptGap) return false;
+
+        if (run.WindowDb.Length > halfGapWindows * 2)
+        {
+            bool moved = AdjustEdges(run, options, halfGapWindows, ref cutStart, ref cutEnd);
+            if (moved && cutEnd - cutStart < minCut) return false;
+        }
+
+        return cutEnd > cutStart;
+    }
+
+    private static bool AdjustEdges(QuietRun run, SilenceOptions options, int halfGapWindows,
+        ref TimeSpan cutStart, ref TimeSpan cutEnd)
+    {
+        var quiet = run.Range;
+        int count = run.WindowDb.Length;
+        var sorted = run.WindowDb.OrderBy(d => d).ToArray();
+        double pauseFloor = sorted[sorted.Length / 4];
+        double quietCeiling = Math.Min(options.ThresholdDb, pauseFloor + 6.0);
+        int startIdx = FindStartIndex(run.WindowDb, quietCeiling, halfGapWindows);
+        int endIdx = FindEndIndex(run.WindowDb, quietCeiling, halfGapWindows, startIdx);
+        bool moved = startIdx > halfGapWindows || endIdx < count - halfGapWindows;
+        if (startIdx > halfGapWindows)
+        {
+            var adjustedStart = quiet.Start + options.Window * startIdx;
+            if (adjustedStart > cutStart) cutStart = adjustedStart;
+        }
+
+        if (endIdx < count - halfGapWindows)
+        {
+            var adjustedEnd = quiet.Start + options.Window * endIdx;
+            if (adjustedEnd < cutEnd) cutEnd = adjustedEnd;
+        }
+
+        return moved;
+    }
+
+    private static int FindStartIndex(float[] db, double quietCeiling, int halfGapWindows)
+    {
+        int endIdx = db.Length - halfGapWindows;
+        int startIdx = halfGapWindows;
+        while (startIdx < endIdx && (db[startIdx] > quietCeiling || (startIdx > 0 && db[startIdx - 1] > quietCeiling))) startIdx++;
+        return startIdx;
+    }
+
+    private static int FindEndIndex(float[] db, double quietCeiling, int halfGapWindows, int startIdx)
+    {
+        int count = db.Length;
+        int endIdx = count - halfGapWindows;
+        while (endIdx > startIdx && (db[endIdx - 1] > quietCeiling || (endIdx < count && db[endIdx] > quietCeiling))) endIdx--;
+        return endIdx;
+    }
+
     /// <summary>Every run of windows below <paramref name="thresholdDb"/>, with its average and per-window levels.</summary>
     internal static List<QuietRun> FindQuiet(
         ISampleProvider source, double thresholdDb, TimeSpan window, TimeSpan length,
-        IProgress<double>? progress, CancellationToken cancellationToken)
+        IProgress<double>? progress, CancellationToken cancellationToken) =>
+        new QuietScanner(source, thresholdDb, window, length, progress, cancellationToken).Run();
+
+    private sealed class QuietScanner
     {
-        int rate = source.WaveFormat.SampleRate;
-        int channels = source.WaveFormat.Channels;
-        int windowFrames = Math.Max(1, (int)Math.Round(window.TotalSeconds * rate));
-        double threshold = Math.Pow(10, thresholdDb / 10); // mean square, so RMS in dB = 10·log10
-        double totalFrames = Math.Max(1, length.TotalSeconds * rate);
+        private readonly ISampleProvider _source;
+        private readonly double _threshold;
+        private readonly int _rate;
+        private readonly int _channels;
+        private readonly int _windowFrames;
+        private readonly double _totalFrames;
+        private readonly IProgress<double>? _progress;
+        private readonly CancellationToken _cancellationToken;
+        private readonly List<QuietRun> _runs = [];
+        private readonly List<float> _runWindows = [];
+        private readonly float[] _buffer;
+        private long _frame;
+        private long _runStart = -1;
+        private double _runEnergy;
+        private long _runFrames;
+        private double _sum;
+        private int _inWindow;
+        private int _blocks;
 
-        var runs = new List<QuietRun>();
-        var runWindows = new List<float>();
-        var buffer = new float[windowFrames * channels * 50];
-        long frame = 0;
-        long runStart = -1;
-        double runEnergy = 0;
-        long runFrames = 0;
-        double sum = 0;
-        int inWindow = 0;
-        int read;
-        int blocks = 0;
-
-        void EndWindow(long end)
+        public QuietScanner(ISampleProvider source, double thresholdDb, TimeSpan window, TimeSpan length,
+            IProgress<double>? progress, CancellationToken cancellationToken)
         {
-            double meanSquare = sum / (inWindow * channels);
-            if (meanSquare < threshold)
+            _source = source;
+            _threshold = Math.Pow(10, thresholdDb / 10); // mean square, so RMS in dB = 10·log10
+            _rate = source.WaveFormat.SampleRate;
+            _channels = source.WaveFormat.Channels;
+            _windowFrames = Math.Max(1, (int)Math.Round(window.TotalSeconds * _rate));
+            _totalFrames = Math.Max(1, length.TotalSeconds * _rate);
+            _progress = progress;
+            _cancellationToken = cancellationToken;
+            _buffer = new float[_windowFrames * _channels * 50];
+        }
+
+        public List<QuietRun> Run()
+        {
+            int read;
+            while ((read = _source.Read(_buffer, 0, _buffer.Length)) > 0)
             {
-                if (runStart < 0) runStart = end - inWindow;
-                runEnergy += sum;
-                runFrames += inWindow;
+                _cancellationToken.ThrowIfCancellationRequested();
+                ProcessFrames(read);
+                if (++_blocks % 50 == 0) _progress?.Report(Math.Min(_frame / _totalFrames, 1));
+            }
+
+            if (_inWindow > 0) EndWindow(_frame);
+            EndRun(_frame);
+            _progress?.Report(1);
+            return _runs;
+        }
+
+        private void ProcessFrames(int read)
+        {
+            int frames = read / _channels;
+            for (int f = 0; f < frames; f++)
+            {
+                for (int c = 0; c < _channels; c++)
+                {
+                    float s = _buffer[f * _channels + c];
+                    _sum += s * s;
+                }
+
+                _frame++;
+                if (++_inWindow == _windowFrames) EndWindow(_frame);
+            }
+        }
+
+        private void EndWindow(long end)
+        {
+            double meanSquare = _sum / (_inWindow * _channels);
+            if (meanSquare < _threshold)
+            {
+                if (_runStart < 0) _runStart = end - _inWindow;
+                _runEnergy += _sum;
+                _runFrames += _inWindow;
                 double windowDb = meanSquare > 1e-12 ? 10 * Math.Log10(meanSquare) : -120;
-                runWindows.Add((float)Math.Max(windowDb, -120));
+                _runWindows.Add((float)Math.Max(windowDb, -120));
             }
             else
             {
-                EndRun(end - inWindow);
+                EndRun(end - _inWindow);
             }
 
-            sum = 0;
-            inWindow = 0;
+            _sum = 0;
+            _inWindow = 0;
         }
 
-        void EndRun(long end)
+        private void EndRun(long end)
         {
-            if (runStart < 0) return;
-            double level = runEnergy > 0 ? 10 * Math.Log10(runEnergy / (runFrames * channels)) : -120;
-            runs.Add(new QuietRun(new TimeRange(Time(runStart, rate), Time(end, rate)), Math.Max(level, -120), [.. runWindows]));
-            runStart = -1;
-            runEnergy = 0;
-            runFrames = 0;
-            runWindows.Clear();
+            if (_runStart < 0) return;
+            double level = _runEnergy > 0 ? 10 * Math.Log10(_runEnergy / (_runFrames * _channels)) : -120;
+            _runs.Add(new QuietRun(new TimeRange(Time(_runStart, _rate), Time(end, _rate)), Math.Max(level, -120), [.. _runWindows]));
+            _runStart = -1;
+            _runEnergy = 0;
+            _runFrames = 0;
+            _runWindows.Clear();
         }
 
-        while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            int frames = read / channels;
-            for (int f = 0; f < frames; f++)
-            {
-                for (int c = 0; c < channels; c++)
-                {
-                    float s = buffer[f * channels + c];
-                    sum += s * s;
-                }
-
-                frame++;
-                if (++inWindow == windowFrames) EndWindow(frame);
-            }
-
-            if (++blocks % 50 == 0) progress?.Report(Math.Min(frame / totalFrames, 1));
-        }
-
-        if (inWindow > 0) EndWindow(frame);
-        EndRun(frame);
-        progress?.Report(1);
-        return runs;
+        private static TimeSpan Time(long frame, int rate) => TimeSpan.FromSeconds((double)frame / rate);
     }
-
-    private static TimeSpan Time(long frame, int rate) => TimeSpan.FromSeconds((double)frame / rate);
 }

@@ -28,13 +28,7 @@ public static class RepeatMatcher
     {
         var pad = padding ?? FillerMatcher.DefaultPadding;
         // Fillers do not break a repeat; they sit inside the cut.
-        var spoken = new List<(int Index, string Key)>();
-        for (int i = 0; i < words.Count; i++)
-        {
-            if (FillerMatcher.IsFiller(words[i].Text, fillers)) continue;
-            var key = Key(words[i].Text);
-            if (key.Length > 0) spoken.Add((i, key));
-        }
+        var spoken = SpokenWords(words, fillers);
 
         var regions = new List<CutRegion>();
         int at = 0;
@@ -47,27 +41,50 @@ public static class RepeatMatcher
                 continue;
             }
 
-            int first = spoken[at].Index;
-            int second = spoken[at + length].Index;
-            var run = Enumerable.Range(at, length).Select(k => words[spoken[k].Index]).ToList();
-            var start = words[first].Start - pad;
-            var earliest = first > 0 ? words[first - 1].End : TimeSpan.Zero;
-            if (start < earliest) start = earliest < words[first].Start ? earliest : words[first].Start;
-            var end = words[second].Start;
-            if (end > start)
-            {
-                regions.Add(new CutRegion(start, end, CutKind.Repeat,
-                    string.Join(' ', run.Select(w => w.Text.Trim())), run.Average(w => w.Probability)));
-            }
-
+            AddRepeat(words, spoken, at, length, pad, regions);
             at += length;
         }
 
         return regions;
     }
 
+    private static List<(int Index, string Key)> SpokenWords(IReadOnlyList<TimedWord> words, IReadOnlySet<string> fillers)
+    {
+        var spoken = new List<(int Index, string Key)>();
+        for (int i = 0; i < words.Count; i++)
+        {
+            if (FillerMatcher.IsFiller(words[i].Text, fillers)) continue;
+            var key = Key(words[i].Text);
+            if (key.Length > 0) spoken.Add((i, key));
+        }
+
+        return spoken;
+    }
+
+    private static void AddRepeat(IReadOnlyList<TimedWord> words, List<(int Index, string Key)> spoken, int at, int length,
+        TimeSpan pad, List<CutRegion> regions)
+    {
+        int first = spoken[at].Index;
+        int second = spoken[at + length].Index;
+        var run = Enumerable.Range(at, length).Select(k => words[spoken[k].Index]).ToList();
+        var start = words[first].Start - pad;
+        var earliest = first > 0 ? words[first - 1].End : TimeSpan.Zero;
+        if (start < earliest) start = earliest < words[first].Start ? earliest : words[first].Start;
+        var end = words[second].Start;
+        if (end <= start) return;
+        regions.Add(new CutRegion(start, end, CutKind.Repeat,
+            string.Join(' ', run.Select(w => w.Text.Trim())), run.Average(w => w.Probability)));
+    }
+
     /// <summary>How many words starting at <paramref name="at"/> are said again right after; 0 for none.</summary>
     private static int RepeatAt(IReadOnlyList<TimedWord> words, List<(int Index, string Key)> spoken, int at, IReadOnlySet<string> fillers)
+    {
+        int phrase = RepeatedPhraseLength(words, spoken, at, fillers);
+        if (phrase > 0) return phrase;
+        return IsBrokenOffWord(words, spoken, at) ? 1 : 0;
+    }
+
+    private static int RepeatedPhraseLength(IReadOnlyList<TimedWord> words, List<(int Index, string Key)> spoken, int at, IReadOnlySet<string> fillers)
     {
         for (int n = Math.Min(MaximumWords, (spoken.Count - at) / 2); n >= 1; n--)
         {
@@ -82,36 +99,39 @@ public static class RepeatMatcher
             if (!same) continue;
 
             if (n > 1) return n;
-
-            // One word: only with a real filler hesitation in between or after a pause, and not for one-letter words.
-            bool fillerBetween = false;
-            for (int k = spoken[at].Index + 1; k < spoken[at + 1].Index; k++)
-            {
-                if (FillerMatcher.IsFiller(words[k].Text, fillers))
-                {
-                    fillerBetween = true;
-                    break;
-                }
-            }
-
-            if (spoken[at].Key.Length >= 2 && (fillerBetween || gap >= SingleWordPause)) return 1;
-        }
-
-        // A word broken off ("kon-") and then said in full.
-        if (at + 1 < spoken.Count)
-        {
-            var text = words[spoken[at].Index].Text.Trim();
-            var next = spoken[at + 1].Key;
-            var key = spoken[at].Key;
-            bool brokenOff = text.EndsWith('-') || text.EndsWith('–') || text.EndsWith('—');
-            if (brokenOff && next.Length > key.Length && next.StartsWith(key, StringComparison.Ordinal)
-                && words[spoken[at + 1].Index].Start - words[spoken[at].Index].End <= MaximumGap)
-            {
-                return 1;
-            }
+            if (IsSingleWordRepeat(words, spoken, at, fillers, gap)) return 1;
         }
 
         return 0;
+    }
+
+    private static bool IsSingleWordRepeat(IReadOnlyList<TimedWord> words, List<(int Index, string Key)> spoken, int at,
+        IReadOnlySet<string> fillers, TimeSpan gap)
+    {
+        // One word: only with a real filler hesitation in between or after a pause, and not for one-letter words.
+        bool fillerBetween = false;
+        for (int k = spoken[at].Index + 1; k < spoken[at + 1].Index; k++)
+        {
+            if (FillerMatcher.IsFiller(words[k].Text, fillers))
+            {
+                fillerBetween = true;
+                break;
+            }
+        }
+
+        return spoken[at].Key.Length >= 2 && (fillerBetween || gap >= SingleWordPause);
+    }
+
+    private static bool IsBrokenOffWord(IReadOnlyList<TimedWord> words, List<(int Index, string Key)> spoken, int at)
+    {
+        // A word broken off ("kon-") and then said in full.
+        if (at + 1 >= spoken.Count) return false;
+        var text = words[spoken[at].Index].Text.Trim();
+        var next = spoken[at + 1].Key;
+        var key = spoken[at].Key;
+        bool brokenOff = text.EndsWith('-') || text.EndsWith('\u2013') || text.EndsWith('\u2014');
+        return brokenOff && next.Length > key.Length && next.StartsWith(key, StringComparison.Ordinal)
+            && words[spoken[at + 1].Index].Start - words[spoken[at].Index].End <= MaximumGap;
     }
 
     private static bool EndsSentence(string text)

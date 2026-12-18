@@ -33,40 +33,8 @@ public static class TagWriter
         {
             using var file = TagLib.File.Create(path);
             var wanted = TagTypesFor(path);
-            if (wanted != TagLib.TagTypes.None)
-            {
-                foreach (var type in Enum.GetValues<TagLib.TagTypes>().Where(type =>
-                    type is not (TagLib.TagTypes.None or TagLib.TagTypes.AllTags or TagLib.TagTypes.FlacMetadata)
-                    && wanted.HasFlag(type)))
-                {
-                    file.GetTag(type, create: true);
-                }
-            }
-
-            if (file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3)
-            {
-                id3.Version = 3;
-            }
-
-            // file.Tag combines every tag in the file, so each field reaches all of them.
-            var tag = file.Tag;
-            if (tags.Title is { } title && HasText(title)) tag.Title = title.Trim();
-            if (tags.Artist is { } artist && HasText(artist))
-            {
-                tag.Performers = [artist.Trim()];
-                tag.AlbumArtists = [artist.Trim()];
-            }
-
-            if (tags.Album is { } album && HasText(album)) tag.Album = album.Trim();
-            if (tags.Track is { } track) tag.Track = track;
-            if (tags.Year is { } year) tag.Year = year;
-            if (tags.Genre is { } genre && HasText(genre)) tag.Genres = [genre.Trim()];
-            if (tags.Comment is { } comment && HasText(comment)) tag.Comment = comment.Trim();
-            if (HasText(tags.CoverImagePath) && File.Exists(tags.CoverImagePath))
-            {
-                tag.Pictures = [new TagLib.Picture(tags.CoverImagePath) { Type = TagLib.PictureType.FrontCover }];
-            }
-
+            PrepareTags(file, wanted);
+            ApplyFields(file.Tag, tags);
             if (wanted != TagLib.TagTypes.None)
             {
                 // Keep only the tags this format is read with. Setting fields through file.Tag also
@@ -81,6 +49,54 @@ public static class TagWriter
         {
             throw new IOException(Texts.Format("Tags_WriteFailed", Path.GetFileName(path), ex.Message), ex);
         }
+    }
+
+    private static void PrepareTags(TagLib.File file, TagLib.TagTypes wanted)
+    {
+        if (wanted != TagLib.TagTypes.None)
+        {
+            foreach (var type in Enum.GetValues<TagLib.TagTypes>().Where(type =>
+                type is not (TagLib.TagTypes.None or TagLib.TagTypes.AllTags or TagLib.TagTypes.FlacMetadata)
+                && wanted.HasFlag(type)))
+            {
+                file.GetTag(type, create: true);
+            }
+        }
+
+        if (file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3)
+        {
+            id3.Version = 3;
+        }
+    }
+
+    // file.Tag combines every tag in the file, so each field reaches all of them.
+    private static void ApplyFields(TagLib.Tag tag, RecordingTags tags)
+    {
+        if (Clean(tags.Title) is { } title) tag.Title = title;
+        if (Clean(tags.Artist) is { } artist)
+        {
+            tag.Performers = [artist];
+            tag.AlbumArtists = [artist];
+        }
+
+        if (Clean(tags.Album) is { } album) tag.Album = album;
+        if (tags.Track is { } track) tag.Track = track;
+        if (tags.Year is { } year) tag.Year = year;
+        if (Clean(tags.Genre) is { } genre) tag.Genres = [genre];
+        if (Clean(tags.Comment) is { } comment) tag.Comment = comment;
+        ApplyCover(tag, tags);
+    }
+
+    private static void ApplyCover(TagLib.Tag tag, RecordingTags tags)
+    {
+        if (Clean(tags.CoverImagePath) is not { } cover || !File.Exists(cover)) return;
+        tag.Pictures = [new TagLib.Picture(cover) { Type = TagLib.PictureType.FrontCover }];
+    }
+
+    private static string? Clean(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        return value.Trim();
     }
 
     /// <summary>The tags each format is read with; FLAC keeps its picture blocks in FlacMetadata.</summary>

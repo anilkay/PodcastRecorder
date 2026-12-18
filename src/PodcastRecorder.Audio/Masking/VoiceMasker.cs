@@ -89,51 +89,65 @@ public sealed class VoiceMasker
     {
         if (output.Length < input.Length) throw new ArgumentException("The output is shorter than the input.", nameof(output));
 
-        var requested = (VoiceMaskStyle)_requestedStyle;
-        if (requested != _activeStyle)
-        {
-            _fromStyle = _activeStyle;
-            _activeStyle = requested;
-            _styleFadeLeft = _mix > 0 ? FadeFrames : 0;
-        }
-
+        UpdateRequestedStyle();
         float target = _enabled ? 1 : 0;
         int frames = input.Length / _channels;
         for (int f = 0, i = 0; f < frames; f++, i += _channels)
         {
-            for (int c = 0; c < _channels; c++)
-            {
-                _frame[c] = input[i + c];
-                _delay[c][_write] = _frame[c];
-            }
-
-            if (_mix != target) _mix = target > _mix ? Math.Min(target, _mix + 1f / FadeFrames) : Math.Max(target, _mix - 1f / FadeFrames);
-
-            if (_mix <= 0f)
-            {
-                for (int c = 0; c < _channels; c++) output[i + c] = _frame[c];
-            }
-            else
-            {
-                float styleWeight = _styleFadeLeft > 0 ? 1 - (float)_styleFadeLeft / FadeFrames : 1;
-                bool fading = _styleFadeLeft > 0;
-                Begin(_activeStyle);
-                if (fading && _fromStyle != _activeStyle) Begin(_fromStyle);
-
-                for (int c = 0; c < _channels; c++)
-                {
-                    float wet = Wet(_activeStyle, c);
-                    if (fading && _fromStyle != _activeStyle) wet = wet * styleWeight + Wet(_fromStyle, c) * (1 - styleWeight);
-                    output[i + c] = Math.Clamp(_frame[c] * (1 - _mix) + wet * _mix, -1f, 1f);
-                }
-
-                Advance(_activeStyle);
-                if (fading && _fromStyle != _activeStyle) Advance(_fromStyle);
-                if (_styleFadeLeft > 0) _styleFadeLeft--;
-            }
-
+            StoreDelay(input, i);
+            AdvanceMix(target);
+            if (_mix <= 0f) WriteDry(output, i);
+            else WriteMasked(output, i);
             _write = (_write + 1) & (BufferLength - 1);
         }
+    }
+
+    private void UpdateRequestedStyle()
+    {
+        var requested = (VoiceMaskStyle)_requestedStyle;
+        if (requested == _activeStyle) return;
+        _fromStyle = _activeStyle;
+        _activeStyle = requested;
+        _styleFadeLeft = _mix > 0 ? FadeFrames : 0;
+    }
+
+    private void StoreDelay(ReadOnlySpan<float> input, int i)
+    {
+        for (int c = 0; c < _channels; c++)
+        {
+            _frame[c] = input[i + c];
+            _delay[c][_write] = _frame[c];
+        }
+    }
+
+    private void AdvanceMix(float target)
+    {
+        if (target > _mix) _mix = Math.Min(target, _mix + 1f / FadeFrames);
+        else if (target < _mix) _mix = Math.Max(target, _mix - 1f / FadeFrames);
+    }
+
+    private void WriteDry(Span<float> output, int i)
+    {
+        for (int c = 0; c < _channels; c++) output[i + c] = _frame[c];
+    }
+
+    private void WriteMasked(Span<float> output, int i)
+    {
+        float styleWeight = _styleFadeLeft > 0 ? 1 - (float)_styleFadeLeft / FadeFrames : 1;
+        bool fading = _styleFadeLeft > 0;
+        Begin(_activeStyle);
+        if (fading && _fromStyle != _activeStyle) Begin(_fromStyle);
+
+        for (int c = 0; c < _channels; c++)
+        {
+            float wet = Wet(_activeStyle, c);
+            if (fading && _fromStyle != _activeStyle) wet = wet * styleWeight + Wet(_fromStyle, c) * (1 - styleWeight);
+            output[i + c] = Math.Clamp(_frame[c] * (1 - _mix) + wet * _mix, -1f, 1f);
+        }
+
+        Advance(_activeStyle);
+        if (fading && _fromStyle != _activeStyle) Advance(_fromStyle);
+        if (_styleFadeLeft > 0) _styleFadeLeft--;
     }
 
     private void Begin(VoiceMaskStyle style)

@@ -85,32 +85,11 @@ public partial class MainViewModel
         {
             if (measure)
             {
-                foreach (var (strip, probe) in probes) strip.Channel.Probe = probe;
-                var total = PreRecordingCheck.QuietPhase + PreRecordingCheck.SpeechPhase;
-
-                await CountDownAsync("Check_StayQuiet", PreRecordingCheck.QuietPhase, TimeSpan.Zero, total, cancel.Token);
-                var quiet = probes.ToDictionary(p => p.Key, p => p.Value.TakeReading());
-
-                await CountDownAsync("Check_Speak", PreRecordingCheck.SpeechPhase, PreRecordingCheck.QuietPhase, total, cancel.Token);
-                var speech = probes.ToDictionary(p => p.Key, p => p.Value.TakeReading());
-
-                foreach (var strip in strips)
-                {
-                    var prefix = strips.Count > 1 ? $"{strip.Name}: " : "";
-                    var check = PreRecordingCheck.AnalyzeMicrophone(quiet[strip], speech[strip]);
-                    results.Add(new CheckResultLine(check.LevelStatus, prefix + LevelText(check)));
-                    results.Add(new CheckResultLine(check.NoiseStatus, prefix + NoiseText(check)));
-                }
-
-                if (!IsMicrophoneLive) results.Add(new CheckResultLine(CheckStatus.Warning, Loc.T("Check_MicOff")));
-            }
-            else if (strips.Count == 0)
-            {
-                results.Add(new CheckResultLine(CheckStatus.Problem, Loc.T("Check_NoMicrophone")));
+                await MeasureMicrophonesAsync(strips, probes, results, cancel.Token);
             }
             else
             {
-                results.Add(new CheckResultLine(CheckStatus.Problem, Loc.T("Check_NoOutput")));
+                results.Add(UnmeasuredLine(strips.Count));
             }
 
             results.Add(DiskLine());
@@ -128,6 +107,38 @@ public partial class MainViewModel
         }
 
         foreach (var line in results) CheckResults.Add(line);
+        ShowCheckSummary(results);
+    }
+
+    private async Task MeasureMicrophonesAsync(List<ChannelStripViewModel> strips, Dictionary<ChannelStripViewModel, LevelProbe> probes,
+        List<CheckResultLine> results, CancellationToken token)
+    {
+        foreach (var (strip, probe) in probes) strip.Channel.Probe = probe;
+        var total = PreRecordingCheck.QuietPhase + PreRecordingCheck.SpeechPhase;
+
+        await CountDownAsync("Check_StayQuiet", PreRecordingCheck.QuietPhase, TimeSpan.Zero, total, token);
+        var quiet = probes.ToDictionary(p => p.Key, p => p.Value.TakeReading());
+
+        await CountDownAsync("Check_Speak", PreRecordingCheck.SpeechPhase, PreRecordingCheck.QuietPhase, total, token);
+        var speech = probes.ToDictionary(p => p.Key, p => p.Value.TakeReading());
+
+        foreach (var strip in strips)
+        {
+            var prefix = strips.Count > 1 ? $"{strip.Name}: " : "";
+            var check = PreRecordingCheck.AnalyzeMicrophone(quiet[strip], speech[strip]);
+            results.Add(new CheckResultLine(check.LevelStatus, prefix + LevelText(check)));
+            results.Add(new CheckResultLine(check.NoiseStatus, prefix + NoiseText(check)));
+        }
+
+        if (!IsMicrophoneLive) results.Add(new CheckResultLine(CheckStatus.Warning, Loc.T("Check_MicOff")));
+    }
+
+    private static CheckResultLine UnmeasuredLine(int stripCount) => stripCount == 0
+        ? new CheckResultLine(CheckStatus.Problem, Loc.T("Check_NoMicrophone"))
+        : new CheckResultLine(CheckStatus.Problem, Loc.T("Check_NoOutput"));
+
+    private void ShowCheckSummary(List<CheckResultLine> results)
+    {
         int warnings = results.Count(r => r.Status == CheckStatus.Warning);
         int problems = results.Count(r => r.Status == CheckStatus.Problem);
         if (results.Count == 0) CheckSummary = null;

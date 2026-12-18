@@ -76,6 +76,14 @@ internal static class CutRenderer
     /// </summary>
     internal static List<CutSpan> Plan(IReadOnlyList<(long Start, long End, long Pause)> cuts, long fadeFrames, long totalFrames)
     {
+        var merged = MergeCuts(cuts, fadeFrames);
+        var spans = new List<CutSpan>(merged.Count);
+        for (int i = 0; i < merged.Count; i++) spans.Add(SpanFor(merged, i, fadeFrames, totalFrames));
+        return spans;
+    }
+
+    private static List<(long Start, long End, long Pause)> MergeCuts(IReadOnlyList<(long Start, long End, long Pause)> cuts, long fadeFrames)
+    {
         var merged = new List<(long Start, long End, long Pause)>();
         foreach (var cut in cuts)
         {
@@ -92,28 +100,18 @@ internal static class CutRenderer
             }
         }
 
-        var spans = new List<CutSpan>(merged.Count);
-        for (int i = 0; i < merged.Count; i++)
-        {
-            var (a, b, pause) = merged[i];
-            long keptBefore = a - (i > 0 ? merged[i - 1].End : 0);
-            long keptAfter = (i + 1 < merged.Count ? merged[i + 1].Start : totalFrames) - b;
-            if (a == 0)
-            {
-                spans.Add(new CutSpan(SpanKind.AtStart, a, b, Math.Min(fadeFrames, keptAfter / 2)));
-            }
-            else if (b >= totalFrames)
-            {
-                spans.Add(new CutSpan(SpanKind.AtEnd, a, b, Math.Min(fadeFrames, keptBefore / 2)));
-            }
-            else
-            {
-                long half = Math.Min(fadeFrames / 2, Math.Min(keptBefore, keptAfter) / 2);
-                spans.Add(new CutSpan(SpanKind.Inside, a, b, half, pause));
-            }
-        }
+        return merged;
+    }
 
-        return spans;
+    private static CutSpan SpanFor(IReadOnlyList<(long Start, long End, long Pause)> merged, int i, long fadeFrames, long totalFrames)
+    {
+        var (a, b, pause) = merged[i];
+        long keptBefore = a - (i > 0 ? merged[i - 1].End : 0);
+        long keptAfter = (i + 1 < merged.Count ? merged[i + 1].Start : totalFrames) - b;
+        if (a == 0) return new CutSpan(SpanKind.AtStart, a, b, Math.Min(fadeFrames, keptAfter / 2));
+        if (b >= totalFrames) return new CutSpan(SpanKind.AtEnd, a, b, Math.Min(fadeFrames, keptBefore / 2));
+        long half = Math.Min(fadeFrames / 2, Math.Min(keptBefore, keptAfter) / 2);
+        return new CutSpan(SpanKind.Inside, a, b, half, pause);
     }
 
     internal enum SpanKind
@@ -290,7 +288,11 @@ internal static class CutRenderer
             }
 
             if (++_inBlock < _blockFrames) return;
+            CompleteBlock();
+        }
 
+        private void CompleteBlock()
+        {
             _windowEnergy += _blockSum - _blockEnergy[_block];
             _blockEnergy[_block] = _blockSum;
             _blockSum = 0;
@@ -311,44 +313,44 @@ internal static class CutRenderer
             double minMeanSquare = Math.Pow(10, QuietestDb / 10);
             double maxMeanSquare = Math.Pow(10, LoudestDb / 10);
             double minBlockEnergy = minMeanSquare * _blockFrames * _channels;
+            UpdateShortBest(minBlockEnergy, maxMeanSquare);
+            UpdateBest(minBlockEnergy, minMeanSquare, maxMeanSquare);
+        }
 
-            if (_filled >= _shortBlocks)
+        private void UpdateShortBest(double minBlockEnergy, double maxMeanSquare)
+        {
+            if (_filled < _shortBlocks) return;
+            double shortEnergy = 0;
+            bool hasDigitalSilence = false;
+            for (int i = 1; i <= _shortBlocks; i++)
             {
-                double shortEnergy = 0;
-                bool hasDigitalSilence = false;
-                for (int i = 1; i <= _shortBlocks; i++)
+                double blockEnergy = _blockEnergy[(_block - i + _blocks) % _blocks];
+                if (blockEnergy < minBlockEnergy)
                 {
-                    double blockEnergy = _blockEnergy[(_block - i + _blocks) % _blocks];
-                    if (blockEnergy < minBlockEnergy)
-                    {
-                        hasDigitalSilence = true;
-                        break;
-                    }
-
-                    shortEnergy += blockEnergy;
+                    hasDigitalSilence = true;
+                    break;
                 }
 
-                double shortMeanSquare = shortEnergy / (_shortBlocks * _blockFrames * _channels);
-                if (!hasDigitalSilence && shortEnergy < _shortBestEnergy && shortMeanSquare <= maxMeanSquare)
-                {
-                    _shortBestEnergy = shortEnergy;
-                    int shortLen = _shortBlocks * _blockFrames * _channels;
-                    _shortBest ??= new float[shortLen];
-                    int first = (_block - _shortBlocks + _blocks) % _blocks * _blockFrames * _channels;
-                    int tail = Math.Min(shortLen, _ring.Length - first);
-                    Array.Copy(_ring, first, _shortBest, 0, tail);
-                    if (tail < shortLen) Array.Copy(_ring, 0, _shortBest, tail, shortLen - tail);
-                }
+                shortEnergy += blockEnergy;
             }
 
-            if (_filled < _blocks || _windowEnergy >= _bestEnergy) return;
+            double shortMeanSquare = shortEnergy / (_shortBlocks * _blockFrames * _channels);
+            if (hasDigitalSilence || shortEnergy >= _shortBestEnergy || shortMeanSquare > maxMeanSquare) return;
+            _shortBestEnergy = shortEnergy;
+            int shortLen = _shortBlocks * _blockFrames * _channels;
+            _shortBest ??= new float[shortLen];
+            int first = (_block - _shortBlocks + _blocks) % _blocks * _blockFrames * _channels;
+            int tail = Math.Min(shortLen, _ring.Length - first);
+            Array.Copy(_ring, first, _shortBest, 0, tail);
+            if (tail < shortLen) Array.Copy(_ring, 0, _shortBest, tail, shortLen - tail);
+        }
 
+        private void UpdateBest(double minBlockEnergy, double minMeanSquare, double maxMeanSquare)
+        {
+            if (_filled < _blocks || _windowEnergy >= _bestEnergy) return;
             double meanSquare = _windowEnergy / _ring.Length;
             if (meanSquare < minMeanSquare || meanSquare > maxMeanSquare) return;
-            for (int i = 0; i < _blocks; i++)
-            {
-                if (_blockEnergy[i] < minBlockEnergy) return;
-            }
+            if (!AllBlocksAudible(minBlockEnergy)) return;
 
             _bestEnergy = _windowEnergy;
             _best ??= new float[_ring.Length];
@@ -356,6 +358,16 @@ internal static class CutRenderer
             int split = _block * _blockFrames * _channels;
             Array.Copy(_ring, split, _best, 0, _ring.Length - split);
             Array.Copy(_ring, 0, _best, _ring.Length - split, split);
+        }
+
+        private bool AllBlocksAudible(double minBlockEnergy)
+        {
+            for (int i = 0; i < _blocks; i++)
+            {
+                if (_blockEnergy[i] < minBlockEnergy) return false;
+            }
+
+            return true;
         }
 
         /// <summary><paramref name="frames"/> of room tone; looped, with a short crossfade at each turn, if more is wanted than was kept.</summary>

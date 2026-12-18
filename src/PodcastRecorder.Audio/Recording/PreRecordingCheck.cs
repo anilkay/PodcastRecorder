@@ -88,53 +88,27 @@ public static class PreRecordingCheck
         double voice = ToDb(Percentile(speech.WindowRms, 0.9));
         double peak = ToDb(Math.Max(quiet.Peak, speech.Peak));
 
-        CheckStatus levelStatus;
-        LevelIssue levelIssue;
-        if (voice < NoSignalDb || voice - noise < 6)
-        {
-            (levelStatus, levelIssue) = (CheckStatus.Problem, LevelIssue.NoSignal);
-        }
-        else if (peak >= ClippingPeakDb)
-        {
-            (levelStatus, levelIssue) = (CheckStatus.Problem, LevelIssue.Clipping);
-        }
-        else if (voice > LoudSpeechDb)
-        {
-            (levelStatus, levelIssue) = (CheckStatus.Warning, LevelIssue.TooLoud);
-        }
-        else if (voice < QuietSpeechDb)
-        {
-            (levelStatus, levelIssue) = (CheckStatus.Warning, LevelIssue.TooQuiet);
-        }
-        else
-        {
-            (levelStatus, levelIssue) = (CheckStatus.Ok, LevelIssue.None);
-        }
-
-        CheckStatus noiseStatus;
-        NoiseIssue noiseIssue;
-        if (levelIssue == LevelIssue.NoSignal)
-        {
-            (noiseStatus, noiseIssue) = (CheckStatus.Warning, NoiseIssue.NotMeasured);
-        }
-        else if (noise > LoudNoiseDb)
-        {
-            (noiseStatus, noiseIssue) = (CheckStatus.Problem, NoiseIssue.Loud);
-        }
-        else if (noise > NoticeableNoiseDb)
-        {
-            (noiseStatus, noiseIssue) = (CheckStatus.Warning, NoiseIssue.Noticeable);
-        }
-        else if (voice - noise < MinimumSeparationDb)
-        {
-            (noiseStatus, noiseIssue) = (CheckStatus.Warning, NoiseIssue.LowSeparation);
-        }
-        else
-        {
-            (noiseStatus, noiseIssue) = (CheckStatus.Ok, NoiseIssue.None);
-        }
-
+        var (levelStatus, levelIssue) = LevelStatus(voice, noise, peak);
+        var (noiseStatus, noiseIssue) = NoiseStatus(levelIssue, voice, noise);
         return new MicrophoneCheck(voice, noise, peak, levelStatus, levelIssue, noiseStatus, noiseIssue);
+    }
+
+    private static (CheckStatus Status, LevelIssue Issue) LevelStatus(double voice, double noise, double peak)
+    {
+        if (voice < NoSignalDb || voice - noise < 6) return (CheckStatus.Problem, LevelIssue.NoSignal);
+        if (peak >= ClippingPeakDb) return (CheckStatus.Problem, LevelIssue.Clipping);
+        if (voice > LoudSpeechDb) return (CheckStatus.Warning, LevelIssue.TooLoud);
+        if (voice < QuietSpeechDb) return (CheckStatus.Warning, LevelIssue.TooQuiet);
+        return (CheckStatus.Ok, LevelIssue.None);
+    }
+
+    private static (CheckStatus Status, NoiseIssue Issue) NoiseStatus(LevelIssue levelIssue, double voice, double noise)
+    {
+        if (levelIssue == LevelIssue.NoSignal) return (CheckStatus.Warning, NoiseIssue.NotMeasured);
+        if (noise > LoudNoiseDb) return (CheckStatus.Problem, NoiseIssue.Loud);
+        if (noise > NoticeableNoiseDb) return (CheckStatus.Warning, NoiseIssue.Noticeable);
+        if (voice - noise < MinimumSeparationDb) return (CheckStatus.Warning, NoiseIssue.LowSeparation);
+        return (CheckStatus.Ok, NoiseIssue.None);
     }
 
     /// <summary>Judges the free space against what an hour of recording takes with the chosen settings.</summary>

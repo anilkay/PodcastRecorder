@@ -102,209 +102,293 @@ public static class BreathDetector
     /// <summary>One 10 ms window: its level in dBFS, the share of high frequencies and how periodic it is (0..1).</summary>
     internal readonly record struct Frame(double Db, double HighShare, double Periodic);
 
-    internal static List<Frame> Measure(ISampleProvider source, TimeSpan length, IProgress<double>? progress, CancellationToken cancellationToken)
+    internal static List<Frame> Measure(ISampleProvider source, TimeSpan length, IProgress<double>? progress, CancellationToken cancellationToken) =>
+        new FrameMeter(source, length).Run(progress, cancellationToken);
+
+    private sealed class FrameMeter
     {
-        int rate = source.WaveFormat.SampleRate;
-        int channels = source.WaveFormat.Channels;
-        int factor = Math.Max(1, rate / TargetRate);
-        int lowRate = rate / factor;
-        int hop = Math.Max(1, (int)Math.Round(lowRate * Window.TotalSeconds));
-        int window = hop * 2;
-        int minLag = Math.Max(1, (int)(lowRate / HighestPitch));
-        int maxLag = (int)Math.Ceiling(lowRate / LowestPitch);
-        int need = window + maxLag;
-        int fullPerFrame = hop * factor;
-        double totalFrames = Math.Max(1, length.TotalSeconds * rate);
+        private readonly ISampleProvider _source;
+        private readonly int _channels;
+        private readonly int _factor;
+        private readonly int _hop;
+        private readonly int _window;
+        private readonly int _minLag;
+        private readonly int _maxLag;
+        private readonly int _need;
+        private readonly int _fullPerFrame;
+        private readonly double _totalFrames;
+        private readonly List<(double Energy, double Diff)> _levels = [];
+        private readonly List<Frame> _result = [];
+        private readonly List<float> _low;
+        private readonly float[] _buffer;
+        private long _lowBase;
+        private double _energy;
+        private double _diff;
+        private double _previous;
+        private double _box;
+        private int _inFrame;
+        private int _inBox;
 
-        var levels = new List<(double Energy, double Diff)>();
-        var result = new List<Frame>();
-        var low = new List<float>(need * 4);
-        long lowBase = 0;
-
-        double energy = 0, diff = 0, previous = 0, box = 0;
-        int inFrame = 0, inBox = 0;
-        long read = 0;
-        var buffer = new float[8192 * channels];
-        int n;
-        int blocks = 0;
-
-        void Analyse(bool final)
+        public FrameMeter(ISampleProvider source, TimeSpan length)
         {
-            // Frame i's pitch window starts at low sample i·hop.
-            while (result.Count < levels.Count)
-            {
-                long start = (long)result.Count * hop;
-                int at = (int)(start - lowBase);
-                if (!final && at + need > low.Count) break;
-                var (e, d) = levels[result.Count];
-                double meanSquare = e / fullPerFrame;
-                double db = meanSquare > 0 ? Math.Max(-120, 10 * Math.Log10(meanSquare)) : -120;
-                double high = e > 0 ? d / e : 0;
-                double periodicity = db > -80 ? Periodicity(low, at, window, minLag, maxLag) : 0;
-                result.Add(new Frame(db, high, periodicity));
-            }
-
-            // Keep only what later frames still need.
-            long keepFrom = (long)result.Count * hop;
-            int drop = (int)Math.Min(low.Count, keepFrom - lowBase);
-            if (drop > need * 8)
-            {
-                low.RemoveRange(0, drop);
-                lowBase += drop;
-            }
+            _source = source;
+            int rate = source.WaveFormat.SampleRate;
+            _channels = source.WaveFormat.Channels;
+            _factor = Math.Max(1, rate / TargetRate);
+            int lowRate = rate / _factor;
+            _hop = Math.Max(1, (int)Math.Round(lowRate * Window.TotalSeconds));
+            _window = _hop * 2;
+            _minLag = Math.Max(1, (int)(lowRate / HighestPitch));
+            _maxLag = (int)Math.Ceiling(lowRate / LowestPitch);
+            _need = _window + _maxLag;
+            _fullPerFrame = _hop * _factor;
+            _totalFrames = Math.Max(1, length.TotalSeconds * rate);
+            _low = new List<float>(_need * 4);
+            _buffer = new float[8192 * _channels];
         }
 
-        while ((n = source.Read(buffer, 0, buffer.Length)) > 0)
+        public List<Frame> Run(IProgress<double>? progress, CancellationToken cancellationToken)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            int count = n / channels;
+            long read = 0;
+            int blocks = 0;
+            int n;
+            while ((n = _source.Read(_buffer, 0, _buffer.Length)) > 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int count = n / _channels;
+                ProcessBlock(count);
+                read += count;
+                Analyse(final: false);
+                if (++blocks % 20 == 0) progress?.Report(Math.Min(read / _totalFrames, 1));
+            }
+
+            Analyse(final: true);
+            progress?.Report(1);
+            return _result;
+        }
+
+        private void ProcessBlock(int count)
+        {
             for (int f = 0; f < count; f++)
             {
                 double mono = 0;
-                for (int c = 0; c < channels; c++) mono += buffer[f * channels + c];
-                mono /= channels;
+                for (int c = 0; c < _channels; c++) mono += _buffer[f * _channels + c];
+                mono /= _channels;
 
-                energy += mono * mono;
-                double step = mono - previous;
-                diff += step * step;
-                previous = mono;
-                box += mono;
-                if (++inBox == factor)
+                _energy += mono * mono;
+                double step = mono - _previous;
+                _diff += step * step;
+                _previous = mono;
+                _box += mono;
+                if (++_inBox == _factor)
                 {
-                    low.Add((float)(box / factor));
-                    box = 0;
-                    inBox = 0;
+                    _low.Add((float)(_box / _factor));
+                    _box = 0;
+                    _inBox = 0;
                 }
 
-                if (++inFrame == fullPerFrame)
+                if (++_inFrame == _fullPerFrame)
                 {
-                    levels.Add((energy, diff));
-                    energy = diff = 0;
-                    inFrame = 0;
+                    _levels.Add((_energy, _diff));
+                    _energy = _diff = 0;
+                    _inFrame = 0;
                 }
             }
-
-            read += count;
-            Analyse(final: false);
-            if (++blocks % 20 == 0) progress?.Report(Math.Min(read / totalFrames, 1));
         }
 
-        Analyse(final: true);
-        progress?.Report(1);
-        return result;
-    }
-
-    /// <summary>The highest normalised autocorrelation over the pitch lags, 0 for noise, near 1 for a held vowel.</summary>
-    private static double Periodicity(List<float> samples, int at, int window, int minLag, int maxLag)
-    {
-        if (at < 0) return 0;
-        var x = CollectionsMarshal.AsSpan(samples);
-        double best = 0;
-        for (int lag = minLag; lag <= maxLag; lag++)
+        /// <summary>The highest normalised autocorrelation over the pitch lags, 0 for noise, near 1 for a held vowel.</summary>
+        private static double Periodicity(List<float> samples, int at, int window, int minLag, int maxLag)
         {
-            double xy = 0, xx = 0, yy = 0;
-            int end = Math.Min(at + window, x.Length - lag);
-            for (int i = at; i < end; i++)
+            if (at < 0) return 0;
+            var x = CollectionsMarshal.AsSpan(samples);
+            double best = 0;
+            for (int lag = minLag; lag <= maxLag; lag++)
             {
-                double a = x[i], b = x[i + lag];
-                xy += a * b;
-                xx += a * a;
-                yy += b * b;
+                double xy = 0, xx = 0, yy = 0;
+                int end = Math.Min(at + window, x.Length - lag);
+                for (int i = at; i < end; i++)
+                {
+                    double a = x[i], b = x[i + lag];
+                    xy += a * b;
+                    xx += a * a;
+                    yy += b * b;
+                }
+
+                if (xx <= 0 || yy <= 0) continue;
+                double r = xy / Math.Sqrt(xx * yy);
+                if (r > best) best = r;
             }
 
-            if (xx <= 0 || yy <= 0) continue;
-            double r = xy / Math.Sqrt(xx * yy);
-            if (r > best) best = r;
+            return best;
         }
 
-        return best;
+        private void Analyse(bool final)
+        {
+            // Frame i's pitch window starts at low sample i·hop.
+            while (_result.Count < _levels.Count)
+            {
+                long start = (long)_result.Count * _hop;
+                int at = (int)(start - _lowBase);
+                if (!final && at + _need > _low.Count) break;
+                var (e, d) = _levels[_result.Count];
+                double meanSquare = e / _fullPerFrame;
+                double db = meanSquare > 0 ? Math.Max(-120, 10 * Math.Log10(meanSquare)) : -120;
+                double high = e > 0 ? d / e : 0;
+                double periodicity = db > -80 ? Periodicity(_low, at, _window, _minLag, _maxLag) : 0;
+                _result.Add(new Frame(db, high, periodicity));
+            }
+
+            // Keep only what later frames still need.
+            long keepFrom = (long)_result.Count * _hop;
+            int drop = (int)Math.Min(_low.Count, keepFrom - _lowBase);
+            if (drop > _need * 8)
+            {
+                _low.RemoveRange(0, drop);
+                _lowBase += drop;
+            }
+        }
     }
 
     internal static IReadOnlyList<CutRegion> Find(IReadOnlyList<Frame> frames, TimeSpan window, IReadOnlyList<TimeRange>? words)
     {
         if (frames.Count == 0) return [];
-
-        var voicedLevels = frames.Where(f => f.Periodic >= VoicedPeriodicity && f.Db > -70).Select(f => f.Db).Order().ToList();
-        // No speech to compare with: nothing can be told apart as a breath.
-        if (voicedLevels.Count < 10) return [];
-        double speech = voicedLevels[voicedLevels.Count / 2];
-        // The room: the quiet end of what is not speech (with few pauses the 10th percentile of
-        // everything would still be speech).
-        var unvoiced = frames.Where(f => f.Periodic < VoicedPeriodicity).Select(f => f.Db).Order().ToList();
-        double room = unvoiced.Count > 0 ? unvoiced[unvoiced.Count / 10] : -120;
-        if (speech - room < BelowSpeechMin + AboveRoom) return [];
-
-        double loudest = speech - BelowSpeechMin;
-        double quietest = Math.Max(speech - BelowSpeechMax, room + AboveRoom);
-        bool IsBreath(Frame f) => f.Db >= quietest && f.Db <= loudest && f.Periodic < BreathPeriodicity && f.HighShare >= BreathHighShare;
-        bool IsVoiced(Frame f) => f.Periodic >= VoicedPeriodicity && f.Db > speech - 20;
-        bool IsQuiet(Frame f) => f.Db < room + AboveRoom;
-
-        int minFrames = (int)Math.Ceiling(MinimumLength / window);
-        int maxFrames = (int)(MaximumLength / window);
-        var sortedWords = words is { Count: > 0 } ? words.Where(w => w.End > w.Start).OrderBy(w => w.Start).ToArray() : [];
+        var context = FindContext.Create(frames, window, words);
+        if (context is null) return [];
 
         var found = new List<CutRegion>();
         int i = 0;
         while (i < frames.Count)
         {
-            if (!IsBreath(frames[i]))
+            if (!context.IsBreath(frames[i]))
             {
                 i++;
                 continue;
             }
 
-            // A run of breath windows, letting through gaps of up to two windows.
-            int start = i, end = i + 1, gap = 0;
-            for (int j = i + 1; j < frames.Count; j++)
-            {
-                if (IsBreath(frames[j]))
-                {
-                    end = j + 1;
-                    gap = 0;
-                }
-                else if (++gap > 2 || IsVoiced(frames[j]))
-                {
-                    break;
-                }
-            }
-
+            int start = i;
+            int end = BreathEnd(frames, i, context);
             i = end;
-            // Its faint edges, while they stay unpitched and above the room.
-            int edge = 0;
-            while (start > 0 && edge++ < 5 && frames[start - 1].Db > room + 3 && frames[start - 1].Periodic < BreathPeriodicity) start--;
-            edge = 0;
-            while (end < frames.Count && edge++ < 5 && frames[end].Db > room + 3 && frames[end].Periodic < BreathPeriodicity) end++;
-
+            ExpandStartEdge(frames, ref start, context);
+            ExpandEndEdge(frames, ref end, context);
             int length = end - start;
-            if (length < minFrames || length > maxFrames) continue;
-
-            // Short and with speech right against both sides: a consonant inside a word.
-            bool voicedBefore = Enumerable.Range(Math.Max(0, start - 2), Math.Min(2, start)).Any(k => IsVoiced(frames[k]));
-            bool voicedAfter = Enumerable.Range(end, Math.Min(2, frames.Count - end)).Any(k => IsVoiced(frames[k]));
-            if (voicedBefore && voicedAfter && window * length < LongestConsonant) continue;
+            if (length < context.MinFrames || length > context.MaxFrames) continue;
+            if (IsConsonant(frames, start, end, context, window)) continue;
 
             var from = window * start;
             var to = window * end;
-            if (sortedWords.Any(w => Overlap(from, to, w.Start, w.End) > (to - from) / 2)) continue;
-
-            var run = frames.Skip(start).Take(length).ToList();
-            double energy = run.Average(f => Math.Pow(10, f.Db / 10));
-            double level = 10 * Math.Log10(energy);
-            double confidence = Math.Clamp(1 - run.Average(f => f.Periodic), 0, 1);
-
-            // Cut out, it would join the words around it without a pause if there is little quiet on either side.
-            int quietBefore = 0, quietAfter = 0;
-            for (int k = start - 1; k >= 0 && IsQuiet(frames[k]) && quietBefore * window < CutRefiner.MinimumPause; k--) quietBefore++;
-            for (int k = end; k < frames.Count && IsQuiet(frames[k]) && quietAfter * window < CutRefiner.MinimumPause; k++) quietAfter++;
-            var left = window * (quietBefore + quietAfter);
-            var pause = left < CutRefiner.MinimumPause ? Min(CutRefiner.AddedPause - left, to - from) : TimeSpan.Zero;
-
-            found.Add(new CutRegion(from, to, CutKind.Breath,
-                string.Create(CultureInfo.InvariantCulture, $"{level:0} dB"), confidence, Pause: pause));
+            if (context.SortedWords.Any(w => Overlap(from, to, w.Start, w.End) > (to - from) / 2)) continue;
+            found.Add(CreateRegion(frames, start, end, context, window, from, to));
         }
 
         return found;
+    }
+
+    private sealed class FindContext
+    {
+        public double Room { get; }
+
+        public int MinFrames { get; }
+
+        public int MaxFrames { get; }
+
+        public TimeRange[] SortedWords { get; }
+
+        private readonly double _speech;
+        private readonly double _loudest;
+        private readonly double _quietest;
+
+        private FindContext(double speech, double room, TimeSpan window, TimeRange[] sortedWords)
+        {
+            _speech = speech;
+            Room = room;
+            _loudest = speech - BelowSpeechMin;
+            _quietest = Math.Max(speech - BelowSpeechMax, room + AboveRoom);
+            MinFrames = (int)Math.Ceiling(MinimumLength / window);
+            MaxFrames = (int)(MaximumLength / window);
+            SortedWords = sortedWords;
+        }
+
+        public static FindContext? Create(IReadOnlyList<Frame> frames, TimeSpan window, IReadOnlyList<TimeRange>? words)
+        {
+            var voicedLevels = frames.Where(f => f.Periodic >= VoicedPeriodicity && f.Db > -70).Select(f => f.Db).Order().ToList();
+            // No speech to compare with: nothing can be told apart as a breath.
+            if (voicedLevels.Count < 10) return null;
+            double speech = voicedLevels[voicedLevels.Count / 2];
+            // The room: the quiet end of what is not speech (with few pauses the 10th percentile of
+            // everything would still be speech).
+            var unvoiced = frames.Where(f => f.Periodic < VoicedPeriodicity).Select(f => f.Db).Order().ToList();
+            double room = unvoiced.Count > 0 ? unvoiced[unvoiced.Count / 10] : -120;
+            if (speech - room < BelowSpeechMin + AboveRoom) return null;
+            var sortedWords = words is { Count: > 0 } ? words.Where(w => w.End > w.Start).OrderBy(w => w.Start).ToArray() : [];
+            return new FindContext(speech, room, window, sortedWords);
+        }
+
+        public bool IsBreath(Frame f) => f.Db >= _quietest && f.Db <= _loudest && f.Periodic < BreathPeriodicity && f.HighShare >= BreathHighShare;
+
+        public bool IsVoiced(Frame f) => f.Periodic >= VoicedPeriodicity && f.Db > _speech - 20;
+
+        public bool IsQuiet(Frame f) => f.Db < Room + AboveRoom;
+    }
+
+    private static int BreathEnd(IReadOnlyList<Frame> frames, int i, FindContext context)
+    {
+        // A run of breath windows, letting through gaps of up to two windows.
+        int end = i + 1;
+        int gap = 0;
+        for (int j = i + 1; j < frames.Count; j++)
+        {
+            if (context.IsBreath(frames[j]))
+            {
+                end = j + 1;
+                gap = 0;
+            }
+            else if (++gap > 2 || context.IsVoiced(frames[j]))
+            {
+                break;
+            }
+        }
+
+        return end;
+    }
+
+    private static void ExpandStartEdge(IReadOnlyList<Frame> frames, ref int start, FindContext context)
+    {
+        // Its faint edges, while they stay unpitched and above the room.
+        int edge = 0;
+        while (start > 0 && edge++ < 5 && frames[start - 1].Db > context.Room + 3 && frames[start - 1].Periodic < BreathPeriodicity) start--;
+    }
+
+    private static void ExpandEndEdge(IReadOnlyList<Frame> frames, ref int end, FindContext context)
+    {
+        int edge = 0;
+        while (end < frames.Count && edge++ < 5 && frames[end].Db > context.Room + 3 && frames[end].Periodic < BreathPeriodicity) end++;
+    }
+
+    private static bool IsConsonant(IReadOnlyList<Frame> frames, int start, int end, FindContext context, TimeSpan window)
+    {
+        // Short and with speech right against both sides: a consonant inside a word.
+        bool voicedBefore = Enumerable.Range(Math.Max(0, start - 2), Math.Min(2, start)).Any(k => context.IsVoiced(frames[k]));
+        bool voicedAfter = Enumerable.Range(end, Math.Min(2, frames.Count - end)).Any(k => context.IsVoiced(frames[k]));
+        return voicedBefore && voicedAfter && window * (end - start) < LongestConsonant;
+    }
+
+    private static CutRegion CreateRegion(IReadOnlyList<Frame> frames, int start, int end, FindContext context,
+        TimeSpan window, TimeSpan from, TimeSpan to)
+    {
+        int length = end - start;
+        var run = frames.Skip(start).Take(length).ToList();
+        double energy = run.Average(f => Math.Pow(10, f.Db / 10));
+        double level = 10 * Math.Log10(energy);
+        double confidence = Math.Clamp(1 - run.Average(f => f.Periodic), 0, 1);
+
+        // Cut out, it would join the words around it without a pause if there is little quiet on either side.
+        int quietBefore = 0, quietAfter = 0;
+        for (int k = start - 1; k >= 0 && context.IsQuiet(frames[k]) && quietBefore * window < CutRefiner.MinimumPause; k--) quietBefore++;
+        for (int k = end; k < frames.Count && context.IsQuiet(frames[k]) && quietAfter * window < CutRefiner.MinimumPause; k++) quietAfter++;
+        var left = window * (quietBefore + quietAfter);
+        var pause = left < CutRefiner.MinimumPause ? Min(CutRefiner.AddedPause - left, to - from) : TimeSpan.Zero;
+        return new CutRegion(from, to, CutKind.Breath,
+            string.Create(CultureInfo.InvariantCulture, $"{level:0} dB"), confidence, Pause: pause);
     }
 
     private static TimeSpan Overlap(TimeSpan aStart, TimeSpan aEnd, TimeSpan bStart, TimeSpan bEnd)

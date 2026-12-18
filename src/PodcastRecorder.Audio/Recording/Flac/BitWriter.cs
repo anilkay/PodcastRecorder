@@ -62,13 +62,7 @@ internal sealed class BitWriter
             return;
         }
 
-        int bytes;
-        if (value < 0x800) bytes = 2;
-        else if (value < 0x10000) bytes = 3;
-        else if (value < 0x200000) bytes = 4;
-        else if (value < 0x4000000) bytes = 5;
-        else if (value < 0x80000000) bytes = 6;
-        else bytes = 7;
+        int bytes = Utf8Length(value);
         int shift = (bytes - 1) * 6;
         uint lead = (uint)(0xFF00 >> bytes) & 0xFF;
         Write(lead | (uint)(value >> shift), 8);
@@ -77,6 +71,16 @@ internal sealed class BitWriter
             shift -= 6;
             Write(0x80 | (uint)((value >> shift) & 0x3F), 8);
         }
+    }
+
+    private static int Utf8Length(ulong value)
+    {
+        if (value < 0x800) return 2;
+        if (value < 0x10000) return 3;
+        if (value < 0x200000) return 4;
+        if (value < 0x4000000) return 5;
+        if (value < 0x80000000) return 6;
+        return 7;
     }
 
     public void PadToByte()

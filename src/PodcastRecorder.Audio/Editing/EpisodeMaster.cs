@@ -185,12 +185,9 @@ public static class EpisodeMaster
         MixInputs inputs, Timeline plan, MixLevels levels, IAudioEncoder encoder,
         IProgress<double>? progress, CancellationToken cancellationToken)
     {
-        var (speech, leveler, intro, outro) = inputs;
-        var (gainDb, duckDb, ceilingDb) = levels;
         const int channels = AudioFormat.Channels;
-        float gain = ToGain(gainDb);
-        float duck = ToGain(duckDb);
-        var limiter = new Limiter { CeilingDb = ceilingDb };
+        var limiter = new Limiter { CeilingDb = levels.CeilingDb };
+        var mixer = new BlockMixer(inputs, plan, levels);
         var block = new float[BlockFrames * channels];
         var voice = new float[BlockFrames * channels];
 
@@ -200,41 +197,76 @@ public static class EpisodeMaster
             int frames = (int)Math.Min(BlockFrames, plan.Total - position);
             var mixed = block.AsSpan(0, frames * channels);
             mixed.Clear();
-
-            // The speech occupies [SpeechStart, SpeechStart + SpeechFrames).
-            long from = Math.Max(position, plan.SpeechStart);
-            long to = Math.Min(position + frames, plan.SpeechStart + plan.SpeechFrames);
-            if (to > from)
-            {
-                int want = (int)(to - from) * channels;
-                int got = ReadFully(speech, voice, want);
-                leveler?.Apply(voice.AsSpan(0, got), from - plan.SpeechStart);
-                int at = (int)(from - position) * channels;
-                for (int i = 0; i < got; i++) mixed[at + i] = voice[i] * gain;
-            }
-
-            for (int f = 0; f < frames; f++)
-            {
-                long t = position + f;
-                if (intro is not null && t < intro.Frames)
-                {
-                    float level = plan.IntroLevel(t, duck);
-                    mixed[f * channels] += intro.Samples[t * channels] * level;
-                    mixed[f * channels + 1] += intro.Samples[t * channels + 1] * level;
-                }
-
-                long o = t - plan.OutroStart;
-                if (outro is not null && o >= 0 && o < outro.Frames)
-                {
-                    float level = plan.OutroLevel(t, duck);
-                    mixed[f * channels] += outro.Samples[o * channels] * level;
-                    mixed[f * channels + 1] += outro.Samples[o * channels + 1] * level;
-                }
-            }
-
+            mixer.MixBlock(mixed, voice, position, frames);
             limiter.Process(mixed, channels);
             encoder.Write(block, 0, frames * channels);
             progress?.Report((double)(position + frames) / plan.Total);
+        }
+    }
+
+    private sealed class BlockMixer
+    {
+        private readonly ISampleProvider _speech;
+        private readonly VoiceLeveler? _leveler;
+        private readonly Music? _intro;
+        private readonly Music? _outro;
+        private readonly Timeline _plan;
+        private readonly float _gain;
+        private readonly float _duck;
+
+        public BlockMixer(MixInputs inputs, Timeline plan, MixLevels levels)
+        {
+            _speech = inputs.Speech;
+            _leveler = inputs.Leveler;
+            _intro = inputs.Intro;
+            _outro = inputs.Outro;
+            _plan = plan;
+            _gain = ToGain(levels.GainDb);
+            _duck = ToGain(levels.DuckDb);
+        }
+
+        public void MixBlock(Span<float> mixed, float[] voice, long position, int frames)
+        {
+            AddSpeech(mixed, voice, position, frames);
+            AddMusic(mixed, position, frames);
+        }
+
+        private void AddSpeech(Span<float> mixed, float[] voice, long position, int frames)
+        {
+            // The speech occupies [SpeechStart, SpeechStart + SpeechFrames).
+            long from = Math.Max(position, _plan.SpeechStart);
+            long to = Math.Min(position + frames, _plan.SpeechStart + _plan.SpeechFrames);
+            if (to <= from) return;
+            int want = (int)(to - from) * AudioFormat.Channels;
+            int got = ReadFully(_speech, voice, want);
+            _leveler?.Apply(voice.AsSpan(0, got), from - _plan.SpeechStart);
+            int at = (int)(from - position) * AudioFormat.Channels;
+            for (int i = 0; i < got; i++) mixed[at + i] = voice[i] * _gain;
+        }
+
+        private void AddMusic(Span<float> mixed, long position, int frames)
+        {
+            for (int f = 0; f < frames; f++)
+            {
+                long t = position + f;
+                if (_intro is { } intro && t < intro.Frames) AddIntro(mixed, intro, t, f);
+                long o = t - _plan.OutroStart;
+                if (_outro is { } outro && o >= 0 && o < outro.Frames) AddOutro(mixed, outro, t, o, f);
+            }
+        }
+
+        private void AddIntro(Span<float> mixed, Music intro, long t, int f)
+        {
+            float level = _plan.IntroLevel(t, _duck);
+            mixed[f * AudioFormat.Channels] += intro.Samples[t * AudioFormat.Channels] * level;
+            mixed[f * AudioFormat.Channels + 1] += intro.Samples[t * AudioFormat.Channels + 1] * level;
+        }
+
+        private void AddOutro(Span<float> mixed, Music outro, long t, long o, int f)
+        {
+            float level = _plan.OutroLevel(t, _duck);
+            mixed[f * AudioFormat.Channels] += outro.Samples[o * AudioFormat.Channels] * level;
+            mixed[f * AudioFormat.Channels + 1] += outro.Samples[o * AudioFormat.Channels + 1] * level;
         }
     }
 
