@@ -76,7 +76,10 @@ public sealed class LevelBar : FrameworkElement
         if (peak > 0.02)
         {
             double y = Math.Clamp(h * (1 - peak) - 1, 0, Math.Max(0, h - 2));
-            var peakBrush = peak >= 0.92 ? PeakRedBrush : peak >= 0.75 ? PeakAmberBrush : PeakGreenBrush;
+            Brush peakBrush;
+            if (peak >= 0.92) peakBrush = PeakRedBrush;
+            else if (peak >= 0.75) peakBrush = PeakAmberBrush;
+            else peakBrush = PeakGreenBrush;
             dc.DrawRoundedRectangle(peakBrush, null, new Rect(0, y, w, Math.Min(2, h)), 1, 1);
         }
     }

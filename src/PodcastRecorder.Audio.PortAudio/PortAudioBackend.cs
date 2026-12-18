@@ -65,7 +65,7 @@ public sealed unsafe class PortAudioBackend : IAudioBackend
         DefaultOutputId = defaultOutput >= 0 && defaultOutput < ids.Length ? ids[defaultOutput] : null;
     }
 
-    private int Find(string deviceId, bool input)
+    private static int Find(string deviceId, bool input)
     {
         var ids = DeviceIds();
         for (int i = 0; i < ids.Length; i++)

@@ -30,7 +30,7 @@ public sealed class SettingsStore
 
     public void Save(AppSettings settings)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(_path) ?? throw new InvalidOperationException("The settings path has no folder."));
         File.WriteAllText(_path, JsonSerializer.Serialize(settings, Options));
     }
 }

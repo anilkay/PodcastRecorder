@@ -97,8 +97,6 @@ public partial class RecordingTagsViewModel : ObservableObject
         return Status = tags.Track is { } track ? Loc.F("Tags_WrittenEpisode", track) : Loc.T("Tags_Written");
     }
 
-    private bool HasLastRecording() => _lastRecording() is { } path && File.Exists(path);
-
     /// <summary>
     /// Writes the current fields into the last recording again, e.g. after fixing a typo. It keeps
     /// the episode number that recording got, not the next one now in the field.
@@ -106,13 +104,12 @@ public partial class RecordingTagsViewModel : ObservableObject
     [RelayCommand]
     private async Task WriteToLastRecording()
     {
-        if (!HasLastRecording())
+        if (_lastRecording() is not { } path || !File.Exists(path))
         {
             Report(Loc.T("Tags_NoRecordingYet"));
             return;
         }
 
-        var path = _lastRecording()!;
         await WriteAsync(path, TagsFor(path) with { Track = _lastRecordingEpisode });
     }
 

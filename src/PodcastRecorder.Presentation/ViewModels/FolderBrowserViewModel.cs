@@ -62,7 +62,7 @@ public partial class FolderBrowserViewModel(IFileDialogs dialogs, Action<string>
     }
 
     [RelayCommand(CanExecute = nameof(CanGoUp))]
-    private void Up() => Navigate(Directory.GetParent(CurrentFolder!)?.FullName);
+    private void Up() => Navigate(CurrentFolder is { } folder ? Directory.GetParent(folder)?.FullName : null);
 
     [RelayCommand]
     private void Open(BrowserEntry? entry)
