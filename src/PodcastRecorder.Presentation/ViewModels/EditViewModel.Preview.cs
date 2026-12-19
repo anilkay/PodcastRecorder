@@ -24,6 +24,7 @@ public partial class EditViewModel
             var clip = await Task.Run(() => EditPreview.Render(path, cut, change, gainDb: region.GainDb), CancellationToken.None);
             _preview.Play(clip);
             IsPreviewing = true;
+            SetWaveformCursor(item.Region.Start);
         }
         catch (Exception ex)
         {

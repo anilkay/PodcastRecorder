@@ -317,6 +317,10 @@ her hücrenin köşesinde yazar)
   <data name="Edit_PlayEditedTip" xml:space="preserve"><value>Aynı yeri kesilmiş hâliyle dinle</value></data>
   <data name="Edit_StopPreview" xml:space="preserve"><value>Önizlemeyi durdur</value></data>
   <data name="Edit_PreviewHint" xml:space="preserve"><value>Önizleme kulaklık çıkışından çalar, kayda ve yayına girmez.</value></data>
+  <data name="Edit_WaveformTitle" xml:space="preserve"><value>Dalga formu</value></data>
+  <data name="Edit_WaveformHint" xml:space="preserve"><value>Kesimler renkli bölgelerle işaretlidir; dalga formuna tıklayınca o anı dinlersiniz.</value></data>
+  <data name="Edit_WaveformLoading" xml:space="preserve"><value>Dalga formu hazırlanıyor…</value></data>
+  <data name="Edit_WaveformEmpty" xml:space="preserve"><value>Dalga formu için bir kayıt seçin.</value></data>
   <data name="Edit_Export" xml:space="preserve"><value>Dışa aktar</value></data>
   <data name="Edit_ExportTip" xml:space="preserve"><value>Orijinalin yanına _duzenlenmis ekiyle yeni bir dosya yazar; orijinal dosya değişmez.</value></data>
   <data name="Edit_RevealExport" xml:space="preserve"><value>Klasörde göster</value></data>

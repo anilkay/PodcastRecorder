@@ -278,6 +278,7 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
         Stems = value is null ? [] : FindStems(value);
         SelectedEncoder = DefaultEncoder(value);
         ExportCommand.NotifyCanExecuteChanged();
+        ResetWaveform(value);
     }
 
     /// <summary>Picks the newest recording in the recording folder, so the tab opens ready to use.</summary>
@@ -340,6 +341,7 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _work?.Cancel();
+        _waveformWork?.Cancel();
         _preview.Stop();
     }
 }

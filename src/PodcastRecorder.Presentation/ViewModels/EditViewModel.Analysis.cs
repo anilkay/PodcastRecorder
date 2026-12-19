@@ -35,6 +35,7 @@ public partial class EditViewModel
         StopPreview();
         IsAnalyzing = true;
         Cuts.Clear();
+        InvalidateWaveform();
         SummaryText = null;
         Progress = 0;
         Status = Loc.T("Edit_FindingSilences");
@@ -75,6 +76,7 @@ public partial class EditViewModel
             _whisperProblem = result.WhisperProblem;
             var regions = result.Regions;
             _length = result.Length;
+            if (WaveformLength <= TimeSpan.Zero) WaveformLength = result.Length;
             AnalyzedPath = path;
             foreach (var region in regions) Cuts.Add(new CutItemViewModel(region, this));
             CutsChanged();
@@ -130,6 +132,7 @@ public partial class EditViewModel
     internal void CutsChanged()
     {
         if (_bulkChange) return;
+        InvalidateWaveform();
         ExportCommand.NotifyCanExecuteChanged();
         if (AnalyzedPath is null)
         {

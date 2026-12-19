@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:PodcastRecorder.App.Localization"
              xmlns:vm="clr-namespace:PodcastRecorder.App.ViewModels;assembly=PodcastRecorder.Presentation"
+             xmlns:controls="clr-namespace:PodcastRecorder.App.Controls"
              xmlns:services="clr-namespace:PodcastRecorder.App.Services">
                 <Border Style="{StaticResource PanelBorder}">
                     <DockPanel>
@@ -121,6 +122,31 @@
                                      Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,0,0,6"
                                    Foreground="{DynamicResource MutedTextBrush}" />
+
+                        <!-- Waveform: cut regions are shaded; click to hear that moment -->
+                        <Border DockPanel.Dock="Top" Style="{StaticResource SubPanelBorder}" Margin="0,0,0,6" Padding="8,6">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding WaveformPositionText}" FontFamily="Consolas"
+                                               Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:T Edit_WaveformTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Text="{loc:T Edit_WaveformHint}" Margin="10,0,0,0" Foreground="{DynamicResource MutedTextBrush}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                                <Grid Height="72">
+                                    <controls:AudioWaveform Peaks="{Binding WaveformPeaks}" Cuts="{Binding Cuts}"
+                                                            Duration="{Binding WaveformLength}" Position="{Binding WaveformCursor}"
+                                                            Revision="{Binding WaveformRevision}" SeekCommand="{Binding PreviewAtCommand}"
+                                                            Stroke="{DynamicResource AccentBrush}" CursorBrush="{DynamicResource RecordBrush}" />
+                                    <TextBlock Text="{loc:T Edit_WaveformLoading}" Foreground="{DynamicResource MutedTextBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                                               Visibility="{Binding IsWaveformLoading, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="{loc:T Edit_WaveformEmpty}" Foreground="{DynamicResource MutedTextBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                                               Visibility="{Binding IsWaveformEmpty, Converter={StaticResource BoolToVisibility}}" />
+                                </Grid>
+                            </DockPanel>
+                        </Border>
 
                         <!-- Selection, time saved and export bar -->
                         <Border DockPanel.Dock="Bottom" Style="{StaticResource SubPanelBorder}" Margin="0,8,0,0">
