@@ -1,5 +1,4 @@
 using PodcastRecorder.Audio.Editing;
-using PodcastRecorder.Audio.Sources;
 using PodcastRecorder.Speech.Fillers;
 
 namespace PodcastRecorder.Speech.Editing;
@@ -54,9 +53,8 @@ public static class CutAnalyzer
 
         var (length, silences) = await Task.Run(() =>
         {
-            TimeSpan total;
-            using (var reader = AudioFiles.Open(path)) total = reader.TotalTime;
-            return (total, SilenceDetector.DetectFile(path, options.Silence, silenceProgress, cancellationToken, options.ReduceNoise));
+            var silence = SilenceDetector.DetectFileWithLength(path, options.Silence, silenceProgress, cancellationToken, options.ReduceNoise);
+            return (silence.Length, silence.Regions);
         }, cancellationToken);
         var found = silences.ToList();
         IReadOnlyList<TimeRange>? words = null;

@@ -20,6 +20,9 @@ public sealed class SilenceOptions
     public TimeSpan Window { get; init; } = TimeSpan.FromMilliseconds(20);
 }
 
+/// <summary>The length of a recording and the pauses found in it.</summary>
+public sealed record SilenceFile(TimeSpan Length, IReadOnlyList<CutRegion> Regions);
+
 /// <summary>Finds long pauses in a recording by its RMS level in short windows.</summary>
 public static class SilenceDetector
 {
@@ -28,12 +31,23 @@ public static class SilenceDetector
     /// <summary>Reads the whole file on the calling thread; call it from a background task.</summary>
     public static IReadOnlyList<CutRegion> DetectFile(
         string path, SilenceOptions options, IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default, bool reduceNoise = false) =>
+        DetectFileWithLength(path, options, progress, cancellationToken, reduceNoise).Regions;
+
+    /// <summary>
+    /// Reads the whole file once and returns its length with the pauses found, so callers that
+    /// need both (the cut analyser) do not open and decode the recording twice.
+    /// </summary>
+    public static SilenceFile DetectFileWithLength(
+        string path, SilenceOptions options, IProgress<double>? progress = null,
         CancellationToken cancellationToken = default, bool reduceNoise = false)
     {
         using var reader = AudioFiles.Open(path);
         var source = reduceNoise ? FormatConversion.ToMixFormat(reader.ToSampleProvider()) : reader.ToSampleProvider();
         using var denoised = reduceNoise ? new DenoisedFile(source) : null;
-        return Detect((ISampleProvider?)denoised ?? source, options, reader.TotalTime, progress, cancellationToken);
+        var length = reader.TotalTime;
+        var regions = Detect((ISampleProvider?)denoised ?? source, options, length, progress, cancellationToken);
+        return new SilenceFile(length, regions);
     }
 
     /// <summary>
