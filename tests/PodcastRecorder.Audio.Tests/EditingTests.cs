@@ -46,6 +46,20 @@ public class SilenceDetectorTests
     }
 
     [Fact]
+    public void DetectFileWithLength_returns_the_recording_length_with_its_pauses()
+    {
+        using var file = Synth.Tone(1).Then(Synth.Silence(2)).Then(Synth.Tone(1)).WriteTemp();
+
+        var result = SilenceDetector.DetectFileWithLength(file.Path, new SilenceOptions());
+
+        Assert.Equal(4, result.Length.TotalSeconds, 1);
+        var region = Assert.Single(result.Regions);
+        Assert.Equal(CutKind.Silence, region.Kind);
+        Assert.Equal(1.15, region.Start.TotalSeconds, 0.021);
+        Assert.Equal(2.85, region.End.TotalSeconds, 0.021);
+    }
+
+    [Fact]
     public void The_kept_gap_is_configurable()
     {
         var audio = Synth.Tone(1).Then(Synth.Silence(2)).Then(Synth.Tone(1));
