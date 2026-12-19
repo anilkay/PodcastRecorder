@@ -42,7 +42,8 @@ public static class EditPreview
         var edited = new List<float>(filled);
         var local = cut with { Start = cut.Start - start, End = cut.End - start };
         CutRenderer.Render(new ArraySource(clip, filled), [local], crossfade ?? EditExporter.DefaultCrossfade,
-            filled / AudioFormat.Channels, (buffer, offset, count) => edited.AddRange(buffer.AsSpan(offset, count)));
+            filled / AudioFormat.Channels, (buffer, offset, count) => edited.AddRange(buffer.AsSpan(offset, count)),
+            cancellationToken: cancellationToken);
         return [.. edited];
     }
 

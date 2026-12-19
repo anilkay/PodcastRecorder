@@ -54,13 +54,13 @@ public sealed class AudioWaveform : FrameworkElement
 
     public IReadOnlyList<float>? Peaks
     {
-        get => (IReadOnlyList<float>?)GetValue(PeaksProperty);
+        get => GetValue(PeaksProperty) as IReadOnlyList<float>;
         set => SetValue(PeaksProperty, value);
     }
 
     public IEnumerable<CutItemViewModel>? Cuts
     {
-        get => (IEnumerable<CutItemViewModel>?)GetValue(CutsProperty);
+        get => GetValue(CutsProperty) as IEnumerable<CutItemViewModel>;
         set => SetValue(CutsProperty, value);
     }
 
@@ -85,19 +85,19 @@ public sealed class AudioWaveform : FrameworkElement
 
     public Brush? Stroke
     {
-        get => (Brush?)GetValue(StrokeProperty);
+        get => GetValue(StrokeProperty) as Brush;
         set => SetValue(StrokeProperty, value);
     }
 
     public Brush? CursorBrush
     {
-        get => (Brush?)GetValue(CursorBrushProperty);
+        get => GetValue(CursorBrushProperty) as Brush;
         set => SetValue(CursorBrushProperty, value);
     }
 
     public ICommand? SeekCommand
     {
-        get => (ICommand?)GetValue(SeekCommandProperty);
+        get => GetValue(SeekCommandProperty) as ICommand;
         set => SetValue(SeekCommandProperty, value);
     }
 

@@ -111,14 +111,21 @@ public partial class EditViewModel
     {
         _waveformWork?.Cancel();
         _waveformWork = null;
-        bool load = path is not null && File.Exists(path);
-        IsWaveformFailed = path is not null && !load;
+        IsWaveformLoading = false;
+        IsWaveformFailed = false;
         WaveformPeaks = [];
         WaveformLength = TimeSpan.Zero;
         WaveformCursor = 0;
-        IsWaveformLoading = load;
         InvalidateWaveform();
-        if (load) _ = LoadWaveformAsync(path!);
+        if (path is null) return;
+        if (!File.Exists(path))
+        {
+            IsWaveformFailed = true;
+            return;
+        }
+
+        IsWaveformLoading = true;
+        _ = LoadWaveformAsync(path);
     }
 
     private async Task LoadWaveformAsync(string path)
