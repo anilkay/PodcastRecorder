@@ -78,7 +78,10 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
         IntroPath = ExistingFile(settings.IntroPath);
         OutroPath = ExistingFile(settings.OutroPath);
         SelectedAutoEncoder = EncoderCatalog.Find(settings.AutoEncoderId);
-        _preview.Ended += (_, _) => _ui.Post(_ => IsPreviewing = false, null);
+        _preview.Ended += (_, _) => _ui.Post(_ =>
+        {
+            if (!_preview.IsPlaying) IsPreviewing = false;
+        }, null);
     }
 
     public static IReadOnlyList<EncoderOption> Encoders => EncoderCatalog.All;
@@ -272,12 +275,14 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
 
     partial void OnSourcePathChanged(string? value)
     {
+        StopPreview();
         Cuts.Clear();
         AnalyzedPath = null;
         SummaryText = null;
         Stems = value is null ? [] : FindStems(value);
         SelectedEncoder = DefaultEncoder(value);
         ExportCommand.NotifyCanExecuteChanged();
+        ResetWaveform(value);
     }
 
     /// <summary>Picks the newest recording in the recording folder, so the tab opens ready to use.</summary>
@@ -340,6 +345,8 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _work?.Cancel();
+        _waveformWork?.Cancel();
+        CancelPreview();
         _preview.Stop();
     }
 }
