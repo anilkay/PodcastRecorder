@@ -144,6 +144,9 @@
                                     <TextBlock Text="{loc:T Edit_WaveformEmpty}" Foreground="{DynamicResource MutedTextBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                                Visibility="{Binding IsWaveformEmpty, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="{loc:T Edit_WaveformFailed}" Foreground="{DynamicResource MutedTextBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                                               Visibility="{Binding IsWaveformFailed, Converter={StaticResource BoolToVisibility}}" />
                                 </Grid>
                             </DockPanel>
                         </Border>

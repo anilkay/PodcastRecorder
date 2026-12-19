@@ -139,6 +139,9 @@
                                     <TextBlock Text="{loc:T Edit_WaveformEmpty}" Classes="muted"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                                IsVisible="{Binding IsWaveformEmpty}" />
+                                    <TextBlock Text="{loc:T Edit_WaveformFailed}" Classes="muted"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                                               IsVisible="{Binding IsWaveformFailed}" />
                                 </Grid>
                             </DockPanel>
                         </Border>

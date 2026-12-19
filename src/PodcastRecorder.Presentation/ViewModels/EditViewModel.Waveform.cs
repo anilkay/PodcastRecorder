@@ -12,6 +12,7 @@ public partial class EditViewModel
     private TimeSpan _waveformLength;
     private double _waveformCursor;
     private bool _isWaveformLoading;
+    private bool _isWaveformFailed;
     private int _waveformRevision;
 
     /// <summary>Peak envelope from 0 to 1 for the source recording.</summary>
@@ -66,9 +67,22 @@ public partial class EditViewModel
         }
     }
 
+    /// <summary>The selected recording's waveform could not be read.</summary>
+    public bool IsWaveformFailed
+    {
+        get => _isWaveformFailed;
+        private set
+        {
+            if (_isWaveformFailed == value) return;
+            _isWaveformFailed = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsWaveformEmpty));
+        }
+    }
+
     public bool HasWaveform => WaveformPeaks.Count > 0 && WaveformLength > TimeSpan.Zero;
 
-    public bool IsWaveformEmpty => !IsWaveformLoading && !HasWaveform;
+    public bool IsWaveformEmpty => !IsWaveformLoading && !IsWaveformFailed && !HasWaveform;
 
     /// <summary>Bumped whenever the cut regions change so the waveform redraws.</summary>
     public int WaveformRevision
@@ -97,14 +111,14 @@ public partial class EditViewModel
     {
         _waveformWork?.Cancel();
         _waveformWork = null;
+        bool load = path is not null && File.Exists(path);
+        IsWaveformFailed = path is not null && !load;
         WaveformPeaks = [];
         WaveformLength = TimeSpan.Zero;
         WaveformCursor = 0;
-        IsWaveformLoading = false;
+        IsWaveformLoading = load;
         InvalidateWaveform();
-        if (path is null || !File.Exists(path)) return;
-        IsWaveformLoading = true;
-        _ = LoadWaveformAsync(path);
+        if (load) _ = LoadWaveformAsync(path!);
     }
 
     private async Task LoadWaveformAsync(string path)
@@ -117,16 +131,18 @@ public partial class EditViewModel
             if (work.IsCancellationRequested || !ReferenceEquals(_waveformWork, work)) return;
             WaveformLength = waveform.Length;
             WaveformPeaks = waveform.Peaks;
+            if (!HasWaveform) IsWaveformFailed = true;
             InvalidateWaveform();
         }
         catch (OperationCanceledException)
         {
             // The source changed while the waveform was being read.
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
-                                       or NotSupportedException or ArgumentException or DllNotFoundException or BadImageFormatException)
+        catch (Exception)
         {
             // No waveform for an unreadable file; the edit list still works.
+            if (work.IsCancellationRequested || !ReferenceEquals(_waveformWork, work)) return;
+            IsWaveformFailed = true;
         }
         finally
         {
@@ -167,15 +183,26 @@ public partial class EditViewModel
             SetWaveformCursor(position);
         }
 
+        var (request, work) = StartPreview();
         try
         {
-            var clip = await Task.Run(() => EditPreview.Render(path, new TimeRange(position, position), withCut: false), CancellationToken.None);
+            var clip = await Task.Run(
+                () => EditPreview.Render(path, new TimeRange(position, position), withCut: false, cancellationToken: work.Token), work.Token);
+            if (!IsCurrentPreview(request, work)) return;
             _preview.Play(clip);
             IsPreviewing = true;
         }
+        catch (OperationCanceledException)
+        {
+            // A newer click replaced this preview.
+        }
         catch (Exception ex)
         {
-            Status = Loc.F("Edit_PreviewFailed", ex.Message);
+            if (IsCurrentPreview(request, work)) Status = Loc.F("Edit_PreviewFailed", ex.Message);
+        }
+        finally
+        {
+            FinishPreview(work);
         }
     }
 }

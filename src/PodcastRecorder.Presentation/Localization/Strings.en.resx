@@ -321,6 +321,7 @@ shown in each pad&apos;s corner)
   <data name="Edit_WaveformHint" xml:space="preserve"><value>Cuts are marked with coloured bands; click the waveform to listen there.</value></data>
   <data name="Edit_WaveformLoading" xml:space="preserve"><value>Preparing waveform…</value></data>
   <data name="Edit_WaveformEmpty" xml:space="preserve"><value>Choose a recording to see its waveform.</value></data>
+  <data name="Edit_WaveformFailed" xml:space="preserve"><value>The waveform could not be read from this recording.</value></data>
   <data name="Edit_Export" xml:space="preserve"><value>Export</value></data>
   <data name="Edit_ExportTip" xml:space="preserve"><value>Writes a new file next to the original with _duzenlenmis added to its name; the original is not changed.</value></data>
   <data name="Edit_RevealExport" xml:space="preserve"><value>Show in folder</value></data>

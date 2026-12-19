@@ -78,7 +78,10 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
         IntroPath = ExistingFile(settings.IntroPath);
         OutroPath = ExistingFile(settings.OutroPath);
         SelectedAutoEncoder = EncoderCatalog.Find(settings.AutoEncoderId);
-        _preview.Ended += (_, _) => _ui.Post(_ => IsPreviewing = false, null);
+        _preview.Ended += (_, _) => _ui.Post(_ =>
+        {
+            if (!_preview.IsPlaying) IsPreviewing = false;
+        }, null);
     }
 
     public static IReadOnlyList<EncoderOption> Encoders => EncoderCatalog.All;
@@ -272,6 +275,7 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
 
     partial void OnSourcePathChanged(string? value)
     {
+        StopPreview();
         Cuts.Clear();
         AnalyzedPath = null;
         SummaryText = null;
@@ -342,6 +346,7 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
     {
         _work?.Cancel();
         _waveformWork?.Cancel();
+        CancelPreview();
         _preview.Stop();
     }
 }
