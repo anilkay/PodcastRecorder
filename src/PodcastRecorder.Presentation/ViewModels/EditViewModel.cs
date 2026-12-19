@@ -13,13 +13,13 @@ using PodcastRecorder.Audio.Sources;
 
 namespace PodcastRecorder.App.ViewModels;
 
+public sealed record EditViewModelSources(
+    Func<string> RecordingFolder, Func<string> WhisperModel, Func<string> Language, Func<bool> IsOutputRunning);
+
 /// <summary>
 /// "Düzenle": finds long silences and filler sounds in a recording, lets the user pick which go,
 /// previews them and writes an edited copy next to the original (and its tracks, in sync).
 /// </summary>
-public sealed record EditViewModelSources(
-    Func<string> RecordingFolder, Func<string> WhisperModel, Func<string> Language, Func<bool> IsOutputRunning);
-
 public sealed partial class EditViewModel : ObservableObject, IDisposable
 {
     private readonly EditSettings _settings;

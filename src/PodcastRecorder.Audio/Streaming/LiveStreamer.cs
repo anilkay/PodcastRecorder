@@ -227,14 +227,14 @@ public sealed class LiveStreamer : IProgramSink
         Exception? failure = null;
         bool reconnect = false; // false when the break came from StopAsync closing things
         byte[] pcm = [];
-        await foreach (var block in queue.Reader.ReadAllAsync(CancellationToken.None).WithCancellation(CancellationToken.None).ConfigureAwait(false))
+        await foreach (var block in queue.Reader.ReadAllAsync().ConfigureAwait(false))
         {
             try
             {
                 if (failure is null)
                 {
                     int bytes = PcmConversion.ToPcm16(block.Samples.AsSpan(0, block.Length), ref pcm);
-                    await encoder.WriteAsync(pcm.AsMemory(0, bytes), CancellationToken.None).ConfigureAwait(false);
+                    encoder.Write(pcm, 0, bytes);
                 }
             }
             catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
@@ -261,7 +261,7 @@ public sealed class LiveStreamer : IProgramSink
 
         try
         {
-            await encoder.DisposeAsync().ConfigureAwait(false);
+            encoder.Dispose();
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
         {
