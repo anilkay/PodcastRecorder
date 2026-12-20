@@ -1,66 +1,138 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:PodcastRecorder.App.ViewModels"
-             xmlns:loc="using:PodcastRecorder.App.Localization"
-             x:Class="PodcastRecorder.App.Views.PlaylistPanel"
-             x:DataType="vm:PlaylistViewModel">
-            <Border Classes="panel">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="{loc:T Main_CalmaListesi}" Classes="title" />
-                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                <Button Classes="ghost" Content="{loc:T Main_Cal, Prefix='▶ '}" Command="{Binding PlayCommand}" ToolTip.Tip="{loc:T Main_SeciliSarkiyiCalF5}" />
-                                <Button Classes="ghost" Content="{loc:T Main_Durdur, Prefix='■ '}" Command="{Binding StopCommand}" ToolTip.Tip="{loc:T Main_MuzigiDurdurF6}" />
-                                <Button Classes="ghost" Content="{loc:T Main_Sonraki, Prefix='⏭ '}" Command="{Binding NextCommand}" ToolTip.Tip="{loc:T Main_SonrakiSarkiF7}" />
-                                <Button Classes="ghost" Content="{loc:T Main_Ekle2}" Command="{Binding BrowseCommand}" />
-                                <Button Classes="ghost" Content="↑" Command="{Binding MoveUpCommand}" ToolTip.Tip="{loc:T Main_YukariTasi}" />
-                                <Button Classes="ghost" Content="↓" Command="{Binding MoveDownCommand}" ToolTip.Tip="{loc:T Main_AsagiTasi}" />
-                                <Button Classes="ghost" Content="{loc:T Main_Kaldir}" Command="{Binding RemoveCommand}" />
-                                <Button Classes="ghost" Content="{loc:T Main_Temizle}" Command="{Binding ClearCommand}" Margin="0" />
-                            </WrapPanel>
-                            <Border DockPanel.Dock="Bottom" Classes="subpanel" Padding="10,8" Margin="0,8,0,0">
-                                <StackPanel>
-                                    <ProgressBar Classes="thin" Value="{Binding Progress}" />
-                                    <DockPanel Margin="0,6,0,0">
-                                        <CheckBox DockPanel.Dock="Right" Content="{loc:T Main_BitinceSonrakineGec}" IsChecked="{Binding AutoAdvance}" />
-                                        <TextBlock Text="{Binding PositionText}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
-                                                ToolTip.Tip="{loc:T Main_SarkilarArasindaBindirmeSuresi0}">
-                                        <TextBlock Text="{loc:T Main_Crossfade}" Classes="label" Margin="0,0,8,0" />
-                                        <Slider Minimum="0" Maximum="10" Value="{Binding CrossfadeSeconds}" Width="140"
-                                                IsSnapToTickEnabled="True" TickFrequency="0.5" SmallChange="0.5" LargeChange="1" />
-                                        <TextBlock Text="{Binding CrossfadeSeconds, StringFormat={loc:T Main_SecondsFormat}}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="6,0,0,0" />
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding ErrorMessage}" Classes="error" />
-                                </StackPanel>
-                            </Border>
-                            <Grid>
-                                <ListBox x:Name="PlaylistList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
-                                         DragDrop.AllowDrop="True" DoubleTapped="PlaylistList_DoubleTapped">
-                                    <ListBox.KeyBindings>
-                                        <KeyBinding Gesture="Enter" Command="{Binding PlayCommand}" />
-                                        <KeyBinding Gesture="Delete" Command="{Binding RemoveCommand}" />
-                                    </ListBox.KeyBindings>
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:PlaylistItemViewModel">
-                                            <StackPanel Orientation="Horizontal" Margin="0,1" ToolTip.Tip="{Binding FilePath}">
-                                                <TextBlock Text="▶ " Foreground="{DynamicResource AccentBrush}" IsVisible="{Binding IsPlaying}" />
-                                                <TextBlock Text="{Binding Title}" Classes.playing="{Binding IsPlaying}">
-                                                    <TextBlock.Styles>
-                                                        <Style Selector="TextBlock.playing">
-                                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                                                        </Style>
-                                                    </TextBlock.Styles>
-                                                </TextBlock>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                                <TextBlock Text="{loc:T Playlist_Empty}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False"
-                                           IsVisible="{Binding !Items.Count}" />
-                            </Grid>
-                        </DockPanel>
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:PodcastRecorder.App.ViewModels"
+    xmlns:loc="using:PodcastRecorder.App.Localization"
+    x:Class="PodcastRecorder.App.Views.PlaylistPanel"
+    x:DataType="vm:PlaylistViewModel">
+    <Border Classes="panel">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <Button DockPanel.Dock="Right" Classes="accent" Content="{loc:T Main_Ekle2, Prefix='+ '}" Command="{Binding BrowseCommand}" Margin="0" MinHeight="30" />
+                <Button DockPanel.Dock="Right" Classes="ghost" Content="{loc:T Studio_Undo}" Command="{Binding UndoRemovalCommand}"
+                    IsVisible="{Binding CanUndoRemoval}" ToolTip.Tip="{loc:T Studio_UndoTip}" Padding="6,3" Margin="0,0,6,0" />
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Viewbox Width="19" Height="19" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="M3 5 H14 M3 10 H12 M3 15 H9 M18 17 V6 L22 8 M18 17 A3 3 0 1 1 12 17 A3 3 0 1 1 18 17" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Text="{loc:T Main_CalmaListesi}" Classes="title" Margin="8,0,0,0" FontSize="15" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="7" Margin="8,0,0,0" Padding="7,2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Items.Count}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource AccentBrush}" />
                     </Border>
+                </StackPanel>
+            </DockPanel>
+            <Border DockPanel.Dock="Top" Classes="subpanel" Padding="4,1" Margin="0,0,0,8">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Classes="ghost" Command="{Binding MoveUpCommand}" AutomationProperties.Name="{loc:T Main_YukariTasi}" ToolTip.Tip="{loc:T Main_YukariTasi}" MinWidth="30" Padding="5" Margin="0">
+                            <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M5 11 L12 4 L19 11 M12 4 V20" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button Classes="ghost" Command="{Binding MoveDownCommand}" AutomationProperties.Name="{loc:T Main_AsagiTasi}" ToolTip.Tip="{loc:T Main_AsagiTasi}" MinWidth="30" Padding="5" Margin="0">
+                            <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M5 13 L12 20 L19 13 M12 20 V4" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Border Classes="divider" Margin="5,6" />
+                        <Button Classes="ghost" Command="{Binding RemoveCommand}" AutomationProperties.Name="{loc:T Main_Kaldir}" ToolTip.Tip="{loc:T Main_Kaldir}" MinWidth="30" Padding="5" Margin="0">
+                            <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M3 6 H21 M9 6 V3 H15 V6 M6 6 L7 21 H17 L18 6 M10 10 V17 M14 10 V17" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button Classes="ghost" Command="{Binding ClearCommand}" AutomationProperties.Name="{loc:T Main_Temizle}" ToolTip.Tip="{loc:T Main_Temizle}" MinWidth="30" Padding="5" Margin="0">
+                            <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M3 5 H20 M3 11 H12 M3 17 H9 M15 14 L21 20 M21 14 L15 20" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Classes="ghost" Command="{Binding PlayCommand}" AutomationProperties.Name="{loc:T Main_SeciliSarkiyiCalF5}" ToolTip.Tip="{loc:T Main_SeciliSarkiyiCalF5}" MinWidth="30" Padding="5" Margin="0">
+                            <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M6 4 L19 12 L6 20 Z" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button Classes="ghost" Command="{Binding StopCommand}" AutomationProperties.Name="{loc:T Main_MuzigiDurdurF6}" ToolTip.Tip="{loc:T Main_MuzigiDurdurF6}" MinWidth="30" Padding="5" Margin="0">
+                            <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M5 5 H19 V19 H5 Z" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button Classes="ghost" Command="{Binding NextCommand}" AutomationProperties.Name="{loc:T Main_SonrakiSarkiF7}" ToolTip.Tip="{loc:T Main_SonrakiSarkiF7}" MinWidth="30" Padding="5" Margin="0">
+                            <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M5 5 L15 12 L5 19 Z M19 5 V19" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Classes="error" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <ProgressBar Classes="thin" Value="{Binding Progress}" />
+                <DockPanel Margin="0,5,0,0">
+                    <CheckBox DockPanel.Dock="Right" Content="{loc:T Main_BitinceSonrakineGec}" IsChecked="{Binding AutoAdvance}" MinHeight="26" />
+                    <TextBlock Text="{Binding PositionText}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" FontSize="12" />
+                </DockPanel>
+                <DockPanel ToolTip.Tip="{loc:T Main_SarkilarArasindaBindirmeSuresi0}">
+                    <TextBlock DockPanel.Dock="Left" Text="{loc:T Main_Crossfade}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding CrossfadeSeconds, StringFormat={loc:T Main_SecondsFormat}}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <Slider Minimum="0" Maximum="10" Value="{Binding CrossfadeSeconds}" Margin="0,-9" AutomationProperties.Name="{loc:T Main_Crossfade}"
+                        IsSnapToTickEnabled="True" TickFrequency="0.5" SmallChange="0.5" LargeChange="1" />
+                </DockPanel>
+            </StackPanel>
+            <Grid>
+                <ListBox Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    x:Name="PlaylistList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                    DragDrop.AllowDrop="True" DoubleTapped="PlaylistList_DoubleTapped">
+                    <ListBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding PlayCommand}" />
+                        <KeyBinding Gesture="Delete" Command="{Binding RemoveCommand}" />
+                    </ListBox.KeyBindings>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PlaylistItemViewModel">
+                            <DockPanel Margin="0,3" ToolTip.Tip="{Binding FilePath}">
+                                <TextBlock Text="▶ " Foreground="{DynamicResource AccentBrush}" IsVisible="{Binding IsPlaying}" />
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Classes.playing="{Binding IsPlaying}">
+                                    <TextBlock.Styles>
+                                        <Style Selector="TextBlock.playing">
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                        </Style>
+                                    </TextBlock.Styles>
+                                </TextBlock>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Grid IsHitTestVisible="False" RowDefinitions="*,Auto,*">
+                    <StackPanel Grid.Row="1" IsHitTestVisible="False" IsVisible="{Binding !Items.Count}">
+                        <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="14" Width="34" Height="34" HorizontalAlignment="Center">
+                            <Viewbox Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M2 10 V14 M6 6 V18 M10 2 V22 M14 7 V17 M18 4 V20 M22 10 V14" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Border>
+                        <TextBlock Text="{loc:T Studio_Drop}" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </DockPanel>
+    </Border>
 </UserControl>

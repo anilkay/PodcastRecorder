@@ -28,6 +28,10 @@ public partial class ChannelStripViewModel : ObservableObject
     /// <summary>Gives the title in the current language, so it follows a language switch.</summary>
     public Func<string>? NameSource { get; init; }
 
+    public Func<string>? ShortcutSource { get; init; }
+
+    public string? ShortcutHint => ShortcutSource?.Invoke();
+
     /// <summary>The number of a microphone strip ("Mikrofon 2"); 0 for other channels.</summary>
     public int MicrophoneNumber { get; init; }
     /// <summary>The input device behind a microphone strip.</summary>

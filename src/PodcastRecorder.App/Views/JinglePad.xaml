@@ -1,109 +1,134 @@
 <UserControl x:Class="PodcastRecorder.App.Views.JinglePad"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:loc="clr-namespace:PodcastRecorder.App.Localization"
-             xmlns:vm="clr-namespace:PodcastRecorder.App.ViewModels;assembly=PodcastRecorder.Presentation"
-             xmlns:services="clr-namespace:PodcastRecorder.App.Services">
-            <Border Style="{StaticResource PanelBorder}">
-                        <DockPanel>
-                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE710;" Content="{loc:T Main_Sekme}"
-                                            Command="{Binding NewBankCommand}" ToolTip="{loc:T Main_YeniJingleSekmesi}" />
-                                    <Button Style="{StaticResource GhostButton}" services:ButtonAssist.Icon="&#xE74D;" Content="{loc:T Main_Sil}"
-                                            Command="{Binding RemoveBankCommand}" ToolTip="{loc:T Main_SekmeyiSil}" />
-                                    <Button Style="{StaticResource DangerButton}" services:ButtonAssist.Icon="&#xE71A;" Content="{loc:T Main_TumunuDurdur}"
-                                            Command="{Binding StopAllCommand}" Margin="4,0,0,0" ToolTip="{loc:T Main_CalanButunJingleLariDurdur}" />
-                                </StackPanel>
-                                <TextBlock Text="{loc:T Main_JinglePaneli}" Style="{StaticResource PanelTitle}" Margin="0" VerticalAlignment="Center"
-                                           ToolTip="{loc:T Main_TiklaYaDaKosedekiTusa}" />
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:PodcastRecorder.App.Localization"
+    xmlns:vm="clr-namespace:PodcastRecorder.App.ViewModels;assembly=PodcastRecorder.Presentation"
+    xmlns:services="clr-namespace:PodcastRecorder.App.Services">
+    <Border Style="{StaticResource PanelBorder}">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" services:ButtonAssist.Icon="&#xE71A;" Content="{loc:T Main_TumunuDurdur}" Command="{Binding StopAllCommand}" MinHeight="30"
+                    Margin="0" Padding="8,4" ToolTip="{loc:T Main_CalanButunJingleLariDurdur}" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Viewbox Width="19" Height="19" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Canvas>
+                    </Viewbox>
+                    <TextBlock Text="{loc:T Studio_Jingles}" Style="{StaticResource PanelTitle}" Margin="8,0,0,0" FontSize="15" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <ToggleButton x:Name="EditBank" DockPanel.Dock="Right" AutomationProperties.Name="{loc:T Studio_EditBank}" ToolTip="{loc:T Studio_EditBank}" Padding="6,4" Margin="0" MinWidth="32">
+                    <Viewbox Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M4 16 L17 3 L21 7 L8 20 L3 21 Z M14 6 L18 10" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </ToggleButton>
+                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Command="{Binding NewBankCommand}" AutomationProperties.Name="{loc:T Main_YeniJingleSekmesi}" ToolTip="{loc:T Main_YeniJingleSekmesi}" Margin="4,0">
+                    <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M4 12 H20 M12 4 V20" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+                <ComboBox ItemsSource="{Binding Banks}" SelectedItem="{Binding SelectedBank}" DisplayMemberPath="Name"
+                    HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:T Studio_Bank}" />
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource ErrorText}">
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource SubPanelBorder}" Visibility="{Binding IsChecked, ElementName=EditBank, Converter={StaticResource BoolToVisibility}}" Padding="8" Margin="0,0,0,4">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="{loc:T Main_Sil}" Command="{Binding RemoveBankCommand}" Margin="6,0,0,0" ToolTip="{loc:T Main_SekmeyiSil}" />
+                                <TextBox Text="{Binding SelectedBank.Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:T Main_Ad}" />
                             </DockPanel>
-                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Style="{StaticResource ErrorText}" />
-                            <TabControl ItemsSource="{Binding Banks}" SelectedItem="{Binding SelectedBank}">
-                                <TabControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Name}" />
-                                    </DataTemplate>
-                                </TabControl.ItemTemplate>
-                                <TabControl.ContentTemplate>
-                                    <DataTemplate>
-                                        <DockPanel Margin="0,6,0,0">
-                                            <Border DockPanel.Dock="Top" Style="{StaticResource SubPanelBorder}" Padding="8,5" Margin="0,0,0,6">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{loc:T Main_Ad}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="96" Margin="0,0,10,0" />
-                                                    <TextBlock Text="{loc:T Main_Satir}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                    <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Rows}"
-                                                              Width="68" Margin="0,0,10,0" />
-                                                    <TextBlock Text="{loc:T Main_Sutun}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                    <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Columns}"
-                                                              Width="68" />
-                                                </StackPanel>
-                                            </Border>
-                                            <ItemsControl ItemsSource="{Binding Cells}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <UniformGrid Rows="{Binding Rows}" Columns="{Binding Columns}" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Button Command="{Binding ToggleCommand}" AllowDrop="True" Margin="3"
-                                                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                                                                DragOver="FileDrop_DragOver" Drop="JingleCell_Drop" ToolTip="{Binding FilePath}">
-                                                            <Button.ContextMenu>
-                                                                <ContextMenu>
-                                                                    <MenuItem Header="{loc:T Main_DosyaSec}" Command="{Binding BrowseCommand}" />
-                                                                    <MenuItem Header="{loc:T Main_Temizle}" Command="{Binding ClearCommand}" />
-                                                                </ContextMenu>
-                                                            </Button.ContextMenu>
-                                                            <Button.Template>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border x:Name="Cell" CornerRadius="8" BorderThickness="1"
-                                                                            BorderBrush="{DynamicResource BtnBorderBrush}" Background="{DynamicResource BtnBackgroundBrush}" Padding="6">
-                                                                        <Grid>
-                                                                            <Border x:Name="KeyPill" Background="{DynamicResource SubPanelBrush}" CornerRadius="4"
-                                                                                    Padding="4,1" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                                                                <TextBlock x:Name="KeyLabel" Text="{Binding Shortcut}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold"
-                                                                                           Foreground="{DynamicResource MutedTextBrush}" />
-                                                                            </Border>
-                                                                            <TextBlock x:Name="Label" Text="{Binding Title}" TextWrapping="Wrap" TextAlignment="Center"
-                                                                                       FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,12,0,0" />
-                                                                        </Grid>
-                                                                    </Border>
-                                                                    <ControlTemplate.Triggers>
-                                                                        <DataTrigger Binding="{Binding HasFile}" Value="False">
-                                                                            <Setter TargetName="Cell" Property="Background" Value="{DynamicResource SubPanelBrush}" />
-                                                                            <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
-                                                                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-                                                                            <Setter TargetName="Label" Property="FontWeight" Value="Normal" />
-                                                                        </DataTrigger>
-                                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                                            <Setter TargetName="Cell" Property="Background" Value="{DynamicResource BtnHoverBrush}" />
-                                                                        </Trigger>
-                                                                        <Trigger Property="IsPressed" Value="True">
-                                                                            <Setter TargetName="Cell" Property="Background" Value="{DynamicResource BtnPressedBrush}" />
-                                                                        </Trigger>
-                                                                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                                                                            <Setter TargetName="Cell" Property="Background" Value="{DynamicResource AccentFillBrush}" />
-                                                                            <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource AccentFillBrush}" />
-                                                                            <Setter TargetName="KeyPill" Property="Background" Value="{DynamicResource AccentFillPressedBrush}" />
-                                                                            <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                                                                            <Setter TargetName="KeyLabel" Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                                                                            <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
-                                                                        </DataTrigger>
-                                                                    </ControlTemplate.Triggers>
-                                                                </ControlTemplate>
-                                                            </Button.Template>
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </DockPanel>
-                                    </DataTemplate>
-                                </TabControl.ContentTemplate>
-                            </TabControl>
-                        </DockPanel>
+                            <WrapPanel Margin="0,6,0,0">
+                                <TextBlock Text="{loc:T Main_Satir}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding SelectedBank.Rows}" AutomationProperties.Name="{loc:T Main_Satir}" MinWidth="0" Width="64" Margin="0,0,10,0" />
+                                <TextBlock Text="{loc:T Main_Sutun}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding SelectedBank.Columns}" AutomationProperties.Name="{loc:T Main_Sutun}" MinWidth="0" Width="64" />
+                            </WrapPanel>
+                        </StackPanel>
                     </Border>
+                    <ItemsControl ItemsSource="{Binding SelectedBank.Cells}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="{Binding SelectedBank.Rows}" Columns="{Binding SelectedBank.Columns}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button MinHeight="25" MinWidth="0" Padding="0" Command="{Binding ActivateCommand}" AllowDrop="True" Margin="2"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    DragOver="FileDrop_DragOver" Drop="JingleCell_Drop" ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Title}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{loc:T Main_DosyaSec}" Command="{Binding BrowseCommand}" />
+                                            <MenuItem Header="{loc:T Main_Temizle}" Command="{Binding ClearCommand}" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Cell" CornerRadius="8" BorderThickness="1"
+                                                BorderBrush="{DynamicResource BtnBorderBrush}" Background="{DynamicResource AccentSoftBrush}" Padding="2,0">
+                                                <Grid>
+                                                    <Border x:Name="KeyPill" Background="{DynamicResource SubPanelBrush}" CornerRadius="4"
+                                                        Padding="4,1" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                        <TextBlock x:Name="KeyLabel" Text="{Binding Shortcut}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold"
+                                                            Foreground="{DynamicResource MutedTextBrush}" />
+                                                    </Border>
+                                                    <TextBlock x:Name="Plus" Visibility="Collapsed" Text="+" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" />
+                                                    <TextBlock x:Name="Label" Text="{Binding Title}" TextWrapping="NoWrap" TextAlignment="Center"
+                                                        FontWeight="Medium" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,10,0,0" />
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding HasFile}" Value="False">
+                                                    <Setter TargetName="Cell" Property="Background" Value="{DynamicResource SubPanelBrush}" />
+                                                    <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+                                                    <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                                                    <Setter TargetName="Plus" Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter TargetName="Cell" Property="Background" Value="{DynamicResource BtnHoverBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="Cell" Property="Background" Value="{DynamicResource BtnPressedBrush}" />
+                                                </Trigger>
+                                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                    <Setter TargetName="Cell" Property="Background" Value="{DynamicResource AccentFillBrush}" />
+                                                    <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource AccentFillBrush}" />
+                                                    <Setter TargetName="KeyPill" Property="Background" Value="{DynamicResource AccentFillPressedBrush}" />
+                                                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                                    <Setter TargetName="KeyLabel" Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                                    <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
 </UserControl>

@@ -4,7 +4,7 @@ using Avalonia.Media;
 
 namespace PodcastRecorder.App.Controls;
 
-/// <summary>A vertical studio level bar with a green/amber/red gradient and peak-hold bar.</summary>
+/// <summary>A horizontal studio level bar with a green/amber/red gradient and peak-hold bar.</summary>
 public sealed class LevelBar : Control
 {
     public static readonly StyledProperty<double> ValueProperty = AvaloniaProperty.Register<LevelBar, double>(nameof(Value));
@@ -21,8 +21,8 @@ public sealed class LevelBar : Control
 
     private static readonly IBrush MeterGradient = new LinearGradientBrush
     {
-        StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-        EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
         GradientStops =
         {
             new GradientStop(Color.FromRgb(0x34, 0xC7, 0x59), 0.0),
@@ -67,10 +67,10 @@ public sealed class LevelBar : Control
         if (bounds.Width <= 0 || bounds.Height <= 0) return;
 
         context.DrawRectangle(Track, null, bounds, 2, 2);
-        double height = bounds.Height * Math.Clamp(Value, 0, 1);
-        if (height > 0.5)
+        double width = bounds.Width * Math.Clamp(Value, 0, 1);
+        if (width > 0.5)
         {
-            using (context.PushClip(new RoundedRect(new Rect(0, bounds.Height - height, bounds.Width, height), 2)))
+            using (context.PushClip(new RoundedRect(new Rect(0, 0, width, bounds.Height), 2)))
             {
                 context.DrawRectangle(MeterGradient, null, bounds, 2, 2);
             }
@@ -79,12 +79,12 @@ public sealed class LevelBar : Control
         double peak = Math.Clamp(Peak, 0, 1);
         if (peak > 0.02)
         {
-            double y = Math.Clamp(bounds.Height * (1 - peak) - 1, 0, Math.Max(0, bounds.Height - 2));
+            double x = Math.Clamp(bounds.Width * peak - 1, 0, Math.Max(0, bounds.Width - 2));
             IBrush peakBrush;
             if (peak >= 0.92) peakBrush = PeakRedBrush;
             else if (peak >= 0.75) peakBrush = PeakAmberBrush;
             else peakBrush = PeakGreenBrush;
-            context.DrawRectangle(peakBrush, null, new Rect(0, y, bounds.Width, Math.Min(2, bounds.Height)), 1, 1);
+            context.DrawRectangle(peakBrush, null, new Rect(x, 0, Math.Min(2, bounds.Width), bounds.Height), 1, 1);
         }
     }
 }

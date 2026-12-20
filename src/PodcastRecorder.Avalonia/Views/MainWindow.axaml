@@ -1,14 +1,14 @@
 <Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:PodcastRecorder.App.ViewModels"
-        xmlns:controls="using:PodcastRecorder.App.Controls"
-        xmlns:views="using:PodcastRecorder.App.Views"
-        xmlns:loc="using:PodcastRecorder.App.Localization"
-        x:Class="PodcastRecorder.App.Views.MainWindow"
-        x:DataType="vm:MainViewModel"
-        Width="1300" Height="840" MinWidth="1000" MinHeight="660"
-        Icon="avares://PodcastRecorder.Avalonia/Assets/logo.png"
-        WindowStartupLocation="CenterScreen">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:PodcastRecorder.App.ViewModels"
+    xmlns:controls="using:PodcastRecorder.App.Controls"
+    xmlns:views="using:PodcastRecorder.App.Views"
+    xmlns:loc="using:PodcastRecorder.App.Localization"
+    x:Class="PodcastRecorder.App.Views.MainWindow"
+    x:DataType="vm:MainViewModel"
+    Width="1300" Height="840" MinWidth="1000" MinHeight="660"
+    Icon="avares://PodcastRecorder.Avalonia/Assets/logo.png"
+    WindowStartupLocation="CenterScreen">
     <!-- Keyboard shortcuts. Jingle pad keys (1-8, Q-I, A-K, Z-M by grid position) and F1 are handled in code-behind. -->
     <Window.KeyBindings>
         <KeyBinding Gesture="Ctrl+R" Command="{Binding StartRecordingCommand}" />
@@ -27,174 +27,217 @@
 
     <Grid Margin="12" RowDefinitions="Auto,Auto,*,Auto,Auto">
 
-        <!-- Row 0: Studio Transport Bar (transport, mic/mask, timer capsule, LUFS capsule) -->
+        <!-- Transport and master level -->
         <views:RecordBar Grid.Row="0" />
 
-        <!-- Row 1: Update banner, pre-recording check, setup card, and AI expander -->
-        <StackPanel Grid.Row="1">
-            <!-- "Yeni sürüm çıktı": shown when GitHub has a newer release. -->
-            <Border Classes="panel" Padding="12,6" Margin="0,8,0,0" IsVisible="{Binding IsUpdateVisible}"
+        <!-- Update and preflight results -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="146">
+            <StackPanel>
+                <!-- "Yeni sürüm çıktı": shown when GitHub has a newer release. -->
+                <Border Classes="panel" Padding="12,6" Margin="0,8,0,0" IsVisible="{Binding IsUpdateVisible}"
                     Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}">
-                <DockPanel>
-                    <Button DockPanel.Dock="Right" Classes="ghost" Content="{loc:T Update_Dismiss}" Command="{Binding DismissUpdateCommand}"
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Classes="ghost" Content="{loc:T Update_Dismiss}" Command="{Binding DismissUpdateCommand}"
                             ToolTip.Tip="{loc:T Update_DismissTip}" Margin="0" />
-                    <Button DockPanel.Dock="Right" Classes="ghost" Content="{loc:T Update_WhatsNew}" Command="{Binding OpenUpdatePageCommand}"
+                        <Button DockPanel.Dock="Right" Classes="ghost" Content="{loc:T Update_WhatsNew}" Command="{Binding OpenUpdatePageCommand}"
                             ToolTip.Tip="{loc:T Update_WhatsNewTip}" Margin="0,0,4,0" />
-                    <Button DockPanel.Dock="Right" Classes="accent" Content="{loc:T Update_Download}" Command="{Binding DownloadUpdateCommand}"
+                        <Button DockPanel.Dock="Right" Classes="accent" Content="{loc:T Update_Download}" Command="{Binding DownloadUpdateCommand}"
                             ToolTip.Tip="{loc:T Update_DownloadTip}" Margin="0,0,8,0" />
-                    <TextBlock Text="{Binding UpdateText}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                </DockPanel>
-            </Border>
-
-            <!-- Pre-recording check: the countdown while it runs, then one line per result. -->
-            <Border Classes="panel" Padding="12,8" Margin="0,8,0,0" IsVisible="{Binding IsCheckPanelVisible}">
-                <DockPanel>
-                    <DockPanel DockPanel.Dock="Top">
-                        <Button DockPanel.Dock="Right" Classes="ghost" Content="{loc:T Check_Close}" Command="{Binding CloseCheckCommand}" Margin="0" />
-                        <TextBlock VerticalAlignment="Center">
-                            <Run Text="{loc:T Check_Title}" FontWeight="SemiBold" />
-                            <Run Text="   " />
-                            <Run Text="{Binding CheckSummary}" Foreground="{DynamicResource MutedTextBrush}" />
-                        </TextBlock>
+                        <TextBlock Text="{Binding UpdateText}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Margin="0,6,0,0" IsVisible="{Binding IsChecking}">
-                        <TextBlock Text="{Binding CheckPrompt}" FontSize="16" FontWeight="SemiBold" />
-                        <ProgressBar Classes="thin" Minimum="0" Maximum="1" Value="{Binding CheckProgress}" Margin="0,6,0,0" />
-                    </StackPanel>
-                    <ItemsControl ItemsSource="{Binding CheckResults}" Margin="0,4,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:CheckResultLine">
-                                <DockPanel Margin="0,2">
-                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Symbol}" FontWeight="Bold" Width="18"
-                                               Classes="check" Classes.warning="{Binding IsWarning}" Classes.problem="{Binding IsProblem}" />
-                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </DockPanel>
-            </Border>
+                </Border>
 
-            <!-- Setup & Device Strip -->
-            <Border Classes="subpanel" Margin="0,8,0,6" Padding="10,6">
-                <WrapPanel Orientation="Horizontal">
-                    <!-- Recording format & options -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2">
-                        <TextBlock Text="{loc:T Main_Format}" Classes="label" />
-                        <ComboBox ItemsSource="{Binding Encoders}" SelectedItem="{Binding SelectedEncoder}"
-                                  DisplayMemberBinding="{ReflectionBinding DisplayName}" Width="125" IsEnabled="{Binding IsIdle}" Margin="0,0,10,0" />
-                        <CheckBox Content="{loc:T Main_NormalizeEt}" IsChecked="{Binding NormalizeOnStop}" IsEnabled="{Binding IsIdle}" Margin="0,0,10,0"
-                                  ToolTip.Tip="{loc:T Main_16LufsENormalizeEt}" />
-                        <CheckBox Content="{loc:T Main_AyriIzler}" IsChecked="{Binding RecordStems}" IsEnabled="{Binding IsIdle}" Margin="0,0,10,0"
-                                  ToolTip.Tip="{loc:T Main_KarisimaEkOlarakHerKanali}" />
-                        <CheckBox Content="{loc:T Main_Backup}" IsChecked="{Binding BackupRecording}" IsEnabled="{Binding IsIdle}"
-                                  Margin="0,0,10,0" ToolTip.Tip="{loc:T Main_BackupTip}" />
-                        <Button Command="{Binding ToggleCheckCommand}" Content="{Binding CheckButtonText}" Margin="0"
-                                ToolTip.Tip="{loc:T Check_ButtonTip}" />
-                    </StackPanel>
-
-                    <Border Classes="divider" Height="22" Margin="10,2" />
-
-                    <!-- Microphones, RNNoise, Headphones -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2">
-                        <TextBlock Text="{loc:T Main_MikrofonEkle}" Classes="label" />
-                        <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding InputToAdd}" DisplayMemberBinding="{ReflectionBinding Name}"
-                                  Width="180" IsEnabled="{Binding IsIdle}" Margin="0,0,6,0" />
-                        <Button Content="{loc:T Main_Ekle}" Command="{Binding AddMicrophoneCommand}" Margin="0,0,12,0" />
-                        <CheckBox Content="{loc:T Main_NoiseReduction}" IsChecked="{Binding NoiseReductionEnabled}" IsEnabled="{Binding IsNoiseReductionAvailable}"
-                                  Margin="0,0,12,0" ToolTip.Tip="{Binding NoiseReductionTip}" ToolTip.ShowOnDisabled="True" />
-                        <TextBlock Text="{loc:T Main_DinlemeCikisiKulaklik}" Classes="label" />
-                        <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" DisplayMemberBinding="{ReflectionBinding Name}"
-                                  Width="185" IsEnabled="{Binding IsIdle}" Margin="0" />
-                    </StackPanel>
-
-                    <Border Classes="divider" Height="22" Margin="10,2" />
-
-                    <!-- Ducking -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2">
-                        <CheckBox Content="{loc:T Main_Ducking}" IsChecked="{Binding DuckingEnabled}" Margin="0,0,8,0"
-                                  ToolTip.Tip="{loc:T Main_MikrofonAcikkenYaDaKonusunca}" />
-                        <Slider Minimum="-30" Maximum="-3" Value="{Binding DuckLevelDb}" Width="90"
-                                SmallChange="1" LargeChange="3" IsSnapToTickEnabled="True" TickFrequency="1"
-                                IsEnabled="{Binding DuckingEnabled}" ToolTip.Tip="{loc:T Main_MikrofonAcikkenMuziginSeviyesi}" />
-                        <TextBlock Text="{Binding DuckLevelDb, StringFormat='{}{0:0} dB'}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="6,0,10,0" />
-                        <ComboBox ItemsSource="{Binding DuckingModes}" SelectedItem="{Binding SelectedDuckingMode}" DisplayMemberBinding="{ReflectionBinding Name}"
-                                  Width="160" IsEnabled="{Binding DuckingEnabled}" Margin="0,0,8,0" />
-                        <StackPanel Orientation="Horizontal" IsVisible="{Binding IsVoiceDucking}"
-                                    ToolTip.Tip="{loc:T Main_MikrofonBuSeviyeyiGecinceKonusma}">
-                            <TextBlock Text="{loc:T Main_Esik}" Classes="label" />
-                            <Slider Minimum="-60" Maximum="-10" Value="{Binding VoiceThresholdDb}" Width="90"
-                                    IsSnapToTickEnabled="True" TickFrequency="1" />
-                            <TextBlock Text="{Binding VoiceThresholdDb, StringFormat='{}{0:0} dB'}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="6,0,6,0" />
-                            <Ellipse Classes="voice" Classes.on="{Binding IsVoiceDetected}" Width="10" Height="10" VerticalAlignment="Center"
-                                     ToolTip.Tip="{loc:T Main_KonusmaAlgilandi}" />
+                <!-- Pre-recording check: the countdown while it runs, then one line per result. -->
+                <Border Classes="panel" Padding="12,8" Margin="0,8,0,0" IsVisible="{Binding IsCheckPanelVisible}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top">
+                            <Button DockPanel.Dock="Right" Classes="ghost" Content="{loc:T Check_Close}" Command="{Binding CloseCheckCommand}" Margin="0" />
+                            <TextBlock VerticalAlignment="Center">
+                                <Run Text="{loc:T Check_Title}" FontWeight="SemiBold" />
+                                <Run Text="   " />
+                                <Run Text="{Binding CheckSummary}" Foreground="{DynamicResource MutedTextBrush}" />
+                            </TextBlock>
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="0,6,0,0" IsVisible="{Binding IsChecking}">
+                            <TextBlock Text="{Binding CheckPrompt}" FontSize="16" FontWeight="SemiBold" />
+                            <ProgressBar Classes="thin" Minimum="0" Maximum="1" Value="{Binding CheckProgress}" Margin="0,6,0,0" />
                         </StackPanel>
-                    </StackPanel>
-                </WrapPanel>
-            </Border>
+                        <ItemsControl ItemsSource="{Binding CheckResults}" Margin="0,4,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CheckResultLine">
+                                    <DockPanel Margin="0,2">
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Symbol}" FontWeight="Bold" Width="18"
+                                            Classes="check" Classes.warning="{Binding IsWarning}" Classes.problem="{Binding IsProblem}" />
+                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
 
-            <Expander x:Name="AiExpander" Margin="0,0,0,6" HorizontalAlignment="Stretch" x:DataType="vm:AiViewModel" DataContext="{Binding Ai}">
-                <Expander.Header>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="✨ " Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" />
-                        <TextBlock Text="{loc:T Main_YapayZekaYaziyaCevirmeVe}" FontWeight="SemiBold" />
-                        <TextBlock Text="{loc:T Main_TranskriptCikariliyor}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"
-                                   Margin="8,0,0,0" IsVisible="{Binding IsTranscribing}" />
-                    </StackPanel>
-                </Expander.Header>
-            </Expander>
-        </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
 
-        <!-- Row 2: Recording (folder browser, playlist, jingle pad) and Düzenle tabs -->
-        <TabControl Grid.Row="2" Classes="main" Padding="0,8,0,0" SelectedIndex="{Binding SelectedTab}">
-            <TabItem Header="{loc:T Main_TabRecord, Prefix='🎙 '}">
-                <Grid ColumnDefinitions="*,12,1.3*,12,1.3*">
+        <TabControl Grid.Row="2" Margin="0,10,0,0" Classes="main" Padding="0,10,0,0" SelectedIndex="{Binding SelectedTab}">
+            <TabItem Header="{loc:T Main_TabRecord}">
+                <ScrollViewer x:Name="StudioScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Height="{Binding #StudioScroll.Viewport.Height}" MinHeight="230" ColumnDefinitions="*,10,1.35*,10,1.35*">
 
-                    <!-- Browser -->
-                    <views:BrowserPanel Grid.Column="0" DataContext="{Binding Browser}" />
+                        <!-- Browser -->
+                        <views:BrowserPanel Grid.Column="0" DataContext="{Binding Browser}" />
 
-                    <!-- Playlist -->
-                    <views:PlaylistPanel Grid.Column="2" DataContext="{Binding Playlist}" />
+                        <!-- Playlist -->
+                        <views:PlaylistPanel Grid.Column="2" DataContext="{Binding Playlist}" />
 
-                    <!-- Jingle Pad -->
-                    <views:JinglePad Grid.Column="4" DataContext="{Binding Jingles}" />
-                </Grid>
+                        <!-- Jingle Pad -->
+                        <views:JinglePad Grid.Column="4" DataContext="{Binding Jingles}" />
+                    </Grid>
+                </ScrollViewer>
             </TabItem>
 
             <!-- Cutting silences and filler sounds out of a recording -->
-            <TabItem Header="{loc:T Main_TabEdit, Prefix='✂ '}">
-                <views:EditTab DataContext="{Binding Edit}" />
+            <TabItem Header="{loc:T Main_TabEdit}">
+                <ScrollViewer x:Name="EditorScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <views:EditTab DataContext="{Binding Edit}" MinHeight="420" Height="{Binding #EditorScroll.Viewport.Height}" />
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="{loc:T Studio_Ai}">
+                <views:AiPanel DataContext="{Binding Ai}" />
+            </TabItem>
+            <TabItem Header="{loc:T Studio_Setup}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="*,12,*">
+                            <Border Classes="panel" Padding="20">
+                                <StackPanel>
+                                    <TextBlock Classes="title" Text="{loc:T Studio_Recording}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,16">
+                                        <TextBlock Text="{loc:T Main_Format}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        <ComboBox ItemsSource="{Binding Encoders}" SelectedItem="{Binding SelectedEncoder}" AutomationProperties.Name="{loc:T Main_Format}"
+                                            DisplayMemberBinding="{ReflectionBinding DisplayName}" Width="200" IsEnabled="{Binding IsIdle}" Margin="0,0,10,0" />
+                                    </StackPanel>
+                                    <WrapPanel>
+                                        <CheckBox Content="{loc:T Main_NormalizeEt}" IsChecked="{Binding NormalizeOnStop}" IsEnabled="{Binding IsIdle}" Margin="0,0,10,0"
+                                            ToolTip.Tip="{loc:T Main_16LufsENormalizeEt}" />
+                                        <CheckBox Content="{loc:T Main_AyriIzler}" IsChecked="{Binding RecordStems}" IsEnabled="{Binding IsIdle}" Margin="0,0,10,0"
+                                            ToolTip.Tip="{loc:T Main_KarisimaEkOlarakHerKanali}" />
+                                        <CheckBox Content="{loc:T Main_Backup}" IsChecked="{Binding BackupRecording}" IsEnabled="{Binding IsIdle}"
+                                            Margin="0,0,10,0" ToolTip.Tip="{loc:T Main_BackupTip}" />
+
+                                    </WrapPanel>
+                                    <TextBlock Margin="0,16,0,4" Text="{loc:T Main_KayitKlasoru}" Foreground="{DynamicResource MutedTextBrush}" />
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Classes="ghost" Content="…" Command="{Binding ChooseRecordingFolderCommand}" IsEnabled="{Binding IsIdle}" ToolTip.Tip="{loc:T Main_KayitKlasorunuDegistir}" />
+                                        <TextBlock Text="{Binding RecordingFolder}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding RecordingFolder}" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Classes="panel" Padding="20">
+                                <StackPanel>
+                                    <TextBlock Classes="title" Text="{loc:T Studio_Devices}" />
+                                    <TextBlock Text="{loc:T Main_MikrofonEkle}" Classes="label" />
+                                    <DockPanel Margin="0,6,0,10">
+                                        <ComboBox DockPanel.Dock="Left" ItemsSource="{Binding InputDevices}" SelectedItem="{Binding InputToAdd}" AutomationProperties.Name="{loc:T Main_MikrofonEkle}" DisplayMemberBinding="{ReflectionBinding Name}"
+                                            Width="250" IsEnabled="{Binding IsIdle}" Margin="0,0,6,0" />
+                                        <Button Content="{loc:T Main_Ekle}" Command="{Binding AddMicrophoneCommand}" Margin="0" />
+                                    </DockPanel>
+                                    <CheckBox Content="{loc:T Main_NoiseReduction}" IsChecked="{Binding NoiseReductionEnabled}" IsEnabled="{Binding IsNoiseReductionAvailable}"
+                                        Margin="0" ToolTip.Tip="{Binding NoiseReductionTip}" ToolTip.ShowOnDisabled="True" />
+                                    <TextBlock Text="{loc:T Main_DinlemeCikisiKulaklik}" Margin="0,18,0,6" Classes="label" />
+                                    <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" AutomationProperties.Name="{loc:T Main_DinlemeCikisiKulaklik}" DisplayMemberBinding="{ReflectionBinding Name}"
+                                        HorizontalAlignment="Stretch" IsEnabled="{Binding IsIdle}" Margin="0" />
+
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <Border Classes="panel" Margin="0,12,0,0" Padding="20">
+                            <StackPanel>
+                                <TextBlock Classes="title" Text="{loc:T Studio_Ducking}" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2">
+                                    <CheckBox Content="{loc:T Main_Ducking}" IsChecked="{Binding DuckingEnabled}" Margin="0,0,8,0"
+                                        ToolTip.Tip="{loc:T Main_MikrofonAcikkenYaDaKonusunca}" />
+                                    <Slider AutomationProperties.Name="{loc:T Main_Ducking}" Minimum="-30" Maximum="-3" Value="{Binding DuckLevelDb}" Width="140"
+                                        SmallChange="1" LargeChange="3" IsSnapToTickEnabled="True" TickFrequency="1"
+                                        IsEnabled="{Binding DuckingEnabled}" ToolTip.Tip="{loc:T Main_MikrofonAcikkenMuziginSeviyesi}" />
+                                    <TextBlock Text="{Binding DuckLevelDb, StringFormat='{}{0:0} dB'}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="6,0,10,0" />
+                                    <ComboBox ItemsSource="{Binding DuckingModes}" SelectedItem="{Binding SelectedDuckingMode}" AutomationProperties.Name="{loc:T Main_Ducking}" DisplayMemberBinding="{ReflectionBinding Name}"
+                                        Width="220" IsEnabled="{Binding DuckingEnabled}" Margin="0,0,8,0" />
+                                    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsVoiceDucking}"
+                                        ToolTip.Tip="{loc:T Main_MikrofonBuSeviyeyiGecinceKonusma}">
+                                        <TextBlock Text="{loc:T Main_Esik}" Classes="label" />
+                                        <Slider AutomationProperties.Name="{loc:T Main_Esik}" Minimum="-60" Maximum="-10" Value="{Binding VoiceThresholdDb}" Width="140"
+                                            IsSnapToTickEnabled="True" TickFrequency="1" />
+                                        <TextBlock Text="{Binding VoiceThresholdDb, StringFormat='{}{0:0} dB'}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="6,0,6,0" />
+                                        <Ellipse Classes="voice" Classes.on="{Binding IsVoiceDetected}" Width="10" Height="10" VerticalAlignment="Center"
+                                            ToolTip.Tip="{loc:T Main_KonusmaAlgilandi}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="panel" Margin="0,12,0,0" Padding="20">
+                            <StackPanel>
+                                <TextBlock Classes="title" Text="{loc:T Studio_Preferences}" />
+                                <DockPanel HorizontalAlignment="Left" LastChildFill="False">
+                                    <ComboBox DockPanel.Dock="Right" ItemsSource="{x:Static vm:MainViewModel.Themes}" DisplayMemberBinding="{ReflectionBinding Name}"
+                                        SelectedItem="{Binding SelectedTheme}" AutomationProperties.Name="{loc:T Main_Tema}" Width="170" Margin="0,0,8,0" ToolTip.Tip="{loc:T Cross_ThemeTip}" />
+                                    <TextBlock DockPanel.Dock="Right" Text="{loc:T Main_Tema}" Classes="label" Margin="10,0,6,0" />
+                                    <!-- Each language is listed in its own name. -->
+                                    <ComboBox DockPanel.Dock="Right" ItemsSource="{x:Static vm:MainViewModel.Languages}" DisplayMemberBinding="{ReflectionBinding Name}"
+                                        SelectedItem="{Binding SelectedLanguage}" AutomationProperties.Name="{loc:T Main_Dil}" Width="170" Margin="0,0,8,0" ToolTip.Tip="{loc:T Cross_LanguageTip}" />
+                                    <TextBlock DockPanel.Dock="Right" Text="{loc:T Main_Dil}" Classes="label" Margin="10,0,6,0" />
+
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
+        <!-- The workspace actions share the tab header row. -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Border Classes="mask" Classes.masked="{Binding IsVoiceMasked}" Margin="0" ToolTip.Tip="{loc:T Mask_Tip}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{loc:T Mask_Label}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}" AutomationProperties.Name="{loc:T Mask_Label}"
+                        DisplayMemberBinding="{ReflectionBinding Name}" Width="105" VerticalAlignment="Center" />
+                    <TextBlock Text="{loc:T Mask_Mixed}" Classes="muted" FontStyle="Italic" VerticalAlignment="Center" Margin="8,0,0,0"
+                        ToolTip.Tip="{loc:T Mask_MixedTip}" IsVisible="{Binding IsMaskMixed}" />
+                </StackPanel>
+            </Border>
+            <Button Command="{Binding ToggleCheckCommand}" Content="{Binding CheckButtonText}" Margin="10,0,0,0" VerticalAlignment="Center"
+                ToolTip.Tip="{loc:T Check_ButtonTip}" />
+        </StackPanel>
 
-        <!-- AI tools open over the middle row, so they never push the panels off a small screen. -->
-        <views:AiPanel Grid.Row="2" ZIndex="1" DataContext="{Binding Ai}" IsVisible="{Binding #AiExpander.IsExpanded}" />
-
-        <!-- Row 3: Mixer: channel strips scroll sideways when there are many microphones -->
+        <!-- Extra microphone channels scroll horizontally. -->
         <views:MixerPanel Grid.Row="3" IsVisible="{Binding IsMixerVisible}" />
 
-        <!-- Row 4: Status -->
+        <!-- Output folder and status -->
         <Border Grid.Row="4" Classes="subpanel" Margin="0,8,0,0" Padding="10,5">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Classes="ghost" Content="{loc:T Main_KisayollarF1}" Click="Help_Click" Margin="0" />
-                <ComboBox DockPanel.Dock="Right" ItemsSource="{x:Static vm:MainViewModel.Themes}" DisplayMemberBinding="{ReflectionBinding Name}"
-                          SelectedItem="{Binding SelectedTheme}" Width="96" Margin="0,0,8,0" ToolTip.Tip="{loc:T Cross_ThemeTip}" />
-                <TextBlock DockPanel.Dock="Right" Text="{loc:T Main_Tema}" Classes="label" Margin="10,0,6,0" />
-                <!-- Each language is listed in its own name. -->
-                <ComboBox DockPanel.Dock="Right" ItemsSource="{x:Static vm:MainViewModel.Languages}" DisplayMemberBinding="{ReflectionBinding Name}"
-                          SelectedItem="{Binding SelectedLanguage}" Width="145" Margin="0,0,8,0" ToolTip.Tip="{loc:T Cross_LanguageTip}" />
-                <TextBlock DockPanel.Dock="Right" Text="{loc:T Main_Dil}" Classes="label" Margin="10,0,6,0" />
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0">
+                <Border DockPanel.Dock="Right" Background="{DynamicResource RecordFillBrush}" CornerRadius="5" Padding="8,3" Margin="6,0" VerticalAlignment="Center" IsVisible="{Binding Live.CanStop}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Live.StateText}" Foreground="{DynamicResource OnAccentBrush}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Live.ElapsedText}" Foreground="{DynamicResource OnAccentBrush}" FontFamily="{StaticResource MonoFont}" Margin="6,0,0,0" />
+                    </StackPanel>
+                </Border>
+                <TextBlock DockPanel.Dock="Right" Text="{loc:T Main_TranskriptCikariliyor}" IsVisible="{Binding Ai.IsTranscribing}" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="8,0" />
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,6,0">
                     <TextBlock Text="{loc:T Main_KayitKlasoru}" Classes="label" />
-                    <TextBlock Text="{Binding RecordingFolder}" VerticalAlignment="Center" MaxWidth="240"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RecordingFolder}" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding RecordingFolder}" VerticalAlignment="Center" MaxWidth="146"
+                        TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding RecordingFolder}" Margin="0,0,6,0" />
                     <Button Classes="ghost" Content="…" Command="{Binding ChooseRecordingFolderCommand}" IsEnabled="{Binding IsIdle}" ToolTip.Tip="{loc:T Main_KayitKlasorunuDegistir}" />
                     <Button Classes="ghost" Content="{loc:T Main_KlasoruAc}" Command="{Binding OpenRecordingFolderCommand}" />
                     <Button Classes="ghost" Content="{loc:T Main_DosyaBilgileri}" Click="RecordingTags_Click" Margin="0"
-                            ToolTip.Tip="{loc:T Main_KaydaYazilacakBaslikSunucuProgram}" />
+                        ToolTip.Tip="{loc:T Main_KaydaYazilacakBaslikSunucuProgram}" />
                 </StackPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding SelectedEncoder.DisplayName}" FontSize="12" FontWeight="SemiBold"
+                    Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="6,0,12,0" />
                 <TextBlock Text="{Binding StatusMessage}" Classes="muted" TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{Binding StatusMessage}" VerticalAlignment="Center" />
+                    ToolTip.Tip="{Binding StatusMessage}" VerticalAlignment="Center" />
             </DockPanel>
         </Border>
     </Grid>

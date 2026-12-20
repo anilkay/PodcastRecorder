@@ -4,7 +4,16 @@
 
 Windows için podcast kayıt uygulaması; Linux ve macOS için de [Avalonia sürümü](#linux-ve-macos-avalonia-sürümü) var. Mikrofonu, çalma listesindeki şarkıları ve jingle panelini uygulamanın kendi mikserinde birleştirir ve tek bir MP3, M4A (AAC), WMA, FLAC veya WAV dosyasına kaydeder; isterseniz aynı anda Icecast sunucusuna canlı yayın yapar. Windows "Stereo Mix" ayarı gerekmez.
 
-*A podcast recorder for Windows: mixes microphones, a playlist and jingle pads, records MP3/M4A/WMA/FLAC/WAV with chapter markers and can stream live to Icecast. The interface is available in Turkish and English (status bar › Language).*
+*A podcast recorder for Windows: mixes microphones, a playlist and jingle pads, records MP3/M4A/WMA/FLAC/WAV with chapter markers and can stream live to Icecast. The interface is available in Turkish and English (Settings › Appearance and language).*
+
+## Stüdyoyu kullanma
+
+- **Kayıt** sekmesinde dosya arayabilir, çalma listesini ve jingle’ları yönetebilirsiniz. Çalma listesinden bir parçayı kaldırdıktan veya listeyi temizledikten sonra **Geri al** ile son işlemi geri alabilirsiniz. Boş bir jingle tuşuna tıklayarak ses seçin. Yeni panel için **+**, adını veya satır ve sütun sayısını değiştirmek için kalem simgesini kullanın.
+- **Düzenle** sekmesinde dosyayı seçin. Solda kesim ve otomatik kurgu ayarları, sağda dalga formu, kesimler ve dışa aktarma seçenekleri bulunur.
+- **Yapay zekâ** sekmesinde transkript, seslendirme ve servis ayarlarına ulaşabilirsiniz.
+- **Ayarlar** sekmesinde kayıt biçimini, yedeklemeyi, mikrofonları, kulaklığı, müziğin otomatik kısılmasını, temayı ve dili ayarlayabilirsiniz.
+
+Kayıt düğmeleri, sayaç, ana ses seviyesi ve ön kontrol bütün sekmelerde görünür. Dar pencerelerde Windows sürümü duraklatma ve durdurma düğmelerini simgeyle gösterir.
 
 ## Özellikler
 
@@ -23,15 +32,15 @@ Windows için podcast kayıt uygulaması; Linux ve macOS için de [Avalonia sür
 - **Ducking modu:** "Mikrofon açıkken" (düğme açık olduğu sürece) ya da "Konuşunca (otomatik)": müzik yalnızca mikrofona konuşulurken kısılır, susunca geri gelir. Konuşma eşiği ayarlanabilir.
 - **Limiter:** Kayıt -1 dBFS'yi geçmesin diye tepe seviyeleri anlık kısar; kırpılma (clip) olmaz.
 - **Gürültü azaltma (RNNoise):** Mikrofonlardaki uğultu, fan ve klavye sesini canlı olarak temizler; kayıt sırasında da açılıp kapatılabilir (açıkken mikrofon 20–30 ms gecikir). Düzenle sekmesindeki "Gürültüyü azalt" kutusu aynı temizliği bitmiş bir kayda uygular; kesim seçmeden de yalnızca temizlenmiş bir kopya yazılabilir. Windows, Linux ve macOS'ta çalışır; RNNoise kütüphanesi bulunamaz ya da çalışmazsa kutular gri olur, uygulama normal çalışmaya devam eder.
-- **Ses maskeleme (Ctrl+K):** Kayıt çubuğundaki **Ses maskesi** seçicisi konuşanın sesini tanınmaz hale getirir, sözler anlaşılır kalır (anonim röportajlardaki gibi): **Yok** (ses olduğu gibi), **Kalın** (ses ve tını beş yarım ses aşağı), **İnce** (beş yarım ses yukarı), **Robot** (20+ bantlı vocoder; konuşanın ses perdesinden iz kalmaz). Buradaki seçim bütün mikrofonlara uygulanır; her mikrofon şeridinde de aynı seçici vardır, yalnızca konuğu maskelemek için onu kullanın (mikrofonların maskeleri farklıysa kayıt çubuğunda "mikrofona göre" yazar). Ctrl+K maskeyi açar/kapatır (son seçilen stile döner). Maske mikrofonun hemen arkasında çalışır: kayda, ayrı izlere, yedeğe, yayına ve kulaklığa yalnızca maskeli ses gider, gerçek ses hiçbir dosyaya yazılmaz. Kayıt sırasında da değiştirilebilir (geçişler yumuşaktır, bu sırada da gerçek ses sızmaz). Kalın ve İnce mikrofonu yaklaşık 25 ms geciktirir. Düzenle sekmesindeki **Ses maskesi** seçicisi aynı maskeyi bitmiş bir kayda (ve otomatik kurguya) uygular.
+- **Ses maskeleme (Ctrl+K):** Sekmelerin yanındaki **Ses maskesi** seçicisi konuşanın sesini tanınmaz hale getirir, sözler anlaşılır kalır (anonim röportajlardaki gibi): **Yok** (ses olduğu gibi), **Kalın** (ses ve tını beş yarım ses aşağı), **İnce** (beş yarım ses yukarı), **Robot** (20+ bantlı vocoder; konuşanın ses perdesinden iz kalmaz). Buradaki seçim bütün mikrofonlara uygulanır; her mikrofon şeridinde de aynı seçici vardır, yalnızca konuğu maskelemek için onu kullanın (mikrofonların maskeleri farklıysa seçicinin yanında "mikrofona göre" yazar). Ctrl+K maskeyi açar/kapatır (son seçilen stile döner). Maske mikrofonun hemen arkasında çalışır: kayda, ayrı izlere, yedeğe, yayına ve kulaklığa yalnızca maskeli ses gider, gerçek ses hiçbir dosyaya yazılmaz. Kayıt sırasında da değiştirilebilir (geçişler yumuşaktır, bu sırada da gerçek ses sızmaz). Kalın ve İnce mikrofonu yaklaşık 25 ms geciktirir. Düzenle sekmesindeki **Ses maskesi** seçicisi aynı maskeyi bitmiş bir kayda (ve otomatik kurguya) uygular.
 - **LUFS ölçer:** Kayıt çubuğunda anlık ve kaydın tamamı için ses yüksekliği (EBU R128 / ITU-R BS.1770-4). Podcast'ler için yaygın hedef -16 LUFS.
 - **Normalizasyon:** İşaretlenirse kayıt bitince ses yüksekliği ölçülür ve dosya -16 LUFS'e getirilir (kayıt sırasında geçici bir kayıpsız WAV tutulur, sonra seçilen formatta yazılır).
 - **Crossfade:** Çalma listesinde şarkılar 0-10 saniye bindirilerek geçer; otomatik sonrakine geçişte de, elle "Sonraki" ya da başka şarkı çalındığında da uygulanır.
 - **Jingle sekmeleri:** Her program için ayrı sekme; sekme adı ve ızgara boyutu (2x2 ile 8x8 arası) değiştirilebilir.
 - Canlı yayın: kayda giden ses (Master) bir Icecast sunucusuna MP3 olarak gönderilir; kayıttan bağımsız açılıp kapanır. Bağlantı koparsa 3 saniye arayla 10 kez yeniden bağlanmayı dener.
 - Klavye kısayolları (uygulamada F1 ile listelenir)
-- **Koyu tema:** Durum çubuğundaki "Tema" kutusundan Sistem (Windows'a göre), Açık ya da Koyu; denetimler WPF Fluent temasıyla çizilir
-- **Dil / Language:** Türkçe ya da English; durum çubuğundaki "Dil" kutusundan değişir ve hemen uygulanır (kayıt ve yayın kesilmez). "Sistem" Windows'un görüntü diline göre seçer.
+- **Koyu tema:** Ayarlar › Görünüm ve dil bölümündeki "Tema" kutusundan Sistem (Windows'a göre), Açık ya da Koyu; denetimler WPF Fluent temasıyla çizilir
+- **Dil / Language:** Türkçe ya da English; Ayarlar › Görünüm ve dil bölümündeki "Dil" kutusundan değişir ve hemen uygulanır (kayıt ve yayın kesilmez). "Sistem" Windows'un görüntü diline göre seçer.
 - **Yeni sürüm uyarısı:** Uygulama açılırken GitHub'daki son sürüme bakar (isteğe yalnızca sürüm numarası eklenir, ayar ya da kişisel bilgi gönderilmez). Daha yeni bir sürüm varsa kayıt çubuğunun altında "Yeni sürüm çıktı" şeridi çıkar: **İndir** bu bilgisayara uygun dosyayı (Windows'ta MSI, Linux'ta AppImage, Mac'te .app zip'i) indirir, **Neler yeni** sürüm notlarını açar, **Kapat** o sürüm için bir daha göstermez. Hiç bakmasın isterseniz `settings.json` içinde `"CheckForUpdates": false` yapın.
 - **Dosya bilgileri:** Başlık, sunucu, program, bölüm no, yıl, tür, açıklama ve kapak resmi her kayda (ve ayrı izlere) yazılır
 - **Yapay zeka:** kayıtlardan transkript ve altyazı (yerel Whisper, OpenAI, Azure OpenAI / Foundry, Azure AI Speech), metinden anons ve jingle sesi (Windows sesleri, OpenAI, Azure)
