@@ -8,15 +8,38 @@ using PodcastRecorder.App.Localization;
 
 namespace PodcastRecorder.App.ViewModels;
 
-public sealed record BrowserEntry(string Name, string FullPath, bool IsFolder)
-{
-    public string Icon => IsFolder ? "📁" : "🎵";
-}
+public sealed record BrowserEntry(string Name, string FullPath, bool IsFolder);
 
 /// <summary>Lists sub-folders and playable files of one folder at a time.</summary>
 public partial class FolderBrowserViewModel(IFileDialogs dialogs, Action<string> addToPlaylist) : ObservableObject
 {
     public ObservableCollection<BrowserEntry> Entries { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VisibleEntries), nameof(EmptyMessage), nameof(HasSearch))]
+    public partial string SearchText { get; set; } = "";
+
+    public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
+
+    public IReadOnlyList<BrowserEntry> VisibleEntries
+    {
+        get
+        {
+            if (!HasSearch) return Entries;
+            var query = SearchText.Trim();
+            // Turkish has two distinct I pairs. Also match English names like Intro.wav with "int".
+            return Entries.Where(entry =>
+                entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                entry.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+    }
+
+    partial void OnSearchTextChanged(string value) => SelectedEntry = null;
+
+    public string EmptyMessage => Loc.T(HasSearch ? "Studio_NoMatches" : "Studio_EmptyFolder");
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = "";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(UpCommand))]
@@ -30,6 +53,8 @@ public partial class FolderBrowserViewModel(IFileDialogs dialogs, Action<string>
 
     public void Navigate(string? folder)
     {
+        SelectedEntry = null;
+        ClearSearch();
         Entries.Clear();
         CurrentFolder = folder;
         ErrorMessage = null;

@@ -459,4 +459,29 @@ her hücrenin köşesinde yazar)
   <data name="Edit_AnalysisSection" xml:space="preserve"><value>Kesim ve temizleme ayarları</value></data>
   <data name="Strip_ResetVolumeTip" xml:space="preserve"><value>0 dB'ye sıfırlamak için tıklayın</value></data>
   <data name="Ai_ClosePanel" xml:space="preserve"><value>Kapat</value></data>
+  <data name="Studio_Setup" xml:space="preserve"><value>Ayarlar</value></data>
+  <data name="Studio_Ai" xml:space="preserve"><value>Yapay zekâ</value></data>
+  <data name="Studio_Devices" xml:space="preserve"><value>Ses cihazları</value></data>
+  <data name="Studio_Recording" xml:space="preserve"><value>Kayıt seçenekleri</value></data>
+  <data name="Studio_Preferences" xml:space="preserve"><value>Görünüm ve dil</value></data>
+  <data name="Studio_Ducking" xml:space="preserve"><value>Konuşurken müziği kıs</value></data>
+  <data name="Studio_EmptyFolder" xml:space="preserve"><value>Bu klasörde ses dosyası yok</value></data>
+  <data name="Studio_Search" xml:space="preserve"><value>Klasörde ara</value></data>
+  <data name="Studio_NoMatches" xml:space="preserve"><value>Eşleşme bulunamadı</value></data>
+  <data name="Studio_EditBank" xml:space="preserve"><value>Paneli düzenle</value></data>
+  <data name="Studio_AddSound" xml:space="preserve"><value>Ses dosyası seç</value></data>
+  <data name="Studio_Bank" xml:space="preserve"><value>Jingle sekmesi</value></data>
+  <data name="Studio_Files" xml:space="preserve"><value>Dosyalar</value></data>
+  <data name="Studio_Drop" xml:space="preserve"><value>Ses dosyalarını buraya sürükleyin</value></data>
+  <data name="Studio_Jingles" xml:space="preserve"><value>Jingle’lar</value></data>
+  <data name="Studio_ClearSearch" xml:space="preserve"><value>Aramayı temizle</value></data>
+  <data name="Studio_MusicKeys" xml:space="preserve"><value>F5 Çal · F6 Durdur · F7 Sonraki</value></data>
+  <data name="Studio_JingleKeys" xml:space="preserve"><value>Esc Tümünü durdur</value></data>
+  <data name="Studio_FileHint" xml:space="preserve"><value>Çift tıkla veya listeye sürükle</value></data>
+  <data name="Studio_Master" xml:space="preserve"><value>Master</value></data>
+  <data name="Studio_Clip" xml:space="preserve"><value>CLIP</value></data>
+  <data name="Studio_Processing" xml:space="preserve"><value>İşleniyor</value></data>
+  <data name="Studio_AddMic" xml:space="preserve"><value>Mikrofon ekle</value></data>
+  <data name="Studio_Undo" xml:space="preserve"><value>Geri al</value></data>
+  <data name="Studio_UndoTip" xml:space="preserve"><value>Listeden son kaldırılan parçaları geri getir</value></data>
 </root>

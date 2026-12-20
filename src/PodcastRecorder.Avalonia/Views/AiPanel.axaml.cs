@@ -29,11 +29,6 @@ public partial class AiPanel : UserControl
 
     private void ServiceSettingsButton_Click(object? sender, RoutedEventArgs e) => ScrollToServiceSettings();
 
-    private void AiClose_Click(object? sender, RoutedEventArgs e)
-    {
-        if (TopLevel.GetTopLevel(this) is MainWindow window) window.CollapseAi();
-    }
-
     /// <summary>
     /// Scrolls "Servis ayarları" into view when it opens or its tab changes (a ⚙ Ayarlar button or a
     /// missing key), since it sits at the bottom of the AI panel.

@@ -9,29 +9,29 @@
             <!-- The app colours; the same keys as the WPF app's Themes/Light.xaml and Dark.xaml. -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="WindowBrush" Color="#F1F3F7" />
+                    <SolidColorBrush x:Key="WindowBrush" Color="#EDF0F7" />
                     <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="SubPanelBrush" Color="#F5F7FA" />
-                    <SolidColorBrush x:Key="BorderBrush" Color="#D6DCE5" />
-                    <SolidColorBrush x:Key="DividerBrush" Color="#E5E9F0" />
-                    <SolidColorBrush x:Key="TextBrush" Color="#181C22" />
-                    <SolidColorBrush x:Key="MutedTextBrush" Color="#5C6573" />
-                    <SolidColorBrush x:Key="AccentBrush" Color="#2563EB" />
-                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#DBEAFE" />
+                    <SolidColorBrush x:Key="SubPanelBrush" Color="#F5F6FB" />
+                    <SolidColorBrush x:Key="BorderBrush" Color="#D7DBE9" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#E2E5F0" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#191E34" />
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#565F7A" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#5144C3" />
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#ECEAFF" />
                     <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="RecordBrush" Color="#D93A3A" />
-                    <SolidColorBrush x:Key="RecordSoftBrush" Color="#FBE3E3" />
+                    <SolidColorBrush x:Key="RecordBrush" Color="#BE2347" />
+                    <SolidColorBrush x:Key="RecordSoftBrush" Color="#FFF0F3" />
                     <SolidColorBrush x:Key="MeterBrush" Color="#2EA854" />
-                    <SolidColorBrush x:Key="MeterTrackBrush" Color="#E3E6EC" />
-                    <SolidColorBrush x:Key="LiveBrush" Color="#239649" />
-                    <SolidColorBrush x:Key="LiveSoftBrush" Color="#DCF3E3" />
+                    <SolidColorBrush x:Key="MeterTrackBrush" Color="#DEE3F0" />
+                    <SolidColorBrush x:Key="LiveBrush" Color="#087553" />
+                    <SolidColorBrush x:Key="LiveSoftBrush" Color="#E0F7EF" />
                     <SolidColorBrush x:Key="WarningBrush" Color="#D97706" />
                     <SolidColorBrush x:Key="BtnBackgroundBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="BtnHoverBrush" Color="#F1F4F8" />
-                    <SolidColorBrush x:Key="BtnBorderBrush" Color="#CBD2DC" />
-                    <SolidColorBrush x:Key="AccentFillBrush" Color="#2563EB" />
-                    <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#1847B8" />
-                    <SolidColorBrush x:Key="RecordFillBrush" Color="#D93A3A" />
+                    <SolidColorBrush x:Key="BtnHoverBrush" Color="#F0F1FC" />
+                    <SolidColorBrush x:Key="BtnBorderBrush" Color="#CFD4E5" />
+                    <SolidColorBrush x:Key="AccentFillBrush" Color="#5949D8" />
+                    <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#392C9F" />
+                    <SolidColorBrush x:Key="RecordFillBrush" Color="#C72A4D" />
                     <SolidColorBrush x:Key="MuteSoftBrush" Color="#FBE3E3" />
                     <SolidColorBrush x:Key="BadgeSilenceBg" Color="#ECEFF4" />
                     <SolidColorBrush x:Key="BadgeSilenceFg" Color="#4B5563" />
@@ -43,29 +43,29 @@
                     <SolidColorBrush x:Key="BadgeBreathFg" Color="#0E7490" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="WindowBrush" Color="#14161A" />
-                    <SolidColorBrush x:Key="PanelBrush" Color="#1E2127" />
-                    <SolidColorBrush x:Key="SubPanelBrush" Color="#272B33" />
-                    <SolidColorBrush x:Key="BorderBrush" Color="#353A44" />
-                    <SolidColorBrush x:Key="DividerBrush" Color="#2E333C" />
-                    <SolidColorBrush x:Key="TextBrush" Color="#EDF0F5" />
-                    <SolidColorBrush x:Key="MutedTextBrush" Color="#98A0AE" />
-                    <SolidColorBrush x:Key="AccentBrush" Color="#5B97FA" />
-                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1E2E4A" />
+                    <SolidColorBrush x:Key="WindowBrush" Color="#0E111B" />
+                    <SolidColorBrush x:Key="PanelBrush" Color="#191E2C" />
+                    <SolidColorBrush x:Key="SubPanelBrush" Color="#22283A" />
+                    <SolidColorBrush x:Key="BorderBrush" Color="#30374C" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#31394C" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#F1F3FF" />
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#ABB5CF" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#AEA6FF" />
+                    <SolidColorBrush x:Key="AccentSoftBrush" Color="#322D5A" />
                     <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="RecordBrush" Color="#F05A5A" />
-                    <SolidColorBrush x:Key="RecordSoftBrush" Color="#46252A" />
+                    <SolidColorBrush x:Key="RecordBrush" Color="#FF8395" />
+                    <SolidColorBrush x:Key="RecordSoftBrush" Color="#3E2334" />
                     <SolidColorBrush x:Key="MeterBrush" Color="#34C759" />
-                    <SolidColorBrush x:Key="MeterTrackBrush" Color="#30343D" />
-                    <SolidColorBrush x:Key="LiveBrush" Color="#34C759" />
-                    <SolidColorBrush x:Key="LiveSoftBrush" Color="#1A3624" />
+                    <SolidColorBrush x:Key="MeterTrackBrush" Color="#353F59" />
+                    <SolidColorBrush x:Key="LiveBrush" Color="#57E1B7" />
+                    <SolidColorBrush x:Key="LiveSoftBrush" Color="#153D39" />
                     <SolidColorBrush x:Key="WarningBrush" Color="#F5A524" />
-                    <SolidColorBrush x:Key="BtnBackgroundBrush" Color="#2D313A" />
-                    <SolidColorBrush x:Key="BtnHoverBrush" Color="#383D48" />
-                    <SolidColorBrush x:Key="BtnBorderBrush" Color="#434854" />
-                    <SolidColorBrush x:Key="AccentFillBrush" Color="#3B7BE8" />
-                    <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#326BD3" />
-                    <SolidColorBrush x:Key="RecordFillBrush" Color="#D94343" />
+                    <SolidColorBrush x:Key="BtnBackgroundBrush" Color="#262D40" />
+                    <SolidColorBrush x:Key="BtnHoverBrush" Color="#303950" />
+                    <SolidColorBrush x:Key="BtnBorderBrush" Color="#3B4461" />
+                    <SolidColorBrush x:Key="AccentFillBrush" Color="#6656D9" />
+                    <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#4738B1" />
+                    <SolidColorBrush x:Key="RecordFillBrush" Color="#C32C50" />
                     <SolidColorBrush x:Key="MuteSoftBrush" Color="#46252A" />
                     <SolidColorBrush x:Key="BadgeSilenceBg" Color="#282E38" />
                     <SolidColorBrush x:Key="BadgeSilenceFg" Color="#A3ACB9" />
@@ -157,25 +157,44 @@
             <Setter Property="Padding" Value="8,4" />
             <Setter Property="Margin" Value="0,0,2,0" />
         </Style>
+        <Style Selector="Button.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentFillBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+        </Style>
+        <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentFillPressedBrush}" />
+        </Style>
+        <Style Selector="Button.accent:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
         <Style Selector="Button.danger">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="{DynamicResource RecordBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource RecordBrush}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
+        <Style Selector="Button.transport, ToggleButton.onair">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="CornerRadius" Value="7" />
+        </Style>
         <Style Selector="Button.transport">
             <Setter Property="FontSize" Value="14" />
-            <Setter Property="Padding" Value="14,6" />
-            <Setter Property="MinWidth" Value="96" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="MinWidth" Value="64" />
         </Style>
         <Style Selector="Button.record">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{DynamicResource RecordBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource RecordBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource RecordFillBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RecordFillBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="MinWidth" Value="100" />
         </Style>
-        <Style Selector="Button.record.recording">
+        <Style Selector="Button.record.recording:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Opacity" Value="1" />
             <Setter Property="Background" Value="{DynamicResource RecordFillBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource RecordFillBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
@@ -198,8 +217,8 @@
         </Style>
 
         <Style Selector="controls|LevelBar">
-            <Setter Property="Width" Value="8" />
-            <Setter Property="Margin" Value="1.5,0" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="Margin" Value="0,1" />
             <Setter Property="Fill" Value="{DynamicResource MeterBrush}" />
             <Setter Property="Track" Value="{DynamicResource MeterTrackBrush}" />
         </Style>
@@ -209,7 +228,7 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="MinHeight" Value="34" />
-            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="Padding" Value="10,6" />
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
@@ -274,7 +293,7 @@
             <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
         </Style>
         <Style Selector="Ellipse.rec-btn-dot">
-            <Setter Property="Fill" Value="{DynamicResource RecordBrush}" />
+            <Setter Property="Fill" Value="{DynamicResource OnAccentBrush}" />
         </Style>
         <Style Selector="Ellipse.rec-btn-dot.recording">
             <Setter Property="Fill" Value="{DynamicResource OnAccentBrush}" />
@@ -284,8 +303,8 @@
         <Style Selector="ToggleButton.onair">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="MinWidth" Value="140" />
-            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="MinWidth" Value="130" />
+            <Setter Property="Padding" Value="10,6" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -322,8 +341,8 @@
 
         <!-- Jingle pads -->
         <Style Selector="Button.pad">
-            <Setter Property="Margin" Value="3" />
-            <Setter Property="Padding" Value="6" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="Padding" Value="3" />
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -331,7 +350,7 @@
             <Setter Property="VerticalContentAlignment" Value="Stretch" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource BtnBackgroundBrush}" />
+            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BtnBorderBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         </Style>

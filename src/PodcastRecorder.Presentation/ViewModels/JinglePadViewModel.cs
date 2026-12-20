@@ -19,13 +19,15 @@ public partial class JingleCellViewModel(string key, int index, JinglePadViewMod
     public partial string? Shortcut { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(HasFile))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(HasFile), nameof(Hint))]
     public partial string? FilePath { get; set; }
 
     [ObservableProperty]
     public partial bool IsPlaying { get; set; }
 
     public bool HasFile => FilePath is not null;
+
+    public string Hint => FilePath ?? Loc.T("Studio_AddSound");
 
     public string Title => FilePath is null ? Loc.T("Pad_Empty") : Path.GetFileNameWithoutExtension(FilePath);
 
@@ -38,6 +40,14 @@ public partial class JingleCellViewModel(string key, int index, JinglePadViewMod
 
     [RelayCommand]
     private void Toggle() => pad.Toggle(this);
+
+    // Empty pad clicks assign audio. Unassigned keyboard shortcuts stay silent.
+    [RelayCommand]
+    private void Activate()
+    {
+        if (HasFile) Toggle();
+        else Browse();
+    }
 
     [RelayCommand]
     private void Browse()

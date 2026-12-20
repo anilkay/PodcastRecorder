@@ -1,74 +1,77 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:PodcastRecorder.App.ViewModels"
-             xmlns:loc="using:PodcastRecorder.App.Localization"
-             x:Class="PodcastRecorder.App.Views.RecordBar"
-             x:DataType="vm:MainViewModel">
-            <Border Classes="panel" Classes.alert="{Binding IsRecording}" Padding="12,8">
-            <DockPanel LastChildFill="False">
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- The app logo; the name and version are in the title bar and its tooltip. -->
-                    <Image Source="avares://PodcastRecorder.Avalonia/Assets/logo.png" Width="28" Height="28"
-                           Margin="0,0,12,0" VerticalAlignment="Center" ToolTip.Tip="{Binding $parent[Window].Title}" />
-                    <Button Classes="transport record" Classes.recording="{Binding IsRecording}"
-                            Command="{Binding StartRecordingCommand}" ToolTip.Tip="{loc:T Main_KaydiBaslatCtrlR}">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="11" Height="11" Classes="rec-btn-dot" Classes.recording="{Binding IsRecording}"
-                                     Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <TextBlock Text="{loc:T Live_Kaydet}" FontWeight="SemiBold" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="transport" Command="{Binding TogglePauseCommand}" Content="{Binding PauseButtonText}"
-                            ToolTip.Tip="{loc:T Main_DuraklatDevamCtrlP}" />
-                    <Button Classes="transport" Command="{Binding StopRecordingCommand}" Content="{loc:T Main_Durdur}"
-                            ToolTip.Tip="{loc:T Main_KaydiDurdurVeDosyayiKaydet}" />
-                    <Button Classes="transport" Command="{Binding AddChapterMarkerCommand}" Content="{Binding ChapterButtonText}"
-                            Margin="0" ToolTip.Tip="{loc:T Main_ChapterMarkerTip}" />
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:PodcastRecorder.App.ViewModels"
+    xmlns:controls="using:PodcastRecorder.App.Controls"
+    xmlns:loc="using:PodcastRecorder.App.Localization"
+    x:Class="PodcastRecorder.App.Views.RecordBar"
+    x:DataType="vm:MainViewModel">
+    <Border Classes="panel" Classes.alert="{Binding IsRecording}" Padding="16,10">
 
-                    <Border Classes="divider" Height="28" Margin="12,0" />
-
-                    <ToggleButton Classes="onair" IsChecked="{Binding IsMicrophoneLive}" Content="{Binding MicrophoneButtonText}"
-                                  ToolTip.Tip="{loc:T Main_KapaliykenMikrofonKaydaGirmezAcikken}" />
-                    <Border Classes="mask" Classes.masked="{Binding IsVoiceMasked}" Margin="6,0,0,0" ToolTip.Tip="{loc:T Mask_Tip}">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:T Mask_Label}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <ComboBox ItemsSource="{Binding MaskOptions}" SelectedItem="{Binding Mask}"
-                                      DisplayMemberBinding="{ReflectionBinding Name}" Width="105" VerticalAlignment="Center" />
-                            <TextBlock Text="{loc:T Mask_Mixed}" Classes="muted" FontStyle="Italic" VerticalAlignment="Center" Margin="8,0,0,0"
-                                       ToolTip.Tip="{loc:T Mask_MixedTip}" IsVisible="{Binding IsMaskMixed}" />
-                        </StackPanel>
-                    </Border>
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                <Image x:Name="Brand" Source="avares://PodcastRecorder.Avalonia/Assets/logo.png" Width="36" Height="36"
+                    Margin="0,0,12,0" VerticalAlignment="Center" ToolTip.Tip="{Binding $parent[Window].Title}" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                        Classes="rec-dot" Classes.recording="{Binding IsRecording}" Classes.paused="{Binding IsPaused}" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StateText}" FontSize="11" FontWeight="SemiBold"
+                            Classes="muted" Margin="0,0,0,-2" />
+                        <TextBlock Text="{Binding ElapsedText}" FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="SemiBold" />
+                    </StackPanel>
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- Timer capsule -->
-                    <Border Classes="subpanel" Padding="10,4" Margin="0,0,8,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
-                                     Classes="rec-dot" Classes.recording="{Binding IsRecording}" Classes.paused="{Binding IsPaused}" />
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding StateText}" FontSize="10" FontWeight="SemiBold"
-                                           Classes="muted" Margin="0,0,0,-2" />
-                                <TextBlock Text="{Binding ElapsedText}" FontFamily="{StaticResource MonoFont}" FontSize="22" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
+                <Border Classes="divider" Height="38" Margin="12,0" />
+                <Button Classes="transport record" Classes.recording="{Binding IsRecording}"
+                    Command="{Binding StartRecordingCommand}" ToolTip.Tip="{loc:T Main_KaydiBaslatCtrlR}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="11" Height="11" Classes="rec-btn-dot" Classes.recording="{Binding IsRecording}"
+                            Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding RecordButtonText}" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="transport" Command="{Binding TogglePauseCommand}" Content="{Binding PauseButtonText}"
+                    ToolTip.Tip="{loc:T Main_DuraklatDevamCtrlP}" />
+                <Button Classes="transport" Command="{Binding StopRecordingCommand}" Content="{loc:T Main_Durdur}"
+                    ToolTip.Tip="{loc:T Main_KaydiDurdurVeDosyayiKaydet}" />
+                <Button Classes="transport" Command="{Binding AddChapterMarkerCommand}" Content="{Binding ChapterButtonText}"
+                    Margin="0" ToolTip.Tip="{loc:T Main_ChapterMarkerTip}" />
 
-                    <!-- LUFS readout capsule -->
-                    <Border Classes="subpanel" Padding="10,4"
-                            ToolTip.Tip="{loc:T Main_SesYuksekligiEbuR128Anlik}">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock FontSize="12">
-                                <Run Text="{loc:T Main_Anlik, Suffix=' '}" Foreground="{DynamicResource MutedTextBrush}" />
-                                <Run Text="{Binding MomentaryLoudnessText}" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" />
-                            </TextBlock>
-                            <TextBlock FontSize="12">
-                                <Run Text="{loc:T Main_Kayit, Suffix=' '}" Foreground="{DynamicResource MutedTextBrush}" />
-                                <Run Text="{Binding IntegratedLoudnessText}" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" />
-                            </TextBlock>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </DockPanel>
-        </Border>
+                <Border Classes="divider" Height="28" Margin="8,0" />
+
+                <ToggleButton IsVisible="{Binding HasMicrophones}" Classes="onair" IsChecked="{Binding IsMicrophoneLive}" Content="{Binding MicrophoneButtonText}"
+                    ToolTip.Tip="{loc:T Main_KapaliykenMikrofonKaydaGirmezAcikken}" />
+                <Button Classes="transport" IsVisible="{Binding !HasMicrophones}" Command="{Binding OpenAudioSettingsCommand}"
+                    Content="{loc:T Studio_AddMic}" ToolTip.Tip="{loc:T Check_NoMicrophone}" />
+
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Border Classes="divider" Height="38" Margin="6,0,2,0" />
+                <!-- Loudness -->
+                <Border Padding="8,0,0,0" MinWidth="142"
+                    ToolTip.Tip="{loc:T Main_SesYuksekligiEbuR128Anlik}">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontSize="12">
+                            <Run Text="{loc:T Main_Anlik, Suffix=' '}" Foreground="{DynamicResource MutedTextBrush}" />
+                            <Run Text="{Binding MomentaryLoudnessText}" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" />
+                        </TextBlock>
+                        <TextBlock FontSize="12">
+                            <Run Text="{loc:T Main_Kayit, Suffix=' '}" Foreground="{DynamicResource MutedTextBrush}" />
+                            <Run Text="{Binding IntegratedLoudnessText}" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center" Margin="8,0,2,0" ToolTip.Tip="{loc:T Main_KaydaGidenToplamSes}">
+                <DockPanel x:Name="MeterHeader" Margin="0,0,0,4">
+                    <TextBlock DockPanel.Dock="Right" Text="{loc:T Studio_Clip}" Foreground="{DynamicResource RecordBrush}" FontSize="11" FontWeight="Bold" IsVisible="{Binding MasterMeter.IsClipping}" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding MasterMeter.PeakText}" Foreground="{DynamicResource MutedTextBrush}"
+                        FontFamily="{StaticResource MonoFont}" FontSize="11" Margin="4,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="MasterCaption" Text="{loc:T Studio_Master}" Foreground="{DynamicResource MutedTextBrush}" FontSize="11" FontWeight="SemiBold" />
+                </DockPanel>
+                <controls:LevelBar Value="{Binding MasterMeter.Left}" Peak="{Binding MasterMeter.LeftPeak}" />
+                <controls:LevelBar Value="{Binding MasterMeter.Right}" Peak="{Binding MasterMeter.RightPeak}" />
+            </StackPanel>
+        </DockPanel>
+    </Border>
 </UserControl>

@@ -21,7 +21,7 @@ public partial class MainViewModel
     public partial bool NormalizeOnStop { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(StateText))]
     [NotifyCanExecuteChangedFor(nameof(StartRecordingCommand), nameof(TogglePauseCommand), nameof(StopRecordingCommand), nameof(AddMicrophoneCommand), nameof(ToggleCheckCommand))]
     public partial bool IsNormalizing { get; set; }
 
@@ -46,7 +46,7 @@ public partial class MainViewModel
     public partial string IntegratedLoudnessText { get; set; } = "–";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsRecording), nameof(IsPaused), nameof(StateText), nameof(PauseButtonText))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(IsRecording), nameof(IsPaused), nameof(StateText), nameof(RecordButtonText), nameof(PauseButtonText))]
     [NotifyCanExecuteChangedFor(nameof(StartRecordingCommand), nameof(TogglePauseCommand), nameof(StopRecordingCommand), nameof(AddMicrophoneCommand), nameof(AddChapterMarkerCommand), nameof(ToggleCheckCommand))]
     public partial RecorderState RecordingState { get; set; }
 
@@ -74,12 +74,14 @@ public partial class MainViewModel
 
     public bool IsPaused => RecordingState == RecorderState.Paused;
 
-    public string StateText => RecordingState switch
+    public string StateText => IsNormalizing ? Loc.T("Studio_Processing") : RecordingState switch
     {
         RecorderState.Recording => Loc.T("Main_StateRecording"),
         RecorderState.Paused => Loc.T("Main_StatePaused"),
         _ => Loc.T("Main_StateReady"),
     };
+
+    public string RecordButtonText => Loc.T(IsRecording ? "Main_RecordingButton" : "Main_Record");
 
     public string PauseButtonText => IsPaused ? Loc.T("Main_Resume") : Loc.T("Main_Pause");
 

@@ -4,7 +4,7 @@ using System.Windows.Media;
 namespace PodcastRecorder.App.Controls;
 
 /// <summary>
-/// A vertical studio level meter with a green/amber/red gradient and a 2 px peak-hold bar.
+/// A horizontal studio level meter with a green/amber/red gradient and a 2 px peak-hold bar.
 /// </summary>
 public sealed class LevelBar : FrameworkElement
 {
@@ -34,8 +34,8 @@ public sealed class LevelBar : FrameworkElement
             new(Color.FromRgb(0xEF, 0x44, 0x44), 0.95),
             new(Color.FromRgb(0xEF, 0x44, 0x44), 1.0),
         },
-        new Point(0, 1),
-        new Point(0, 0)));
+        new Point(0, 0),
+        new Point(1, 0)));
 
     public double Value
     {
@@ -64,10 +64,10 @@ public sealed class LevelBar : FrameworkElement
         var full = new Rect(0, 0, w, h);
         dc.DrawRoundedRectangle(TrackBrush ?? DefaultTrackBrush, null, full, 2, 2);
 
-        double fillHeight = h * Math.Clamp(Value, 0, 1);
-        if (fillHeight > 0.5)
+        double fillWidth = w * Math.Clamp(Value, 0, 1);
+        if (fillWidth > 0.5)
         {
-            dc.PushClip(new RectangleGeometry(new Rect(0, h - fillHeight, w, fillHeight), 2, 2));
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, fillWidth, h), 2, 2));
             dc.DrawRoundedRectangle(MeterGradient, null, full, 2, 2);
             dc.Pop();
         }
@@ -75,12 +75,12 @@ public sealed class LevelBar : FrameworkElement
         double peak = Math.Clamp(Peak, 0, 1);
         if (peak > 0.02)
         {
-            double y = Math.Clamp(h * (1 - peak) - 1, 0, Math.Max(0, h - 2));
+            double x = Math.Clamp(w * peak - 1, 0, Math.Max(0, w - 2));
             Brush peakBrush;
             if (peak >= 0.92) peakBrush = PeakRedBrush;
             else if (peak >= 0.75) peakBrush = PeakAmberBrush;
             else peakBrush = PeakGreenBrush;
-            dc.DrawRoundedRectangle(peakBrush, null, new Rect(0, y, w, Math.Min(2, h)), 1, 1);
+            dc.DrawRoundedRectangle(peakBrush, null, new Rect(x, 0, Math.Min(2, w), h), 1, 1);
         }
     }
 

@@ -1,75 +1,89 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:PodcastRecorder.App.ViewModels"
-             xmlns:loc="using:PodcastRecorder.App.Localization"
-             x:Class="PodcastRecorder.App.Views.JinglePad"
-             x:DataType="vm:JinglePadViewModel">
-            <Border Classes="panel">
-                        <DockPanel>
-                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Classes="ghost" Content="{loc:T Main_Sekme, Prefix='+ '}" Command="{Binding NewBankCommand}" />
-                                    <Button Classes="ghost" Content="{loc:T Main_Sil}" Command="{Binding RemoveBankCommand}" ToolTip.Tip="{loc:T Main_SekmeyiSil}" />
-                                    <Button Classes="danger" Content="{loc:T Main_TumunuDurdur}" Command="{Binding StopAllCommand}" Margin="4,0,0,0"
-                                            ToolTip.Tip="{loc:T Main_CalanButunJingleLariDurdur}" />
-                                </StackPanel>
-                                <TextBlock Text="{loc:T Main_JinglePaneli}" Classes="title" Margin="0" VerticalAlignment="Center"
-                                           ToolTip.Tip="{loc:T Main_TiklaYaDaKosedekiTusa}" />
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:PodcastRecorder.App.ViewModels"
+    xmlns:loc="using:PodcastRecorder.App.Localization"
+    x:Class="PodcastRecorder.App.Views.JinglePad"
+    x:DataType="vm:JinglePadViewModel">
+    <Border Classes="panel">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <Button DockPanel.Dock="Right" Classes="danger" Content="{loc:T Main_TumunuDurdur}" Command="{Binding StopAllCommand}" MinHeight="30"
+                    Margin="0" Padding="8,4" ToolTip.Tip="{loc:T Main_CalanButunJingleLariDurdur}" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Viewbox Width="19" Height="19" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                        </Canvas>
+                    </Viewbox>
+                    <TextBlock Text="{loc:T Studio_Jingles}" Classes="title" Margin="8,0,0,0" FontSize="15" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                <ToggleButton x:Name="EditBank" DockPanel.Dock="Right" AutomationProperties.Name="{loc:T Studio_EditBank}" ToolTip.Tip="{loc:T Studio_EditBank}" Padding="6,4" Margin="0" MinWidth="32">
+                    <Viewbox Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M4 16 L17 3 L21 7 L8 20 L3 21 Z M14 6 L18 10" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </ToggleButton>
+                <Button DockPanel.Dock="Right" Classes="ghost" Command="{Binding NewBankCommand}" AutomationProperties.Name="{loc:T Main_YeniJingleSekmesi}" ToolTip.Tip="{loc:T Main_YeniJingleSekmesi}" Margin="4,0">
+                    <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M4 12 H20 M12 4 V20" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.9" StrokeLineCap="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+                <ComboBox ItemsSource="{Binding Banks}" SelectedItem="{Binding SelectedBank}" DisplayMemberBinding="{ReflectionBinding Name}"
+                    HorizontalAlignment="Stretch" AutomationProperties.Name="{loc:T Studio_Bank}" />
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Classes="error" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Classes="subpanel" IsVisible="{Binding #EditBank.IsChecked}" Padding="8" Margin="0,0,0,4">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Classes="danger" Content="{loc:T Main_Sil}" Command="{Binding RemoveBankCommand}" Margin="6,0,0,0" ToolTip.Tip="{loc:T Main_SekmeyiSil}" />
+                                <TextBox Text="{Binding SelectedBank.Name}" AutomationProperties.Name="{loc:T Main_Ad}" />
                             </DockPanel>
-                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Classes="error" />
-                            <TabControl ItemsSource="{Binding Banks}" SelectedItem="{Binding SelectedBank}" Padding="0">
-                                <TabControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:JingleBankViewModel">
-                                        <TextBlock Text="{Binding Name}" FontSize="13" />
-                                    </DataTemplate>
-                                </TabControl.ItemTemplate>
-                                <TabControl.ContentTemplate>
-                                    <DataTemplate x:DataType="vm:JingleBankViewModel">
-                                        <DockPanel Margin="0,6,0,0">
-                                            <Border DockPanel.Dock="Top" Classes="subpanel" Padding="8,5" Margin="0,0,0,6">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{loc:T Main_Ad}" Classes="label" />
-                                                    <TextBox Text="{Binding Name}" Width="110" Margin="0,0,10,0" />
-                                                    <TextBlock Text="{loc:T Main_Satir}" Classes="label" />
-                                                    <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Rows}"
-                                                              Width="72" Margin="0,0,10,0" />
-                                                    <TextBlock Text="{loc:T Main_Sutun}" Classes="label" />
-                                                    <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding Columns}"
-                                                              Width="72" />
-                                                </StackPanel>
-                                            </Border>
-                                            <ItemsControl ItemsSource="{Binding Cells}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <UniformGrid Rows="{Binding Rows}" Columns="{Binding Columns}" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:JingleCellViewModel">
-                                                        <Button Classes="pad" Classes.playing="{Binding IsPlaying}" Classes.empty="{Binding !HasFile}"
-                                                                Command="{Binding ToggleCommand}" DragDrop.AllowDrop="True" ToolTip.Tip="{Binding FilePath}">
-                                                            <Button.ContextMenu>
-                                                                <ContextMenu>
-                                                                    <MenuItem Header="{loc:T Main_DosyaSec}" Command="{Binding BrowseCommand}" />
-                                                                    <MenuItem Header="{loc:T Main_Temizle}" Command="{Binding ClearCommand}" />
-                                                                </ContextMenu>
-                                                            </Button.ContextMenu>
-                                                            <Grid>
-                                                                <Border Classes="key-pill" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                                                    <TextBlock Classes="key" Text="{Binding Shortcut}" />
-                                                                </Border>
-                                                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" TextAlignment="Center"
-                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                                           Margin="0,12,0,0" />
-                                                            </Grid>
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </DockPanel>
-                                    </DataTemplate>
-                                </TabControl.ContentTemplate>
-                            </TabControl>
-                        </DockPanel>
+                            <WrapPanel Margin="0,6,0,0">
+                                <TextBlock Text="{loc:T Main_Satir}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding SelectedBank.Rows}" AutomationProperties.Name="{loc:T Main_Satir}" MinWidth="0" Width="64" Margin="0,0,10,0" />
+                                <TextBlock Text="{loc:T Main_Sutun}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox ItemsSource="{x:Static vm:JinglePadViewModel.SizeOptions}" SelectedItem="{Binding SelectedBank.Columns}" AutomationProperties.Name="{loc:T Main_Sutun}" MinWidth="0" Width="64" />
+                            </WrapPanel>
+                        </StackPanel>
                     </Border>
+                    <ItemsControl ItemsSource="{Binding SelectedBank.Cells}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="{Binding SelectedBank.Rows}" Columns="{Binding SelectedBank.Columns}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:JingleCellViewModel">
+                                <Button MinHeight="25" Classes="pad" Classes.playing="{Binding IsPlaying}" Classes.empty="{Binding !HasFile}"
+                                    Command="{Binding ActivateCommand}" DragDrop.AllowDrop="True" ToolTip.Tip="{Binding Hint}" AutomationProperties.Name="{Binding Title}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{loc:T Main_DosyaSec}" Command="{Binding BrowseCommand}" />
+                                            <MenuItem Header="{loc:T Main_Temizle}" Command="{Binding ClearCommand}" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                    <Grid>
+                                        <Border Classes="key-pill" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                            <TextBlock Classes="key" Text="{Binding Shortcut}" />
+                                        </Border>
+                                        <TextBlock IsVisible="{Binding !HasFile}" Text="+" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="muted" />
+                                        <TextBlock IsVisible="{Binding HasFile}" Text="{Binding Title}" TextWrapping="NoWrap" TextAlignment="Center"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                            FontSize="12" Margin="0,10,0,0" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
 </UserControl>

@@ -26,10 +26,22 @@ public partial class LevelMeterViewModel(PeakMeter meter) : ObservableObject
     public partial double Right { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PeakText))]
     public partial double LeftPeak { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PeakText))]
     public partial double RightPeak { get; set; }
+
+    /// <summary>Higher of the two held peaks, on the same scale as the bars.</summary>
+    public string PeakText
+    {
+        get
+        {
+            double peak = Math.Max(LeftPeak, RightPeak);
+            return peak > 0 ? $"{(1 - peak) * FloorDb:0.0} dBFS" : "– dBFS";
+        }
+    }
 
     [ObservableProperty]
     public partial bool IsClipping { get; set; }

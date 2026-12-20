@@ -13,6 +13,11 @@ public partial class MainViewModel
 
     public IReadOnlyList<AudioDevice> OutputDevices { get; private set; } = [];
 
+    public bool HasMicrophones => _microphoneStrips.Count > 0;
+
+    [RelayCommand]
+    private void OpenAudioSettings() => SelectedTab = 3;
+
     /// <summary>The device picked in the "add microphone" box.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddMicrophoneCommand))]
@@ -65,6 +70,7 @@ public partial class MainViewModel
             strip.Mask = MaskOption.For(saved.Mask ?? (saved.Masked ? _settings.VoiceMaskStyle : null));
             _microphoneStrips.Add(strip);
             Channels.Insert(_microphoneStrips.Count - 1, strip);
+            OnPropertyChanged(nameof(HasMicrophones));
         }
         catch (Exception ex)
         {
@@ -87,6 +93,7 @@ public partial class MainViewModel
         _engine.RemoveMicrophone(strip.Channel);
         _microphoneStrips.Remove(strip);
         Channels.Remove(strip);
+        OnPropertyChanged(nameof(HasMicrophones));
         NotifyMaskChanged();
         AddMicrophoneCommand.NotifyCanExecuteChanged();
     }

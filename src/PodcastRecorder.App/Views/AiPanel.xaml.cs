@@ -21,11 +21,6 @@ public partial class AiPanel : UserControl
     /// <summary>A ⚙ Ayarlar button: scroll even when the settings were already open on that tab.</summary>
     private void ServiceSettingsButton_Click(object sender, RoutedEventArgs e) => ScrollToServiceSettings();
 
-    private void AiClose_Click(object sender, RoutedEventArgs e)
-    {
-        if (Window.GetWindow(this) is MainWindow window) window.CollapseAi();
-    }
-
     private void ScrollToServiceSettings() =>
         Dispatcher.BeginInvoke(() =>
         {

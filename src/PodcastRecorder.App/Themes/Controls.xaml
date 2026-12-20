@@ -141,32 +141,21 @@
     <Style x:Key="TransportButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Height" Value="38" />
-        <Setter Property="Padding" Value="14,0" />
-        <Setter Property="MinWidth" Value="96" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="MinWidth" Value="78" />
     </Style>
 
-    <!-- Record: red outline with a red dot; filled red with a pulsing dot while recording (Kaydet → Kayıtta). -->
     <Style x:Key="RecordButton" TargetType="Button" BasedOn="{StaticResource TransportButton}">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{DynamicResource RecordBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource RecordBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RecordFillBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RecordFillBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinWidth" Value="104" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource RecordSoftBrush}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource RecordSoftHoverBrush}" />
+                <Setter Property="Background" Value="{DynamicResource RecordFillHoverBrush}" />
             </Trigger>
             <DataTrigger Binding="{Binding IsRecording}" Value="True">
-                <Setter Property="Background" Value="{DynamicResource RecordFillBrush}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource RecordFillBrush}" />
-                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                <!-- The button is disabled while recording; keep the on-air state fully visible. -->
-                <Setter Property="Opacity" Value="1" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding IsPaused}" Value="True">
-                <Setter Property="Background" Value="{DynamicResource RecordSoftBrush}" />
                 <Setter Property="Opacity" Value="1" />
             </DataTrigger>
         </Style.Triggers>
@@ -195,8 +184,8 @@
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Height" Value="38" />
-        <Setter Property="Padding" Value="14,0" />
-        <Setter Property="MinWidth" Value="140" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="MinWidth" Value="130" />
         <Setter Property="services:ButtonAssist.Icon" Value="&#xEC54;" />
         <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
         <Style.Triggers>
@@ -236,12 +225,22 @@
         <Setter Property="Margin" Value="0,3,0,0" />
     </Style>
 
-    <!-- Main workspace tabs (Kayıt / Düzenle): pill-accented studio headers. -->
+    <!-- Workspace headers. Keep selection colours local to the header. -->
+    <Style x:Key="StudioTabHeader" TargetType="StackPanel">
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.FontSize" Value="14" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource MutedTextBrush}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="StudioTabItem" TargetType="TabItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Padding" Value="14,7" />
         <Setter Property="Margin" Value="0,0,6,0" />
         <Setter Property="Cursor" Value="Hand" />
@@ -255,13 +254,10 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource GhostHoverBrush}" />
-                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-                            <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

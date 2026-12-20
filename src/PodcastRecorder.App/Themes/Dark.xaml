@@ -1,22 +1,22 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- App colours for the dark theme; same keys as Light.xaml. -->
-    <SolidColorBrush x:Key="WindowBrush" Color="#14161A" />
-    <SolidColorBrush x:Key="PanelBrush" Color="#1E2127" />
-    <SolidColorBrush x:Key="SubPanelBrush" Color="#272B33" />
-    <SolidColorBrush x:Key="BorderBrush" Color="#353A44" />
-    <SolidColorBrush x:Key="DividerBrush" Color="#2E333C" />
-    <SolidColorBrush x:Key="TextBrush" Color="#EDF0F5" />
-    <SolidColorBrush x:Key="MutedTextBrush" Color="#98A0AE" />
-    <SolidColorBrush x:Key="AccentBrush" Color="#5B97FA" />
-    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1E2E4A" />
+    <SolidColorBrush x:Key="WindowBrush" Color="#0E111B" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#191E2C" />
+    <SolidColorBrush x:Key="SubPanelBrush" Color="#22283A" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#30374C" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#31394C" />
+    <SolidColorBrush x:Key="TextBrush" Color="#F1F3FF" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#ABB5CF" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#AEA6FF" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#322D5A" />
     <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="RecordBrush" Color="#F05A5A" />
-    <SolidColorBrush x:Key="RecordSoftBrush" Color="#46252A" />
+    <SolidColorBrush x:Key="RecordBrush" Color="#FF8395" />
+    <SolidColorBrush x:Key="RecordSoftBrush" Color="#3E2334" />
     <SolidColorBrush x:Key="MeterBrush" Color="#34C759" />
-    <SolidColorBrush x:Key="MeterTrackBrush" Color="#30343D" />
-    <SolidColorBrush x:Key="LiveBrush" Color="#34C759" />
-    <SolidColorBrush x:Key="LiveSoftBrush" Color="#1A3624" />
+    <SolidColorBrush x:Key="MeterTrackBrush" Color="#353F59" />
+    <SolidColorBrush x:Key="LiveBrush" Color="#57E1B7" />
+    <SolidColorBrush x:Key="LiveSoftBrush" Color="#153D39" />
     <SolidColorBrush x:Key="WarningBrush" Color="#F5A524" />
 
     <!-- Cut kind pill badges -->
@@ -30,18 +30,18 @@
     <SolidColorBrush x:Key="BadgeBreathFg" Color="#58C4DC" />
 
     <!-- Buttons (Themes/Controls.xaml) -->
-    <SolidColorBrush x:Key="BtnBackgroundBrush" Color="#2D313A" />
-    <SolidColorBrush x:Key="BtnHoverBrush" Color="#383D48" />
+    <SolidColorBrush x:Key="BtnBackgroundBrush" Color="#262D40" />
+    <SolidColorBrush x:Key="BtnHoverBrush" Color="#303950" />
     <SolidColorBrush x:Key="BtnPressedBrush" Color="#24272E" />
-    <SolidColorBrush x:Key="BtnBorderBrush" Color="#434854" />
-    <SolidColorBrush x:Key="GhostHoverBrush" Color="#2E333D" />
+    <SolidColorBrush x:Key="BtnBorderBrush" Color="#3B4461" />
+    <SolidColorBrush x:Key="GhostHoverBrush" Color="#30374C" />
     <SolidColorBrush x:Key="GhostPressedBrush" Color="#262A32" />
-    <SolidColorBrush x:Key="AccentFillBrush" Color="#3B7BE8" />
-    <SolidColorBrush x:Key="AccentFillHoverBrush" Color="#4C89F0" />
-    <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#326BD3" />
-    <SolidColorBrush x:Key="RecordFillBrush" Color="#D94343" />
-    <SolidColorBrush x:Key="RecordFillHoverBrush" Color="#E55252" />
-    <SolidColorBrush x:Key="RecordSoftHoverBrush" Color="#5A2D33" />
+    <SolidColorBrush x:Key="AccentFillBrush" Color="#6656D9" />
+    <SolidColorBrush x:Key="AccentFillHoverBrush" Color="#5646C5" />
+    <SolidColorBrush x:Key="AccentFillPressedBrush" Color="#4738B1" />
+    <SolidColorBrush x:Key="RecordFillBrush" Color="#C32C50" />
+    <SolidColorBrush x:Key="RecordFillHoverBrush" Color="#AA2346" />
+    <SolidColorBrush x:Key="RecordSoftHoverBrush" Color="#542839" />
     <SolidColorBrush x:Key="MuteSoftBrush" Color="#46252A" />
-    <SolidColorBrush x:Key="FocusRingBrush" Color="#7FB0FF" />
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#B0A8FF" />
 </ResourceDictionary>

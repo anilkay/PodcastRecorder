@@ -459,4 +459,29 @@ shown in each pad&apos;s corner)
   <data name="Edit_AnalysisSection" xml:space="preserve"><value>Cut and cleanup settings</value></data>
   <data name="Strip_ResetVolumeTip" xml:space="preserve"><value>Click to reset to 0 dB</value></data>
   <data name="Ai_ClosePanel" xml:space="preserve"><value>Close</value></data>
+  <data name="Studio_Setup" xml:space="preserve"><value>Settings</value></data>
+  <data name="Studio_Ai" xml:space="preserve"><value>AI tools</value></data>
+  <data name="Studio_Devices" xml:space="preserve"><value>Audio devices</value></data>
+  <data name="Studio_Recording" xml:space="preserve"><value>Recording options</value></data>
+  <data name="Studio_Preferences" xml:space="preserve"><value>Appearance and language</value></data>
+  <data name="Studio_Ducking" xml:space="preserve"><value>Lower music during speech</value></data>
+  <data name="Studio_EmptyFolder" xml:space="preserve"><value>No audio files in this folder</value></data>
+  <data name="Studio_Search" xml:space="preserve"><value>Search folder</value></data>
+  <data name="Studio_NoMatches" xml:space="preserve"><value>No matches found</value></data>
+  <data name="Studio_EditBank" xml:space="preserve"><value>Edit bank</value></data>
+  <data name="Studio_AddSound" xml:space="preserve"><value>Choose an audio file</value></data>
+  <data name="Studio_Bank" xml:space="preserve"><value>Jingle bank</value></data>
+  <data name="Studio_Files" xml:space="preserve"><value>Files</value></data>
+  <data name="Studio_Drop" xml:space="preserve"><value>Drop audio files here</value></data>
+  <data name="Studio_Jingles" xml:space="preserve"><value>Jingles</value></data>
+  <data name="Studio_ClearSearch" xml:space="preserve"><value>Clear search</value></data>
+  <data name="Studio_MusicKeys" xml:space="preserve"><value>F5 Play · F6 Stop · F7 Next</value></data>
+  <data name="Studio_JingleKeys" xml:space="preserve"><value>Esc Stop all</value></data>
+  <data name="Studio_FileHint" xml:space="preserve"><value>Double-click or drag to the playlist</value></data>
+  <data name="Studio_Master" xml:space="preserve"><value>Master</value></data>
+  <data name="Studio_Clip" xml:space="preserve"><value>CLIP</value></data>
+  <data name="Studio_Processing" xml:space="preserve"><value>Processing</value></data>
+  <data name="Studio_AddMic" xml:space="preserve"><value>Add microphone</value></data>
+  <data name="Studio_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Studio_UndoTip" xml:space="preserve"><value>Restore the last tracks removed from the playlist</value></data>
 </root>

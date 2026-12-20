@@ -23,9 +23,19 @@ public partial class PlaylistViewModel : ObservableObject
     private readonly PlaybackDeck _deck;
     private readonly IFileDialogs _dialogs;
     private readonly SynchronizationContext _ui;
+    private PlaylistItemViewModel[] _removed = [];
+    private int _removedAt;
 
     public PlaylistViewModel(PlaybackDeck deck, IFileDialogs dialogs, SynchronizationContext ui)
     {
+        Items.CollectionChanged += (_, _) =>
+        {
+            PlayCommand.NotifyCanExecuteChanged();
+            NextCommand.NotifyCanExecuteChanged();
+            ClearCommand.NotifyCanExecuteChanged();
+            MoveUpCommand.NotifyCanExecuteChanged();
+            MoveDownCommand.NotifyCanExecuteChanged();
+        };
         _deck = deck;
         _dialogs = dialogs;
         _ui = ui;
@@ -40,6 +50,7 @@ public partial class PlaylistViewModel : ObservableObject
     public partial PlaylistItemViewModel? SelectedItem { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StopCommand))]
     public partial PlaylistItemViewModel? CurrentItem { get; set; }
 
     [ObservableProperty]
@@ -69,7 +80,7 @@ public partial class PlaylistViewModel : ObservableObject
     [RelayCommand]
     private void Browse() => AddFiles(_dialogs.PickAudioFiles(multiple: true));
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasItems))]
     private void Play(PlaylistItemViewModel? item)
     {
         item ??= SelectedItem ?? Items.FirstOrDefault();
@@ -88,14 +99,14 @@ public partial class PlaylistViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(IsPlaying))]
     private void Stop()
     {
         _deck.Stop();
         SetCurrent(null);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasItems))]
     private void Next()
     {
         var next = NextAfter(CurrentItem ?? SelectedItem);
@@ -106,22 +117,59 @@ public partial class PlaylistViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void Remove()
     {
-        if (SelectedItem is null) return;
-        if (SelectedItem == CurrentItem) Stop();
-        Items.Remove(SelectedItem);
+        int index = SelectedIndex;
+        if (index < 0) return;
+        if (Items[index] == CurrentItem) Stop();
+        RememberRemoval(index, [Items[index]]);
+        Items.RemoveAt(index);
+        SelectedItem = null;
     }
 
-    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private bool HasItems => Items.Count > 0;
+    private bool IsPlaying => CurrentItem is not null;
+    private int SelectedIndex => SelectedItem is null ? -1 : Items.IndexOf(SelectedItem);
+    private bool CanMoveUp => SelectedIndex > 0;
+    private bool CanMoveDown()
+    {
+        int index = SelectedIndex;
+        return index >= 0 && index < Items.Count - 1;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanMoveUp))]
     private void MoveUp() => Move(-1);
 
-    [RelayCommand(CanExecute = nameof(HasSelection))]
+    [RelayCommand(CanExecute = nameof(CanMoveDown))]
     private void MoveDown() => Move(+1);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasItems))]
     private void Clear()
     {
+        if (!HasItems) return;
         Stop();
+        RememberRemoval(0, [.. Items]);
+        SelectedItem = null;
         Items.Clear();
+    }
+
+    public bool CanUndoRemoval => _removed.Length > 0;
+
+    private void RememberRemoval(int index, PlaylistItemViewModel[] items)
+    {
+        _removedAt = index;
+        _removed = items;
+        OnPropertyChanged(nameof(CanUndoRemoval));
+        UndoRemovalCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Restore the last removal without restarting playback or replacing new tracks.</summary>
+    [RelayCommand(CanExecute = nameof(CanUndoRemoval))]
+    private void UndoRemoval()
+    {
+        if (!CanUndoRemoval) return;
+        int index = Math.Min(_removedAt, Items.Count);
+        foreach (var item in _removed) Items.Insert(index++, item);
+        SelectedItem = _removed[0];
+        RememberRemoval(0, []);
     }
 
     /// <summary>Called by the UI timer to update the progress bar.</summary>
@@ -144,8 +192,8 @@ public partial class PlaylistViewModel : ObservableObject
 
     private void Move(int delta)
     {
-        if (SelectedItem is null) return;
-        int from = Items.IndexOf(SelectedItem);
+        int from = SelectedIndex;
+        if (from < 0) return;
         int to = from + delta;
         if (to < 0 || to >= Items.Count) return;
         Items.Move(from, to);

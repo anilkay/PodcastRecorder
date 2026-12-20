@@ -19,6 +19,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var desktop = SystemParameters.WorkArea;
+        MinHeight = Math.Min(MinHeight, desktop.Height);
+        Height = Math.Min(Height, desktop.Height);
+        Width = Math.Min(Width, desktop.Width);
         KeyDown += JingleKey_KeyDown;
     }
 
@@ -49,9 +53,6 @@ public partial class MainWindow : Window
             e.Handled = true;
         }
     }
-
-    /// <summary>Closes the AI panel opened by the AI expander.</summary>
-    public void CollapseAi() => AiExpander.IsExpanded = false;
 
     private void RecordingTags_Click(object sender, RoutedEventArgs e)
     {

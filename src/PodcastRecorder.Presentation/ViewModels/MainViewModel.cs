@@ -75,12 +75,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>"Dosya bilgileri" written into each finished recording.</summary>
     public RecordingTagsViewModel Tags { get; }
 
-    /// <summary>The open tab under the record bar: 0 is "Kayıt", 1 is "Düzenle".</summary>
+    /// <summary>Workspace order: recording, editing, AI tools, settings.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMixerVisible))]
     public partial int SelectedTab { get; set; }
 
-    /// <summary>The mixer row makes room for the list of cuts while editing.</summary>
+    /// <summary>The recording workspace owns the mixer.</summary>
     public bool IsMixerVisible => SelectedTab == 0;
 
     public static IReadOnlyList<ThemeOption> Themes => ThemeOptions.All;
@@ -132,8 +132,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(InputDevices));
         OnPropertyChanged(nameof(OutputDevices));
 
-        Channels.Add(new ChannelStripViewModel(_engine.MusicChannel) { Volume = _settings.MusicVolume, NameSource = () => Loc.T("Channel_Music") });
-        Channels.Add(new ChannelStripViewModel(_engine.JingleChannel) { Volume = _settings.JingleVolume, NameSource = () => Loc.T("Channel_Jingle") });
+        Channels.Add(new ChannelStripViewModel(_engine.MusicChannel)
+        {
+            Volume = _settings.MusicVolume,
+            NameSource = () => Loc.T("Channel_Music"),
+            ShortcutSource = () => Loc.T("Studio_MusicKeys"),
+        });
+        Channels.Add(new ChannelStripViewModel(_engine.JingleChannel)
+        {
+            Volume = _settings.JingleVolume,
+            NameSource = () => Loc.T("Channel_Jingle"),
+            ShortcutSource = () => Loc.T("Studio_JingleKeys"),
+        });
         MasterVolume = _settings.MasterVolume;
         MonitorVolume = _settings.MonitorVolume;
         DuckingEnabled = _settings.DuckingEnabled;
