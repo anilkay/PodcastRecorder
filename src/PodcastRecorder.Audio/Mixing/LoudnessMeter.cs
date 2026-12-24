@@ -15,7 +15,7 @@ public sealed class LoudnessMeter
     private readonly Lock _gate = new();
     private readonly KWeighting[] _filters = [new(), new()];
     private readonly double[] _subBlocks = new double[ShortTermSubBlocks];
-    private readonly List<double> _gatingBlocks = [];
+    private readonly GatingHistogram _gatingBlocks = new();
     private int _subBlockCount;
     private double _energy;
     private int _frames;
@@ -37,19 +37,15 @@ public sealed class LoudnessMeter
     }
 
     /// <summary>Integrated loudness of everything measured since <see cref="ResetIntegrated"/>.</summary>
+    /// <remarks>
+    /// Kept in a histogram of 0.1 LU bins, so reading it costs the same after five hours as after
+    /// five seconds and holds the lock (which the audio thread also takes) only briefly.
+    /// </remarks>
     public double IntegratedLufs
     {
         get
         {
-            lock (_gate)
-            {
-                var aboveAbsolute = _gatingBlocks.Where(e => ToLufs(e) > AbsoluteGate).ToList();
-                if (aboveAbsolute.Count == 0) return double.NegativeInfinity;
-
-                double threshold = ToLufs(aboveAbsolute.Average()) + RelativeGate;
-                var gated = aboveAbsolute.Where(e => ToLufs(e) > threshold).ToList();
-                return gated.Count == 0 ? double.NegativeInfinity : ToLufs(gated.Average());
-            }
+            lock (_gate) return _gatingBlocks.Integrated();
         }
     }
 
@@ -100,6 +96,77 @@ public sealed class LoudnessMeter
 
     private static double ToLufs(double meanSquare) =>
         meanSquare <= 0 ? double.NegativeInfinity : -0.691 + 10 * Math.Log10(meanSquare);
+
+    /// <summary>
+    /// The gating blocks above the absolute gate, sorted into 0.1 LU bins with their count and summed
+    /// energy. Only the few bins next to the relative gate are looked at block by block, so the
+    /// result is the same as gating every block, at a fixed cost.
+    /// </summary>
+    internal sealed class GatingHistogram
+    {
+        private const double BinsPerLu = 10;
+        private const int BinCount = 1000; // -70 .. +30 LUFS; louder blocks share the last bin.
+
+        private readonly int[] _counts = new int[BinCount];
+        private readonly double[] _sums = new double[BinCount];
+        private readonly List<double>?[] _blocks = new List<double>?[BinCount];
+        private int _count;
+        private double _sum;
+
+        public void Add(double meanSquare)
+        {
+            double lufs = ToLufs(meanSquare);
+            if (!(lufs > AbsoluteGate)) return;
+
+            int bin = BinOf(lufs);
+            _counts[bin]++;
+            _sums[bin] += meanSquare;
+            (_blocks[bin] ??= []).Add(meanSquare);
+            _count++;
+            _sum += meanSquare;
+        }
+
+        public void Clear()
+        {
+            Array.Clear(_counts);
+            Array.Clear(_sums);
+            foreach (var list in _blocks) list?.Clear();
+            _count = 0;
+            _sum = 0;
+        }
+
+        public double Integrated()
+        {
+            if (_count == 0) return double.NegativeInfinity;
+
+            double threshold = ToLufs(_sum / _count) + RelativeGate;
+            int thresholdBin = threshold > AbsoluteGate ? BinOf(threshold) : 0;
+            int count = 0;
+            double sum = 0;
+            for (int bin = Math.Max(0, thresholdBin - 1); bin < BinCount; bin++)
+            {
+                if (_counts[bin] == 0) continue;
+                if (bin > thresholdBin + 1 && bin < BinCount - 1)
+                {
+                    count += _counts[bin];
+                    sum += _sums[bin];
+                    continue;
+                }
+
+                // Next to the gate (or the open-ended top bin): decide block by block.
+                foreach (double energy in _blocks[bin]!)
+                {
+                    if (ToLufs(energy) <= threshold) continue;
+                    count++;
+                    sum += energy;
+                }
+            }
+
+            return count == 0 ? double.NegativeInfinity : ToLufs(sum / count);
+        }
+
+        private static int BinOf(double lufs) => (int)Math.Clamp((lufs - AbsoluteGate) * BinsPerLu, 0, BinCount - 1);
+    }
 
     /// <summary>The two-stage K-weighting filter at 48 kHz (BS.1770-4, table 1 and 2).</summary>
     private sealed class KWeighting

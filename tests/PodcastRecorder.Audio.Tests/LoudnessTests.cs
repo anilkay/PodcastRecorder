@@ -30,6 +30,50 @@ public class LoudnessTests
         Assert.Equal(-23.0, meter.IntegratedLufs, 1);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Histogram_gating_gives_the_same_value_as_gating_every_block(int seed)
+    {
+        // Levels spread over and around both gates, many of them close to the relative gate.
+        var random = new Random(seed);
+        var histogram = new LoudnessMeter.GatingHistogram();
+        var blocks = new List<double>();
+        for (int i = 0; i < 5000; i++)
+        {
+            double lufs = i % 3 == 0 ? -80 + random.NextDouble() * 85 : -32 + random.NextDouble() * 4;
+            double energy = Math.Pow(10, (lufs + 0.691) / 10);
+            histogram.Add(energy);
+            blocks.Add(energy);
+        }
+
+        // The old block-by-block integration.
+        static double ToLufs(double e) => e <= 0 ? double.NegativeInfinity : -0.691 + 10 * Math.Log10(e);
+        var aboveAbsolute = blocks.Where(e => ToLufs(e) > -70).ToList();
+        double threshold = ToLufs(aboveAbsolute.Average()) - 10;
+        double expected = ToLufs(aboveAbsolute.Where(e => ToLufs(e) > threshold).Average());
+
+        Assert.Equal(expected, histogram.Integrated(), 9);
+    }
+
+    [Fact]
+    public void Integrated_value_stays_cheap_after_hours_of_audio()
+    {
+        var meter = new LoudnessMeter();
+        var hour = StereoSine(1000, -20, seconds: 60);
+        for (int minute = 0; minute < 60; minute++) meter.Process(hour, integrate: true);
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        double lufs = 0;
+        for (int i = 0; i < 100; i++) lufs = meter.IntegratedLufs;
+        watch.Stop();
+
+        Assert.Equal(-20, lufs, 1);
+        // 36 000 gating blocks: reading went through all of them on every call before.
+        Assert.True(watch.ElapsedMilliseconds < 200, $"100 reads took {watch.ElapsedMilliseconds} ms");
+    }
+
     [Fact]
     public void Only_integrated_audio_counts_and_reset_clears_it()
     {

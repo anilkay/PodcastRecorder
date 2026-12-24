@@ -49,6 +49,14 @@ public sealed class AudioWaveform : Control
         AffectsRender<AudioWaveform>(PeaksProperty, CutsProperty, DurationProperty, PositionProperty, RevisionProperty,
             StrokeProperty, CursorBrushProperty);
 
+    private static readonly IPen MidlinePen = new Pen(MidlineBrush, 1).ToImmutable();
+
+    // The peak lines as one geometry, rebuilt only when the peaks or the size change: a playhead
+    // move or a ticked cut redraws a single shape instead of a thousand lines.
+    private StreamGeometry? _peakGeometry;
+    private IReadOnlyList<float>? _geometryPeaks;
+    private Size _geometrySize;
+
     public AudioWaveform() => Cursor = new Cursor(StandardCursorType.Hand);
 
     public IReadOnlyList<float>? Peaks
@@ -121,22 +129,40 @@ public sealed class AudioWaveform : Control
         }
 
         double mid = bounds.Height / 2;
-        context.DrawLine(new Pen(MidlineBrush, 1), new Point(0, mid), new Point(bounds.Width, mid));
+        context.DrawLine(MidlinePen, new Point(0, mid), new Point(bounds.Width, mid));
         if (Peaks is { Count: > 0 } peaks)
         {
-            var pen = new Pen(Stroke ?? Brushes.SteelBlue, 1.2);
-            double step = bounds.Width / peaks.Count;
-            for (int i = 0; i < peaks.Count; i++)
-            {
-                double amplitude = Math.Clamp(peaks[i], 0f, 1f);
-                double half = Math.Max(0.5, amplitude * (bounds.Height / 2 - 2));
-                double x = (i + 0.5) * step;
-                context.DrawLine(pen, new Point(x, mid - half), new Point(x, mid + half));
-            }
+            context.DrawGeometry(null, new Pen(Stroke ?? Brushes.SteelBlue, 1.2), PeakGeometry(peaks, bounds.Size));
 
             double cursor = Math.Clamp(Position, 0, 1) * bounds.Width;
             context.DrawLine(new Pen(CursorBrush ?? Brushes.Red, 2), new Point(cursor, 0), new Point(cursor, bounds.Height));
         }
+    }
+
+    private StreamGeometry PeakGeometry(IReadOnlyList<float> peaks, Size size)
+    {
+        if (_peakGeometry is not null && ReferenceEquals(_geometryPeaks, peaks) && _geometrySize == size) return _peakGeometry;
+
+        var geometry = new StreamGeometry();
+        double mid = size.Height / 2;
+        double step = size.Width / peaks.Count;
+        using (var context = geometry.Open())
+        {
+            for (int i = 0; i < peaks.Count; i++)
+            {
+                double amplitude = Math.Clamp(peaks[i], 0f, 1f);
+                double half = Math.Max(0.5, amplitude * (size.Height / 2 - 2));
+                double x = (i + 0.5) * step;
+                context.BeginFigure(new Point(x, mid - half), isFilled: false);
+                context.LineTo(new Point(x, mid + half));
+                context.EndFigure(isClosed: false);
+            }
+        }
+
+        _peakGeometry = geometry;
+        _geometryPeaks = peaks;
+        _geometrySize = size;
+        return geometry;
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)

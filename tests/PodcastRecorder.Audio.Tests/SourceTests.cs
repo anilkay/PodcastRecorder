@@ -76,4 +76,48 @@ public class SourceTests
         Assert.Equal("pad-3", ended);
         Assert.False(jingles.IsPlaying("pad-3"));
     }
+
+    [Fact]
+    public void A_voice_reads_exactly_the_file_whatever_the_read_ahead_does()
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"podcastrecorder-{Guid.NewGuid():N}.wav");
+        try
+        {
+            var format = WaveFormat.CreateIeeeFloatWaveFormat(AudioFormat.SampleRate, 2);
+            var written = new float[AudioFormat.SampleRate * 2 * 3];
+            for (int i = 0; i < written.Length; i++) written[i] = (float)Math.Sin(i * 0.001) * 0.5f;
+            using (var writer = new WaveFileWriter(path, format)) writer.WriteSamples(written, 0, written.Length);
+
+            using var voice = new AudioFileVoice(path, OpenWav(path));
+            var heard = new List<float>();
+            var buffer = new float[4096];
+            int[] sizes = [2, 480, 4096, 960, 64];
+            for (int n = 0; !voice.IsFinished; n++)
+            {
+                int read = voice.Read(buffer, 0, sizes[n % sizes.Length]);
+                heard.AddRange(buffer.AsSpan(0, read));
+                if (n % 7 == 0) Thread.Sleep(1);
+            }
+
+            Assert.Equal(written, heard);
+            Assert.Equal(TimeSpan.FromSeconds(3), voice.Position);
+            Assert.Equal(0, voice.Read(buffer, 0, buffer.Length));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void A_voice_position_is_what_was_played_not_what_was_read_ahead()
+    {
+        using var wav = TempWav.Create(TimeSpan.FromSeconds(2), sampleRate: AudioFormat.SampleRate);
+        using var voice = new AudioFileVoice(wav.Path, OpenWav(wav.Path));
+        Thread.Sleep(50);
+
+        voice.Read(new float[AudioFormat.SampleRate], 0, AudioFormat.SampleRate);
+
+        Assert.Equal(TimeSpan.FromSeconds(0.5), voice.Position);
+    }
 }

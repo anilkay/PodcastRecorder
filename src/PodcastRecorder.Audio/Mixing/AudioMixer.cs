@@ -11,6 +11,9 @@ public sealed class AudioMixer
 {
     private readonly Lock _gate = new();
     private readonly List<MixerChannel> _channels = [];
+
+    // Copy of _channels for the audio thread, replaced on every change so a mix never allocates.
+    private volatile MixerChannel[] _snapshot = [];
     private readonly GainRamp _masterGain = new(1f);
     private readonly GainRamp _monitorGain = new(1f);
     private float[] _scratch = [];
@@ -21,7 +24,7 @@ public sealed class AudioMixer
     {
         get
         {
-            lock (_gate) return _channels.ToArray();
+            return _snapshot;
         }
     }
 
@@ -45,12 +48,21 @@ public sealed class AudioMixer
 
     public void Add(MixerChannel channel)
     {
-        lock (_gate) _channels.Add(channel);
+        lock (_gate)
+        {
+            _channels.Add(channel);
+            _snapshot = [.. _channels];
+        }
     }
 
     public bool Remove(MixerChannel channel)
     {
-        lock (_gate) return _channels.Remove(channel);
+        lock (_gate)
+        {
+            bool removed = _channels.Remove(channel);
+            if (removed) _snapshot = [.. _channels];
+            return removed;
+        }
     }
 
     /// <summary>
@@ -73,9 +85,7 @@ public sealed class AudioMixer
             _scratch = new float[count];
         }
 
-        MixerChannel[] channels;
-        lock (_gate) channels = _channels.ToArray();
-
+        var channels = _snapshot;
         foreach (var channel in channels)
         {
             int read = channel.Read(_scratch, 0, count);
