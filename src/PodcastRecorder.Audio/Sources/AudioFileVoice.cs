@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using NAudio.Wave;
 
 namespace PodcastRecorder.Audio.Sources;
@@ -10,7 +11,9 @@ namespace PodcastRecorder.Audio.Sources;
 /// Decoding and disk reads run ahead on a background task into a buffer of about a second, so the
 /// audio thread normally only copies samples and a slow disk or a costly decoder cannot make the
 /// output stutter. If the buffer runs dry the audio thread decodes the rest itself, so what is
-/// read is always exactly the file, in order, whatever the timing.
+/// read is always exactly the file, in order, whatever the timing. A decoding error met ahead is
+/// kept and thrown from <see cref="Read"/> once the samples decoded before it have been read, just
+/// where a direct read would have met it; it is never taken for the end of the file.
 /// </remarks>
 public sealed class AudioFileVoice : ISampleProvider, IDisposable
 {
@@ -32,6 +35,7 @@ public sealed class AudioFileVoice : ISampleProvider, IDisposable
     private int _ringStart;
     private int _ringCount;
     private bool _sourceEnded;
+    private ExceptionDispatchInfo? _fault;
     private long _samplesRead;
     private volatile bool _disposed;
 
@@ -63,14 +67,14 @@ public sealed class AudioFileVoice : ISampleProvider, IDisposable
             return 0;
         }
 
-        int total = TakeBuffered(buffer.AsSpan(offset, count), out bool ended);
-        if (total < count && !ended)
+        int total = TakeBuffered(buffer.AsSpan(offset, count), out bool ended, out bool faulted);
+        if (total < count && !ended && !faulted)
         {
             // The read-ahead fell behind (or has not started yet): decode the rest here.
             lock (_decodeGate)
             {
-                total += TakeBuffered(buffer.AsSpan(offset + total, count - total), out ended);
-                if (!_disposed)
+                total += TakeBuffered(buffer.AsSpan(offset + total, count - total), out ended, out faulted);
+                if (!_disposed && !faulted)
                 {
                     while (total < count && !ended)
                     {
@@ -88,18 +92,34 @@ public sealed class AudioFileVoice : ISampleProvider, IDisposable
             }
         }
 
+        if (faulted && total == 0)
+        {
+            // Everything decoded before the error has been played: report the error now, once.
+            ExceptionDispatchInfo fault;
+            lock (_bufferGate)
+            {
+                fault = _fault!;
+                _fault = null;
+            }
+
+            fault.Throw();
+        }
+
         if (total < count && ended)
         {
             IsFinished = true;
         }
 
         Interlocked.Add(ref _samplesRead, total);
-        if (!ended && _wake.CurrentCount == 0) _wake.Release();
+        if (!ended && !faulted && _wake.CurrentCount == 0) _wake.Release();
         return total;
     }
 
-    /// <summary>Copies what the read-ahead has ready; <paramref name="ended"/> says whether the file is fully decoded.</summary>
-    private int TakeBuffered(Span<float> destination, out bool ended)
+    /// <summary>
+    /// Copies what the read-ahead has ready. <paramref name="ended"/> says the file is fully read;
+    /// <paramref name="faulted"/> that the read-ahead met an error, which comes next.
+    /// </summary>
+    private int TakeBuffered(Span<float> destination, out bool ended, out bool faulted)
     {
         lock (_bufferGate)
         {
@@ -110,46 +130,54 @@ public sealed class AudioFileVoice : ISampleProvider, IDisposable
             _ringStart = (_ringStart + take) % _ring.Length;
             _ringCount -= take;
             ended = _sourceEnded && _ringCount == 0;
+            faulted = _fault is not null && _ringCount == 0;
             return take;
         }
     }
 
     private async Task PrefetchAsync()
     {
-        try
+        while (!_disposed)
         {
-            while (!_disposed)
-            {
-                FillAhead();
-                if (_sourceEnded || _disposed) return;
-                await _wake.WaitAsync().ConfigureAwait(false);
-            }
-        }
-        catch (Exception)
-        {
-            // A decoding error here is met again (and reported) by the audio thread's own read.
+            if (!FillAhead()) return;
+            await _wake.WaitAsync().ConfigureAwait(false);
         }
     }
 
-    private void FillAhead()
+    /// <summary>Decodes ahead until the ring is full; false once there is nothing more to read ahead.</summary>
+    private bool FillAhead()
     {
         while (true)
         {
             lock (_bufferGate)
             {
-                if (_sourceEnded || CapacitySamples - _ringCount < ChunkSamples) return;
+                if (_sourceEnded || _fault is not null) return false;
+                if (CapacitySamples - _ringCount < ChunkSamples) return true;
             }
 
             lock (_decodeGate)
             {
-                if (_disposed) return;
-                int read = _output.Read(_chunk, 0, ChunkSamples);
+                if (_disposed) return false;
+                int read;
+                try
+                {
+                    read = _output.Read(_chunk, 0, ChunkSamples);
+                }
+                catch (Exception ex)
+                {
+                    // Kept for the audio thread, which throws it after the samples decoded before it.
+                    // The reader is not touched again ahead of it, so a reader that would recover
+                    // carries on exactly as it would have under direct reads.
+                    lock (_bufferGate) _fault = ExceptionDispatchInfo.Capture(ex);
+                    return false;
+                }
+
                 lock (_bufferGate)
                 {
                     if (read == 0)
                     {
                         _sourceEnded = true;
-                        return;
+                        return false;
                     }
 
                     int end = (_ringStart + _ringCount) % _ring.Length;
@@ -162,13 +190,33 @@ public sealed class AudioFileVoice : ISampleProvider, IDisposable
         }
     }
 
+    /// <summary>
+    /// Stops the read-ahead and closes the file without waiting for it: safe to call on the audio
+    /// thread. If a chunk is being decoded ahead, the file is closed on a worker once that is done.
+    /// </summary>
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
         _wake.Release();
 
-        // Waits for a chunk being decoded ahead, so the file is not closed under it.
-        lock (_decodeGate) _reader.Dispose();
+        if (_decodeGate.TryEnter())
+        {
+            try
+            {
+                _reader.Dispose();
+            }
+            finally
+            {
+                _decodeGate.Exit();
+            }
+        }
+        else
+        {
+            _ = Task.Run(() =>
+            {
+                lock (_decodeGate) _reader.Dispose();
+            });
+        }
     }
 }

@@ -58,7 +58,7 @@ public class LoudnessTests
     }
 
     [Fact]
-    public void Integrated_value_stays_cheap_after_hours_of_audio()
+    public void Integrated_value_stays_cheap_after_an_hour_away_from_the_gate()
     {
         var meter = new LoudnessMeter();
         var hour = StereoSine(1000, -20, seconds: 60);
@@ -72,6 +72,62 @@ public class LoudnessTests
         Assert.Equal(-20, lufs, 1);
         // 36 000 gating blocks: reading went through all of them on every call before.
         Assert.True(watch.ElapsedMilliseconds < 200, $"100 reads took {watch.ElapsedMilliseconds} ms");
+    }
+
+    [Fact]
+    public void Measuring_does_not_wait_while_the_integrated_value_is_read()
+    {
+        var meter = new LoudnessMeter();
+        var reference = new LoudnessMeter();
+        var second = StereoSine(1000, -20, seconds: 1);
+        using var holding = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var reader = new Thread(() =>
+        {
+            lock (meter.IntegratedGate)
+            {
+                holding.Set();
+                release.Wait();
+            }
+        });
+        reader.Start();
+        Assert.True(holding.Wait(TimeSpan.FromSeconds(5)));
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < 3; i++) meter.Process(second, integrate: true);
+        watch.Stop();
+        release.Set();
+        reader.Join();
+        for (int i = 0; i < 3; i++) reference.Process(second, integrate: true);
+
+        // The blocks measured while the read held on were kept, not lost or waited for.
+        Assert.True(watch.ElapsedMilliseconds < 1000, $"measuring took {watch.ElapsedMilliseconds} ms");
+        Assert.Equal(reference.IntegratedLufs, meter.IntegratedLufs, 9);
+    }
+
+    [Fact]
+    public void A_reset_while_blocks_wait_drops_them_too()
+    {
+        var meter = new LoudnessMeter();
+        using var holding = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var reader = new Thread(() =>
+        {
+            lock (meter.IntegratedGate)
+            {
+                holding.Set();
+                release.Wait();
+            }
+        });
+        reader.Start();
+        Assert.True(holding.Wait(TimeSpan.FromSeconds(5)));
+        meter.Process(StereoSine(1000, -20, seconds: 2), integrate: true);
+        release.Set();
+        reader.Join();
+
+        meter.ResetIntegrated();
+
+        Assert.Equal(double.NegativeInfinity, meter.IntegratedLufs);
     }
 
     [Fact]

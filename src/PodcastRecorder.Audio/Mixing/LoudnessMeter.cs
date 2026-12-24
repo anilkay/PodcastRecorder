@@ -11,11 +11,21 @@ public sealed class LoudnessMeter
     private const int ShortTermSubBlocks = 30;
     private const double AbsoluteGate = -70;
     private const double RelativeGate = -10;
+    private const int PendingCapacity = 64;
 
     private readonly Lock _gate = new();
     private readonly KWeighting[] _filters = [new(), new()];
     private readonly double[] _subBlocks = new double[ShortTermSubBlocks];
     private readonly GatingHistogram _gatingBlocks = new();
+
+    // Guards _gatingBlocks on its own, so working out the integrated value never holds _gate. The
+    // audio thread only tries it: while a read holds it, finished blocks wait in _pending (guarded by
+    // _gate), tagged with the reset they were measured after. A read first takes them over under
+    // _gate, briefly, and never holds both locks at once.
+    private readonly Lock _integratedGate = new();
+    private readonly (double Energy, int Generation)[] _pending = new (double, int)[PendingCapacity];
+    private int _pendingCount;
+    private volatile int _generation;
     private int _subBlockCount;
     private double _energy;
     private int _frames;
@@ -38,21 +48,48 @@ public sealed class LoudnessMeter
 
     /// <summary>Integrated loudness of everything measured since <see cref="ResetIntegrated"/>.</summary>
     /// <remarks>
-    /// Kept in a histogram of 0.1 LU bins, so reading it costs the same after five hours as after
-    /// five seconds and holds the lock (which the audio thread also takes) only briefly.
+    /// Kept in a histogram of 0.1 LU bins: only blocks within about 0.3 LU of the relative gate are
+    /// looked at one by one, so a read is cheap for speech and music, however long the recording,
+    /// but grows with the blocks that sit right at the gate (a steady tone, say). The audio thread
+    /// never waits for a read: blocks finished meanwhile are added once it is over.
     /// </remarks>
     public double IntegratedLufs
     {
         get
         {
-            lock (_gate) return _gatingBlocks.Integrated();
+            Span<double> energies = stackalloc double[PendingCapacity];
+            Span<int> generations = stackalloc int[PendingCapacity];
+            int taken;
+            lock (_gate)
+            {
+                taken = _pendingCount;
+                for (int i = 0; i < taken; i++) (energies[i], generations[i]) = _pending[i];
+                _pendingCount = 0;
+            }
+
+            lock (_integratedGate)
+            {
+                for (int i = 0; i < taken; i++)
+                {
+                    if (generations[i] == _generation) _gatingBlocks.Add(energies[i]);
+                }
+
+                return _gatingBlocks.Integrated();
+            }
         }
     }
 
     public void ResetIntegrated()
     {
-        lock (_gate) _gatingBlocks.Clear();
+        lock (_integratedGate)
+        {
+            _generation++;
+            _gatingBlocks.Clear();
+        }
     }
+
+    /// <summary>For tests: the lock a read of <see cref="IntegratedLufs"/> holds.</summary>
+    internal Lock IntegratedGate => _integratedGate;
 
     /// <param name="integrate">Whether this audio counts towards the integrated value (e.g. only while recording).</param>
     public void Process(ReadOnlySpan<float> samples, bool integrate)
@@ -80,7 +117,38 @@ public sealed class LoudnessMeter
         // Gating blocks are 400 ms long and start every 100 ms (75% overlap).
         if (integrate && _subBlockCount >= MomentarySubBlocks)
         {
-            _gatingBlocks.Add(MeanOfLast(MomentarySubBlocks));
+            AddGatingBlock(MeanOfLast(MomentarySubBlocks));
+        }
+    }
+
+    /// <summary>
+    /// Called under _gate: adds the block now, or keeps it until a read has let go. Only if 6 s of
+    /// blocks have piled up does it wait (safe: a read never holds _integratedGate and wants _gate).
+    /// </summary>
+    private void AddGatingBlock(double energy)
+    {
+        int generation = _generation;
+        bool full = _pendingCount == _pending.Length;
+        if (!full && !_integratedGate.TryEnter())
+        {
+            _pending[_pendingCount++] = (energy, generation);
+            return;
+        }
+
+        if (full) _integratedGate.Enter();
+        try
+        {
+            for (int i = 0; i < _pendingCount; i++)
+            {
+                if (_pending[i].Generation == _generation) _gatingBlocks.Add(_pending[i].Energy);
+            }
+
+            _pendingCount = 0;
+            if (generation == _generation) _gatingBlocks.Add(energy);
+        }
+        finally
+        {
+            _integratedGate.Exit();
         }
     }
 
