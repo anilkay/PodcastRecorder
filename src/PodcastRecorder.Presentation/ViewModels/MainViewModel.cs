@@ -25,6 +25,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _initialized;
     private bool _disposed;
     private int _refreshTicks;
+    private long _shownElapsedSeconds = -1;
     private PendingNormalization? _pendingNormalization;
 
     /// <param name="audio">The sound system: WASAPI on Windows, PortAudio elsewhere; chosen by the app.</param>
@@ -196,11 +197,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         MasterMeter.Refresh();
         Playlist.Refresh();
         Live.Refresh();
-        ElapsedText = _engine.Recorder.Elapsed.ToString(@"hh\:mm\:ss");
+        // The clock shows whole seconds: format it only when one has passed, not 20 times a second.
+        var elapsed = _engine.Recorder.Elapsed;
+        long seconds = (long)elapsed.TotalSeconds;
+        if (seconds != _shownElapsedSeconds)
+        {
+            _shownElapsedSeconds = seconds;
+            ElapsedText = elapsed.ToString(@"hh\:mm\:ss");
+        }
+
         IsVoiceDetected = _engine.IsVoiceDetected;
         IsLimiting = _engine.Mixer.Limiter.ReadAndResetReductionDb() < -0.5;
 
-        // Loudness changes slowly; the integrated value is also costlier to compute.
+        // Loudness changes slowly, so its texts are refreshed less often.
         if (++_refreshTicks % 5 == 0) MomentaryLoudnessText = FormatLufs(_engine.Loudness.MomentaryLufs);
         if (_refreshTicks % 20 == 0) IntegratedLoudnessText = FormatLufs(_engine.Loudness.IntegratedLufs);
     }
