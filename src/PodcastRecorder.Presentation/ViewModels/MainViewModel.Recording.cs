@@ -66,7 +66,11 @@ public partial class MainViewModel
     [ObservableProperty]
     public partial string? LastRecordingPath { get; set; }
 
-    partial void OnLastRecordingPathChanged(string? value) => Edit.UseRecording(value);
+    partial void OnLastRecordingPathChanged(string? value)
+    {
+        Edit.UseRecording(value);
+        Ai.Video.UseRecording(value);
+    }
 
     public bool IsIdle => RecordingState == RecorderState.Idle && !IsNormalizing;
 

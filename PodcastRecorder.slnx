@@ -6,6 +6,7 @@
     <Project Path="src/PodcastRecorder.Avalonia/PodcastRecorder.Avalonia.csproj" />
     <Project Path="src/PodcastRecorder.Presentation/PodcastRecorder.Presentation.csproj" />
     <Project Path="src/PodcastRecorder.Speech/PodcastRecorder.Speech.csproj" />
+    <Project Path="src/PodcastRecorder.Video/PodcastRecorder.Video.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PodcastRecorder.Audio.Tests/PodcastRecorder.Audio.Tests.csproj" />

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Turns a recording into a video: scenes planned from what is said, drawn with Skia, encoded with ffmpeg. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>PodcastRecorder.Video</RootNamespace>
+    <!-- Strings.resx is Turkish; Strings.en.resx becomes the en satellite assembly. -->
+    <NeutralLanguage>tr</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The version Avalonia uses, so the cross-platform app carries one copy of the native library. -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PodcastRecorder.Audio\PodcastRecorder.Audio.csproj" />
+    <ProjectReference Include="..\PodcastRecorder.Speech\PodcastRecorder.Speech.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PodcastRecorder.Audio.Tests" />
+  </ItemGroup>
+
+</Project>

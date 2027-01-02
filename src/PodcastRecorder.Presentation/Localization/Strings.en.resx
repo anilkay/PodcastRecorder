@@ -21,6 +21,31 @@
   <data name="Ai_TranscriptCanceled" xml:space="preserve"><value>Transcript canceled.</value></data>
   <data name="Ai_TranscriptFailed" xml:space="preserve"><value>Could not create the transcript: {0}</value></data>
   <data name="Ai_TranscriptSaved" xml:space="preserve"><value>Transcript saved: {0} (+ .srt subtitles)</value></data>
+  <data name="Video_Canceled" xml:space="preserve"><value>Video canceled.</value></data>
+  <data name="Video_Captions" xml:space="preserve"><value>Show captions</value></data>
+  <data name="Video_Create" xml:space="preserve"><value>Create video</value></data>
+  <data name="Video_CreateTip" xml:space="preserve"><value>Transcribes the recording, plans scenes from what is said and writes an MP4 next to the recording</value></data>
+  <data name="Video_Done" xml:space="preserve"><value>Video ready: {0} ({1} scenes).</value></data>
+  <data name="Video_Drawing" xml:space="preserve"><value>Drawing the video… {0:0}%</value></data>
+  <data name="Video_Failed" xml:space="preserve"><value>Could not create the video: {0}</value></data>
+  <data name="Video_Heading" xml:space="preserve"><value>Video from a recording</value></data>
+  <data name="Video_Help" xml:space="preserve"><value>Goes through the talk and turns figures into charts, sequences into diagrams, and questions and key sentences into scenes. Transcription uses the service above; an up-to-date .srt next to the recording is used instead if there is one.</value></data>
+  <data name="Video_Model" xml:space="preserve"><value>Model</value></data>
+  <data name="Video_NoSpeech" xml:space="preserve"><value>No speech was found, so it only has the opening scene.</value></data>
+  <data name="Video_Open" xml:space="preserve"><value>Open video</value></data>
+  <data name="Video_PlannedHere" xml:space="preserve"><value>The AI service could not be used, so the scenes were planned on this computer: {0}</value></data>
+  <data name="Video_PlannedPartly" xml:space="preserve"><value>The AI service failed on a part, so some of the scenes were planned on this computer: {0}</value></data>
+  <data name="Video_Timeout" xml:space="preserve"><value>the service did not answer in time.</value></data>
+  <data name="Video_Planner" xml:space="preserve"><value>Scenes planned by</value></data>
+  <data name="Video_PlannerLocal" xml:space="preserve"><value>This computer (free)</value></data>
+  <data name="Video_PlannerTip" xml:space="preserve"><value>If you pick a service, the text of the recording is sent to it for planning, not the sound. The key comes from the service settings below.</value></data>
+  <data name="Video_Planning" xml:space="preserve"><value>Planning the scenes… {0:0}%</value></data>
+  <data name="Video_Shape" xml:space="preserve"><value>Shape</value></data>
+  <data name="Video_ShapeSquare" xml:space="preserve"><value>Square 1:1</value></data>
+  <data name="Video_ShapeTall" xml:space="preserve"><value>Vertical 9:16 (Shorts, Reels)</value></data>
+  <data name="Video_ShapeWide" xml:space="preserve"><value>Wide 16:9 (YouTube)</value></data>
+  <data name="Video_Starting" xml:space="preserve"><value>Looking at the recording…</value></data>
+  <data name="Video_Title" xml:space="preserve"><value>Title</value></data>
   <data name="Browser_ReadFailed" xml:space="preserve"><value>Could not read the folder: {0}</value></data>
   <data name="Channel_Jingle" xml:space="preserve"><value>Jingles</value></data>
   <data name="Channel_Music" xml:space="preserve"><value>Music</value></data>

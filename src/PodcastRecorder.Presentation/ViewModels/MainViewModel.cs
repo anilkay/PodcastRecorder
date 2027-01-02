@@ -174,6 +174,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             : AppSettings.MusicFolder);
 
         Edit.Initialize();
+        Ai.Video.UseRecording(Edit.SourcePath);
         _initialized = true;
         SelectedOutput = Pick(OutputDevices, _settings.OutputDeviceId, _devices.DefaultOutputId);
         LoadMicrophones();
