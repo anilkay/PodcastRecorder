@@ -70,6 +70,7 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
             ?? BreathOptions[1];
         NormalizeLoudness = settings.NormalizeLoudness;
         LevelVoice = settings.LevelVoice;
+        RepairVoice = settings.RepairVoice;
         LoudnessPresets = [.. LoudnessPreset.All.Select(p => new LoudnessPresetOption(p.Id, PresetName(p))),
             new LoudnessPresetOption(LoudnessPreset.CustomId, Loc.T("Edit_PresetCustom"))];
         CustomLufs = LoudnessPreset.Custom(settings.CustomLufs).TargetLufs;
@@ -200,6 +201,10 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
     /// <summary>Automatic edit: raise quiet passages and lower loud ones.</summary>
     [ObservableProperty]
     public partial bool LevelVoice { get; set; }
+
+    /// <summary>Automatic edit: fix what a poor microphone did to the recording.</summary>
+    [ObservableProperty]
+    public partial bool RepairVoice { get; set; }
 
     /// <summary>Start the automatic edit by itself when a recording is finished.</summary>
     [ObservableProperty]
@@ -334,6 +339,7 @@ public sealed partial class EditViewModel : ObservableObject, IDisposable
         settings.BreathAction = Breaths.ToString().ToLowerInvariant();
         settings.NormalizeLoudness = NormalizeLoudness;
         settings.LevelVoice = LevelVoice;
+        settings.RepairVoice = RepairVoice;
         settings.LoudnessPreset = SelectedLoudnessPreset?.Id ?? settings.LoudnessPreset;
         settings.CustomLufs = CustomLufs;
         settings.AutoEditOnStop = AutoEditOnStop;

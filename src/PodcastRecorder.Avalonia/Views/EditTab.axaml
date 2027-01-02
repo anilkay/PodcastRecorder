@@ -83,6 +83,8 @@
                         <TextBlock Text="{loc:T Edit_AutoSection}" Classes="title" TextWrapping="Wrap" />
                         <StackPanel>
 
+                            <CheckBox Content="{loc:T Edit_Repair}" IsChecked="{Binding RepairVoice}" Margin="0,0,8,4"
+                                ToolTip.Tip="{loc:T Edit_RepairTip}" IsEnabled="{Binding IsIdle}" />
                             <CheckBox Content="{loc:T Edit_Level}" IsChecked="{Binding LevelVoice}" Margin="0,0,8,4"
                                 ToolTip.Tip="{loc:T Edit_LevelTip}" IsEnabled="{Binding IsIdle}" />
                             <CheckBox Content="{loc:T Edit_Normalize}" IsChecked="{Binding NormalizeLoudness}" Margin="0,0,8,4"

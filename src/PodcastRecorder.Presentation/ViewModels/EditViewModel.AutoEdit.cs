@@ -33,6 +33,7 @@ public partial class EditViewModel
                 Normalize = NormalizeLoudness,
                 TargetLufs = preset.TargetLufs,
                 Level = LevelVoice,
+                Repair = RepairVoice,
                 IntroPath = ExistingFile(IntroPath),
                 OutroPath = ExistingFile(OutroPath),
             };
@@ -60,6 +61,7 @@ public partial class EditViewModel
                 else if (options.Normalize || options.Level) loudness = Loc.F("Edit_AutoLoudness", result.MeasuredLufs, result.FinalLufs);
                 else loudness = Loc.F("Edit_AutoLoudnessKept", result.MeasuredLufs);
                 done = Loc.F("Edit_AutoDone", result.Path, regions.Count, FormatTime(result.Removed), FormatTime(result.Length), loudness);
+                if (result.Repair is { } repair) done += " " + RepairSummary(repair, options.ReduceNoise, result.NoiseReduced);
                 if (whisperProblem is not null) done += " " + Loc.F("Edit_AutoNoWhisper", whisperProblem);
                 if (IsLossy(path) && IsLossy(result.Path)) done += " " + Loc.T("Edit_AutoLossySource");
             }
@@ -105,6 +107,23 @@ public partial class EditViewModel
 
     [RelayCommand]
     private void ClearOutro() => OutroPath = null;
+
+    /// <summary>One sentence on what the microphone repair found and did, for the status line.</summary>
+    internal static string RepairSummary(RepairPlan repair, bool noiseAsked, bool noiseReduced)
+    {
+        var fixes = new List<string>();
+        if (repair.HumHz is { } hum) fixes.Add(Loc.F("Edit_RepairHum", hum));
+        if (repair.RemoveRumble) fixes.Add(Loc.T("Edit_RepairRumble"));
+        if (repair.MudCutDb < 0) fixes.Add(Loc.F("Edit_RepairMud", repair.MudCutDb));
+        if (repair.BrightenDb > 0) fixes.Add(Loc.F("Edit_RepairBrighten", repair.BrightenDb));
+        if (repair.NoisyBackground && noiseReduced && !noiseAsked) fixes.Add(Loc.T("Edit_RepairNoise"));
+
+        var text = fixes.Count == 0 ? Loc.T("Edit_RepairNothing") : Loc.F("Edit_RepairDone", string.Join(", ", fixes));
+        if (repair.NoisyBackground && !noiseReduced) text += " " + Loc.T("Edit_RepairNoiseUnavailable");
+        if (repair.Narrowband) text += " " + Loc.T("Edit_RepairNarrowband");
+        if (repair.Clipped) text += " " + Loc.T("Edit_RepairClipped");
+        return text;
+    }
 
     /// <summary>MP3, M4A and WMA lose a little with every encode; WAV and FLAC do not.</summary>
     internal static bool IsLossy(string path) => Path.GetExtension(path).ToLowerInvariant() is ".mp3" or ".m4a" or ".aac" or ".wma" or ".ogg" or ".opus";

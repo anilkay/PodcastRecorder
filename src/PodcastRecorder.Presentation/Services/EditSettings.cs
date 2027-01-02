@@ -52,6 +52,9 @@ public sealed class EditSettings
     /// <summary>Automatic edit: the loudness of the custom preset, in LUFS.</summary>
     public double CustomLufs { get; set; } = -16;
 
+    /// <summary>Automatic edit: find and fix the faults of a poor microphone (hum, rumble, muffled or boomy tone, loud noise).</summary>
+    public bool RepairVoice { get; set; } = true;
+
     /// <summary>Automatic edit: raise quiet passages and lower loud ones.</summary>
     public bool LevelVoice { get; set; } = true;
 
