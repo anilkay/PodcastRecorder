@@ -56,5 +56,20 @@ internal sealed class TempWav : IDisposable
         return new TempWav(path);
     }
 
-    public void Dispose() => File.Delete(Path);
+    /// <summary>A voice still decoding ahead closes its file on a worker a moment later, and Windows refuses to delete it until then.</summary>
+    public void Dispose()
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Delete(Path);
+                return;
+            }
+            catch (IOException) when (attempt < 100)
+            {
+                Thread.Sleep(20);
+            }
+        }
+    }
 }

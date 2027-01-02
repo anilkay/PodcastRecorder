@@ -18,7 +18,6 @@ public sealed record VideoViewModelSources(Func<string> TranscriptionProvider, F
 /// </summary>
 public sealed partial class VideoViewModel : ObservableObject, IDisposable
 {
-    private readonly VideoSettings _settings;
     private readonly VideoViewModelSources _sources;
     private readonly IFileDialogs _dialogs;
     private readonly IShellService _shell;
@@ -27,7 +26,6 @@ public sealed partial class VideoViewModel : ObservableObject, IDisposable
 
     public VideoViewModel(VideoSettings settings, VideoViewModelSources sources, IFileDialogs dialogs, IShellService shell)
     {
-        _settings = settings;
         _sources = sources;
         _dialogs = dialogs;
         _shell = shell;
@@ -278,7 +276,7 @@ public sealed partial class VideoViewModel : ObservableObject, IDisposable
         try
         {
             // Closing the app: let the export stop ffmpeg and delete its unfinished file.
-            _export.Wait(TimeSpan.FromSeconds(3));
+            _export.Wait(TimeSpan.FromSeconds(3), CancellationToken.None);
         }
         catch (AggregateException)
         {

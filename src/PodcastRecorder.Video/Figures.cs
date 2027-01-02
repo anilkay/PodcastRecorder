@@ -87,9 +87,13 @@ internal static partial class Figures
     /// <summary>"1.500", "1,500" and "1500" are the same; "3,5" and "3.5" are three and a half.</summary>
     internal static double? Parse(string text)
     {
-        var plain = Grouped().IsMatch(text)
-            ? Grouped().Match(text) is { } g ? g.Groups["int"].Value.Replace(".", "").Replace(",", "") + (g.Groups["frac"].Success ? "." + g.Groups["frac"].Value[1..] : "") : text
-            : text.Replace(',', '.');
+        var plain = text.Replace(',', '.');
+        if (Grouped().Match(text) is { Success: true } grouped)
+        {
+            plain = grouped.Groups["int"].Value.Replace(".", "").Replace(",", "");
+            if (grouped.Groups["frac"].Success) plain += "." + grouped.Groups["frac"].Value[1..];
+        }
+
         return double.TryParse(plain, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value) ? value : null;
     }
 

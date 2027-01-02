@@ -117,10 +117,9 @@ public static partial class ScenePlanner
 
         var quote = block.Where(s => s.Text.Length is >= 35 and <= 150)
             .OrderByDescending(s => Score(s, weights)).FirstOrDefault();
-        if (quote is not null && (previous != SceneKind.Quote || keywords.Count < 3))
+        if (quote is not null && (previous == SceneKind.Keywords || keywords.Count < 3))
         {
-            if (previous is SceneKind.Keywords or SceneKind.Opening || keywords.Count < 3)
-                return Scene(SceneKind.Quote, title, [new SceneItem(quote.Text, quote.Start)]);
+            return Scene(SceneKind.Quote, title, [new SceneItem(quote.Text, quote.Start)]);
         }
 
         if (keywords.Count >= 2) return Scene(SceneKind.Keywords, title, keywords);

@@ -50,7 +50,7 @@ public sealed partial class AiScenePlanner(HttpClient http, OpenAiEndpoint endpo
             scenes.AddRange(Parse(await AskAsync(batch, cancellationToken), batch));
         }
 
-        if (scenes.Count == 0) throw new SpeechException(Texts.Get("Video_BadPlan"));
+        if (scenes.Count == 0) throw BadPlan();
         return ScenePlanner.Arrange(scenes, title, length);
     }
 
@@ -78,7 +78,7 @@ public sealed partial class AiScenePlanner(HttpClient http, OpenAiEndpoint endpo
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
         {
-            throw new SpeechException(Texts.Get("Video_BadPlan"), ex);
+            throw BadPlan(ex);
         }
     }
 
@@ -87,7 +87,7 @@ public sealed partial class AiScenePlanner(HttpClient http, OpenAiEndpoint endpo
     {
         // Models like to wrap JSON in a code block or a sentence.
         int open = answer.IndexOf('{'), close = answer.LastIndexOf('}');
-        if (open < 0 || close < open) throw new SpeechException(Texts.Get("Video_BadPlan"));
+        if (open < 0 || close < open) throw BadPlan();
 
         Plan? plan;
         try
@@ -96,7 +96,7 @@ public sealed partial class AiScenePlanner(HttpClient http, OpenAiEndpoint endpo
         }
         catch (JsonException ex)
         {
-            throw new SpeechException(Texts.Get("Video_BadPlan"), ex);
+            throw BadPlan(ex);
         }
 
         var scenes = new List<VideoScene>();
@@ -141,6 +141,8 @@ public sealed partial class AiScenePlanner(HttpClient http, OpenAiEndpoint endpo
         if (kind is SceneKind.Number or SceneKind.Quote or SceneKind.Question) items = items[..1];
         return new VideoScene(sentences[from - 1].Start, sentences[to - 1].End, kind, ScenePlanner.Shorten(planned.Title ?? "", 70), items);
     }
+
+    private static SpeechException BadPlan(Exception? inner = null) => new(Texts.Get("Video_BadPlan"), inner);
 
     /// <summary>Every number in the text, also times its scale ("2,5 milyon" allows 2.5 and 2500000).</summary>
     private static HashSet<double> SaidValues(string text)
