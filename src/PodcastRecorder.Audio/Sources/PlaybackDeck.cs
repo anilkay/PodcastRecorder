@@ -119,7 +119,7 @@ public sealed class PlaybackDeck(AudioFileOpener? opener = null) : ISampleProvid
 
         string? ended = null;
         string? ending = null;
-        List<DeckVoice> finished = [];
+        List<DeckVoice>? finished = null;
         lock (_gate)
         {
             for (int i = _fadingOut.Count - 1; i >= 0; i--)
@@ -128,7 +128,7 @@ public sealed class PlaybackDeck(AudioFileOpener? opener = null) : ISampleProvid
                 MixInto(voice, buffer, offset, count);
                 if (voice.Voice.IsFinished || (voice.Fade.IsComplete && voice.Fade.Current == 0f))
                 {
-                    finished.Add(voice);
+                    (finished ??= []).Add(voice);
                     _fadingOut.RemoveAt(i);
                 }
             }
@@ -138,7 +138,7 @@ public sealed class PlaybackDeck(AudioFileOpener? opener = null) : ISampleProvid
                 MixInto(current, buffer, offset, count);
                 if (current.Voice.IsFinished)
                 {
-                    finished.Add(current);
+                    (finished ??= []).Add(current);
                     _current = null;
                     ended = current.Voice.Path;
                 }
@@ -152,7 +152,7 @@ public sealed class PlaybackDeck(AudioFileOpener? opener = null) : ISampleProvid
             }
         }
 
-        foreach (var voice in finished) voice.Voice.Dispose();
+        if (finished is not null) foreach (var voice in finished) voice.Voice.Dispose();
         if (ending is not null) TrackEnding?.Invoke(this, ending);
         if (ended is not null) PlaybackEnded?.Invoke(this, ended);
         return count;

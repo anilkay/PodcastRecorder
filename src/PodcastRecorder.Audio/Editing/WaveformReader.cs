@@ -29,25 +29,38 @@ public static class WaveformReader
         var peaks = new float[buckets];
         var buffer = new float[8192 * channels];
         long frame = 0;
+        int bucket = 0;
+        long nextBucket = NextBucketStart(bucket, buckets, totalFrames);
+        float bucketPeak = 0;
         int read;
-        while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+        while (frame < totalFrames && (read = source.Read(buffer, 0, buffer.Length)) > 0)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            int frames = read / channels;
-            for (int f = 0; f < frames && frame < totalFrames; f++, frame++)
+            int frames = (int)Math.Min(read / channels, totalFrames - frame);
+            for (int f = 0; f < frames; f++, frame++)
             {
-                float peak = 0;
-                for (int c = 0; c < channels; c++)
+                // Same as bucket = frame * buckets / totalFrames, without a 64-bit division per frame.
+                while (frame >= nextBucket && bucket < buckets - 1)
                 {
-                    float value = Math.Abs(buffer[f * channels + c]);
-                    if (value > peak) peak = value;
+                    peaks[bucket] = bucketPeak;
+                    bucketPeak = 0;
+                    nextBucket = NextBucketStart(++bucket, buckets, totalFrames);
                 }
 
-                int bucket = (int)Math.Min(buckets - 1, frame * buckets / totalFrames);
-                if (peak > peaks[bucket]) peaks[bucket] = peak;
+                int at = f * channels;
+                for (int c = 0; c < channels; c++)
+                {
+                    float value = Math.Abs(buffer[at + c]);
+                    if (value > bucketPeak) bucketPeak = value;
+                }
             }
         }
 
+        peaks[bucket] = bucketPeak;
         return new AudioWaveform(reader.TotalTime, peaks);
     }
+
+    /// <summary>The first frame of bucket <paramref name="bucket"/> + 1: the smallest f with f * buckets / total > bucket.</summary>
+    private static long NextBucketStart(int bucket, int buckets, long totalFrames) =>
+        ((bucket + 1) * totalFrames + buckets - 1) / buckets;
 }

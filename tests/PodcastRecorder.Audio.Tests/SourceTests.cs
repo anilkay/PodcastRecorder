@@ -76,4 +76,165 @@ public class SourceTests
         Assert.Equal("pad-3", ended);
         Assert.False(jingles.IsPlaying("pad-3"));
     }
+
+    [Fact]
+    public void A_voice_reads_exactly_the_file_whatever_the_read_ahead_does()
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"podcastrecorder-{Guid.NewGuid():N}.wav");
+        try
+        {
+            var format = WaveFormat.CreateIeeeFloatWaveFormat(AudioFormat.SampleRate, 2);
+            var written = new float[AudioFormat.SampleRate * 2 * 3];
+            for (int i = 0; i < written.Length; i++) written[i] = (float)Math.Sin(i * 0.001) * 0.5f;
+            using (var writer = new WaveFileWriter(path, format)) writer.WriteSamples(written, 0, written.Length);
+
+            using var voice = new AudioFileVoice(path, OpenWav(path));
+            var heard = new List<float>();
+            var buffer = new float[4096];
+            int[] sizes = [2, 480, 4096, 960, 64];
+            for (int n = 0; !voice.IsFinished; n++)
+            {
+                int read = voice.Read(buffer, 0, sizes[n % sizes.Length]);
+                heard.AddRange(buffer.AsSpan(0, read));
+                if (n % 7 == 0) Thread.Sleep(1);
+            }
+
+            Assert.Equal(written, heard);
+            Assert.Equal(TimeSpan.FromSeconds(3), voice.Position);
+            Assert.Equal(0, voice.Read(buffer, 0, buffer.Length));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void A_voice_position_is_what_was_played_not_what_was_read_ahead()
+    {
+        using var wav = TempWav.Create(TimeSpan.FromSeconds(2), sampleRate: AudioFormat.SampleRate);
+        using var voice = new AudioFileVoice(wav.Path, OpenWav(wav.Path));
+        Thread.Sleep(50);
+
+        voice.Read(new float[AudioFormat.SampleRate], 0, AudioFormat.SampleRate);
+
+        Assert.Equal(TimeSpan.FromSeconds(0.5), voice.Position);
+    }
+
+    [Fact]
+    public void Closing_a_voice_does_not_wait_for_a_slow_read_ahead()
+    {
+        using var stream = new ScriptedStream(AudioFormat.SampleRate * 2 * 10) { BlockOnRead = 2 };
+        var voice = new AudioFileVoice("slow", stream);
+        Assert.True(stream.Blocked.Wait(TimeSpan.FromSeconds(5)), "the read-ahead never reached the slow read");
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        voice.Dispose();
+        watch.Stop();
+
+        Assert.True(watch.ElapsedMilliseconds < 100, $"Dispose waited {watch.ElapsedMilliseconds} ms");
+        Assert.False(stream.IsDisposed);
+        stream.Release.Set();
+        Assert.True(SpinWait.SpinUntil(() => stream.IsDisposed, TimeSpan.FromSeconds(5)), "the file was never closed");
+    }
+
+    [Fact]
+    public void A_read_error_met_ahead_is_thrown_after_the_samples_before_it()
+    {
+        const int good = 9600;
+        using var stream = new ScriptedStream(good) { ThrowOnceAtEnd = true };
+        using var voice = new AudioFileVoice("broken", stream);
+        Thread.Sleep(50);
+
+        var buffer = new float[960];
+        int heard = 0;
+        Exception? error = null;
+        while (!voice.IsFinished)
+        {
+            try
+            {
+                heard += voice.Read(buffer, 0, buffer.Length);
+            }
+            catch (IOException ex)
+            {
+                error = ex;
+                break;
+            }
+        }
+
+        Assert.NotNull(error);
+        Assert.Equal(good, heard);
+        Assert.False(voice.IsFinished);
+        Assert.Equal(0, voice.Read(buffer, 0, buffer.Length));
+        Assert.True(voice.IsFinished);
+    }
+
+    [Fact]
+    public void The_same_file_without_the_error_simply_ends()
+    {
+        const int good = 9600;
+        using var stream = new ScriptedStream(good);
+        using var voice = new AudioFileVoice("fine", stream);
+        Thread.Sleep(50);
+
+        var buffer = new float[960];
+        int heard = 0;
+        while (!voice.IsFinished) heard += voice.Read(buffer, 0, buffer.Length);
+
+        Assert.Equal(good, heard);
+    }
+
+    /// <summary>
+    /// Mix-format samples of 0.5 in any read sizes: optionally blocks in one read until released,
+    /// or throws once where the samples run out (then reports the end, as a reader that recovers).
+    /// </summary>
+    private sealed class ScriptedStream(int samples) : WaveStream
+    {
+        private long _position;
+        private int _reads;
+        private bool _thrown;
+
+        public int BlockOnRead { get; init; }
+
+        public bool ThrowOnceAtEnd { get; init; }
+
+        public ManualResetEventSlim Blocked { get; } = new();
+
+        public ManualResetEventSlim Release { get; } = new();
+
+        public bool IsDisposed { get; private set; }
+
+        public override WaveFormat WaveFormat { get; } =
+            WaveFormat.CreateIeeeFloatWaveFormat(AudioFormat.SampleRate, AudioFormat.Channels);
+
+        public override long Length => samples * 4L;
+
+        public override long Position { get => _position; set => _position = value; }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (++_reads == BlockOnRead)
+            {
+                Blocked.Set();
+                Release.Wait();
+            }
+
+            int bytes = (int)Math.Min(count / 4 * 4, Length - _position);
+            if (bytes == 0 && ThrowOnceAtEnd && !_thrown)
+            {
+                _thrown = true;
+                throw new IOException("disk went away");
+            }
+
+            for (int i = 0; i < bytes; i += 4) BitConverter.TryWriteBytes(buffer.AsSpan(offset + i), 0.5f);
+            _position += bytes;
+            return bytes;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            IsDisposed = true;
+            base.Dispose(disposing);
+        }
+    }
 }

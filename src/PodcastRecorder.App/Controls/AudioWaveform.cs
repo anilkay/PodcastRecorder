@@ -50,6 +50,14 @@ public sealed class AudioWaveform : FrameworkElement
     private static readonly Brush DisabledBrush = Frozen(Color.FromArgb(0x22, 0x94, 0xA3, 0xB8));
     private static readonly Brush MidlineBrush = Frozen(Color.FromArgb(0x33, 0x80, 0x80, 0x80));
 
+    private static readonly Pen MidlinePen = FrozenPen(MidlineBrush, 1);
+
+    // The peak lines as one frozen geometry, rebuilt only when the peaks or the size change: a
+    // playhead move or a ticked cut redraws a single shape instead of a thousand lines.
+    private StreamGeometry? _peakGeometry;
+    private IReadOnlyList<float>? _geometryPeaks;
+    private Size _geometrySize;
+
     public AudioWaveform() => Cursor = Cursors.Hand;
 
     public IReadOnlyList<float>? Peaks
@@ -124,22 +132,41 @@ public sealed class AudioWaveform : FrameworkElement
         }
 
         double mid = h / 2;
-        dc.DrawLine(new Pen(MidlineBrush, 1), new Point(0, mid), new Point(w, mid));
+        dc.DrawLine(MidlinePen, new Point(0, mid), new Point(w, mid));
         if (Peaks is { Count: > 0 } peaks)
         {
-            var pen = new Pen(Stroke ?? Brushes.SteelBlue, 1.2);
-            double step = w / peaks.Count;
+            dc.DrawGeometry(null, new Pen(Stroke ?? Brushes.SteelBlue, 1.2), PeakGeometry(peaks, w, h));
+
+            double cursor = Math.Clamp(Position, 0, 1) * w;
+            dc.DrawLine(new Pen(CursorBrush ?? Brushes.Red, 2), new Point(cursor, 0), new Point(cursor, h));
+        }
+    }
+
+    private StreamGeometry PeakGeometry(IReadOnlyList<float> peaks, double w, double h)
+    {
+        var size = new Size(w, h);
+        if (_peakGeometry is not null && ReferenceEquals(_geometryPeaks, peaks) && _geometrySize == size) return _peakGeometry;
+
+        var geometry = new StreamGeometry();
+        double mid = h / 2;
+        double step = w / peaks.Count;
+        using (var context = geometry.Open())
+        {
             for (int i = 0; i < peaks.Count; i++)
             {
                 double amplitude = Math.Clamp(peaks[i], 0f, 1f);
                 double half = Math.Max(0.5, amplitude * (h / 2 - 2));
                 double x = (i + 0.5) * step;
-                dc.DrawLine(pen, new Point(x, mid - half), new Point(x, mid + half));
+                context.BeginFigure(new Point(x, mid - half), isFilled: false, isClosed: false);
+                context.LineTo(new Point(x, mid + half), isStroked: true, isSmoothJoin: false);
             }
-
-            double cursor = Math.Clamp(Position, 0, 1) * w;
-            dc.DrawLine(new Pen(CursorBrush ?? Brushes.Red, 2), new Point(cursor, 0), new Point(cursor, h));
         }
+
+        geometry.Freeze();
+        _peakGeometry = geometry;
+        _geometryPeaks = peaks;
+        _geometrySize = size;
+        return geometry;
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -159,6 +186,13 @@ public sealed class AudioWaveform : FrameworkElement
         CutKind.Repeat => RepeatBrush,
         _ => BreathBrush,
     };
+
+    private static Pen FrozenPen(Brush brush, double thickness)
+    {
+        var pen = new Pen(brush, thickness);
+        pen.Freeze();
+        return pen;
+    }
 
     private static Brush Frozen(Color color)
     {
