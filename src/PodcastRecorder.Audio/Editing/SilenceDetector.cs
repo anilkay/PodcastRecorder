@@ -1,7 +1,5 @@
 using System.Globalization;
 using NAudio.Wave;
-using PodcastRecorder.Audio.Denoising;
-using PodcastRecorder.Audio.Sources;
 
 namespace PodcastRecorder.Audio.Editing;
 
@@ -42,11 +40,9 @@ public static class SilenceDetector
         string path, SilenceOptions options, IProgress<double>? progress = null,
         CancellationToken cancellationToken = default, bool reduceNoise = false)
     {
-        using var reader = AudioFiles.Open(path);
-        var source = reduceNoise ? FormatConversion.ToMixFormat(reader.ToSampleProvider()) : reader.ToSampleProvider();
-        using var denoised = reduceNoise ? new DenoisedFile(source) : null;
-        var length = reader.TotalTime;
-        var regions = Detect((ISampleProvider?)denoised ?? source, options, length, progress, cancellationToken);
+        using var file = AnalysisFile.Open(path, reduceNoise);
+        var length = file.Length;
+        var regions = Detect(file.Samples, options, length, progress, cancellationToken);
         return new SilenceFile(length, regions);
     }
 

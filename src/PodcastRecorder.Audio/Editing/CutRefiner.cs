@@ -1,6 +1,4 @@
 using NAudio.Wave;
-using PodcastRecorder.Audio.Denoising;
-using PodcastRecorder.Audio.Sources;
 
 namespace PodcastRecorder.Audio.Editing;
 
@@ -56,10 +54,8 @@ public static class CutRefiner
         IReadOnlyList<TimeRange>? words, CancellationToken cancellationToken = default, bool reduceNoise = false)
     {
         if (!regions.Any(NeedsRefining)) return regions;
-        using var reader = AudioFiles.Open(path);
-        var source = reduceNoise ? FormatConversion.ToMixFormat(reader.ToSampleProvider()) : reader.ToSampleProvider();
-        using var denoised = reduceNoise ? new DenoisedFile(source) : null;
-        var envelope = Envelope.Measure((ISampleProvider?)denoised ?? source, Window, cancellationToken);
+        using var file = AnalysisFile.Open(path, reduceNoise);
+        var envelope = Envelope.Measure(file.Samples, Window, cancellationToken);
         return Refine(envelope, regions, keptPause, words);
     }
 
