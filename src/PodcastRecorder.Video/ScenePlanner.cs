@@ -15,7 +15,11 @@ public static partial class ScenePlanner
     private const double MaximumSeconds = 20;
     private const int MaximumItems = 5;
 
-    public static IReadOnlyList<VideoScene> Plan(IReadOnlyList<Sentence> sentences, string title, TimeSpan length)
+    public static IReadOnlyList<VideoScene> Plan(IReadOnlyList<Sentence> sentences, string title, TimeSpan length) =>
+        Arrange(Scenes(sentences), title, length);
+
+    /// <summary>The scenes of a passage, before they are fitted to the recording.</summary>
+    internal static List<VideoScene> Scenes(IReadOnlyList<Sentence> sentences)
     {
         var weights = Frequencies(sentences);
         var scenes = new List<VideoScene>();
@@ -28,7 +32,7 @@ public static partial class ScenePlanner
             previous = scene.Kind;
         }
 
-        return Arrange(scenes, title, length);
+        return scenes;
     }
 
     /// <summary>Puts the opening in front and closes the gaps, so something is always on screen.</summary>
@@ -240,7 +244,7 @@ public static partial class ScenePlanner
         {
             var words = capture.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
             // The sentence runs into its first item ("Başlamak için mikrofon, …") and out of its last one.
-            if (items.Count == 0 && words.FindLastIndex(words.Count - 2, Words.IsStop) is >= 0 and var run) words.RemoveRange(0, run + 1);
+            if (items.Count == 0 && words[..^1].FindLastIndex(Words.IsStop) is >= 0 and var run) words.RemoveRange(0, run + 1);
             while (words.Count > 1 && Words.IsStop(words[0])) words.RemoveAt(0);
             while (words.Count > 1 && Words.IsStop(words[^1])) words.RemoveAt(words.Count - 1);
             var text = string.Join(' ', words);

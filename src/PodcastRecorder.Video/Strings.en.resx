@@ -8,4 +8,5 @@
   <data name="Video_EncodeFailed" xml:space="preserve"><value>ffmpeg could not write the video: {0}</value></data>
   <data name="Video_NoFfmpeg" xml:space="preserve"><value>Videos need ffmpeg. To install it, run this in a terminal and reopen the app: {0}</value></data>
   <data name="Video_NoH264" xml:space="preserve"><value>The ffmpeg on this computer cannot write H.264 video. Install one that includes libx264.</value></data>
+  <data name="Video_ServiceTimeout" xml:space="preserve"><value>The service did not answer in time.</value></data>
 </root>

@@ -2,11 +2,16 @@ using System.Globalization;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using PodcastRecorder.Speech;
 using PodcastRecorder.Speech.Providers;
 
 namespace PodcastRecorder.Video;
+
+/// <summary>The scenes, and what went wrong if the model did not plan all of them.</summary>
+/// <param name="IsPartial">The model planned some of the scenes; the others were planned on this computer.</param>
+public sealed record ScenePlan(IReadOnlyList<VideoScene> Scenes, string? Problem = null, bool IsPartial = false);
 
 /// <summary>
 /// Lets a language model (any OpenAI-style <c>/chat/completions</c>) decide the scenes. Only the
@@ -39,19 +44,53 @@ public sealed partial class AiScenePlanner(HttpClient http, OpenAiEndpoint endpo
         - Vary the kinds and prefer charts, steps and points where the content allows.
         """;
 
-    public async Task<IReadOnlyList<VideoScene>> PlanAsync(IReadOnlyList<Sentence> sentences, string title, TimeSpan length,
+    /// <summary>A part the model fails on is planned on this computer, so one bad answer does not cost the others.</summary>
+    public async Task<ScenePlan> PlanAsync(IReadOnlyList<Sentence> sentences, string title, TimeSpan length,
         IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
         var scenes = new List<VideoScene>();
+        string? problem = null;
+        int answered = 0;
+        bool reachable = true;
         for (int first = 0; first < sentences.Count; first += BatchSize)
         {
             progress?.Report(first / (double)sentences.Count);
             var batch = sentences.Skip(first).Take(BatchSize).ToList();
-            scenes.AddRange(Parse(await AskAsync(batch, cancellationToken), batch));
+            string? answer = null;
+            if (reachable)
+            {
+                try
+                {
+                    answer = await AskAsync(batch, cancellationToken);
+                }
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    // No key, no connection, out of quota: asking again for the next part would not help.
+                    reachable = false;
+                    problem = ex is OperationCanceledException ? Texts.Get("Video_ServiceTimeout") : ex.Message;
+                }
+            }
+
+            if (answer is not null)
+            {
+                try
+                {
+                    var planned = Parse(answer, batch);
+                    if (planned.Count == 0) throw BadPlan();
+                    scenes.AddRange(planned);
+                    answered++;
+                    continue;
+                }
+                catch (SpeechException ex)
+                {
+                    problem = ex.Message;
+                }
+            }
+
+            scenes.AddRange(ScenePlanner.Scenes(batch));
         }
 
-        if (scenes.Count == 0) throw BadPlan();
-        return ScenePlanner.Arrange(scenes, title, length);
+        return new ScenePlan(ScenePlanner.Arrange(scenes, title, length), problem, problem is not null && answered > 0);
     }
 
     private async Task<string> AskAsync(IReadOnlyList<Sentence> sentences, CancellationToken cancellationToken)
@@ -102,8 +141,8 @@ public sealed partial class AiScenePlanner(HttpClient http, OpenAiEndpoint endpo
         var scenes = new List<VideoScene>();
         foreach (var planned in plan?.Scenes ?? [])
         {
-            if (planned is null) continue;
-            int from = Math.Clamp(planned.From, 1, sentences.Count), to = Math.Clamp(planned.To, from, sentences.Count);
+            if (planned?.From is null) continue;
+            int from = Math.Clamp(planned.From ?? 1, 1, sentences.Count), to = Math.Clamp(planned.To ?? from, from, sentences.Count);
             if (Build(planned, sentences, from, to) is { } scene) scenes.Add(scene);
         }
 
@@ -115,15 +154,16 @@ public sealed partial class AiScenePlanner(HttpClient http, OpenAiEndpoint endpo
         if (!Enum.TryParse<SceneKind>(planned.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind) || kind == SceneKind.Opening)
             kind = SceneKind.Points;
 
-        var said = SaidValues(string.Join(' ', sentences.Skip(from - 1).Take(to - from + 1).Select(s => s.Text)));
+        var said = new SaidFigures(sentences.Skip(from - 1).Take(to - from + 1));
         var items = new List<SceneItem>();
+        var units = new HashSet<string>();
         foreach (var item in planned.Items ?? [])
         {
             if (item is null || string.IsNullOrWhiteSpace(item.Text)) continue;
-            int line = Math.Clamp(item.Line, from, to);
-            double? value = item.Value is { } v && v >= 0 && said.Any(s => Math.Abs(s - v) <= 1e-6 * Math.Max(1, v)) ? v : null;
-            var text = value is null ? null : ScenePlanner.Shorten(item.ValueText ?? value.Value.ToString("#,0.##", CultureInfo.CurrentCulture), 28);
-            items.Add(new SceneItem(ScenePlanner.Shorten(item.Text, 160), sentences[line - 1].Start, value, text, text?.Contains('%') == true));
+            var at = sentences[Math.Clamp(item.Line ?? from, from, to) - 1].Start;
+            var figure = item.Value is { } value ? said.Find(value, item.ValueText?.Contains('%') == true) : null;
+            if (figure is not null) units.Add(figure.Unit);
+            items.Add(new SceneItem(ScenePlanner.Shorten(item.Text, 160), at, figure?.Value, figure?.Text, figure?.IsPercent == true));
         }
 
         if (items.Count > 6) items = items[..6];
@@ -138,33 +178,48 @@ public sealed partial class AiScenePlanner(HttpClient http, OpenAiEndpoint endpo
             SceneKind.Keywords or SceneKind.Steps or SceneKind.Points when items.Count < 2 => SceneKind.Quote,
             _ => kind,
         };
+        // Bars of people next to bars of percent would compare what cannot be compared.
+        if (kind == SceneKind.Chart && units.Count > 1)
+        {
+            kind = SceneKind.Points;
+            items = [.. items.Select(i => i with { Text = $"{i.Text}: {i.ValueText}" })];
+        }
+
         if (kind is SceneKind.Number or SceneKind.Quote or SceneKind.Question) items = items[..1];
         return new VideoScene(sentences[from - 1].Start, sentences[to - 1].End, kind, ScenePlanner.Shorten(planned.Title ?? "", 70), items);
     }
 
     private static SpeechException BadPlan(Exception? inner = null) => new(Texts.Get("Video_BadPlan"), inner);
 
-    /// <summary>Every number in the text, also times its scale ("2,5 milyon" allows 2.5 and 2500000).</summary>
-    private static HashSet<double> SaidValues(string text)
+    /// <summary>
+    /// The figures said in a passage. The model only picks one; its number, unit and scale are drawn
+    /// as they were said, so "40 kişi" cannot turn into "%40" or "40 bin kişi".
+    /// </summary>
+    private sealed class SaidFigures(IEnumerable<Sentence> passage)
     {
-        var values = new HashSet<double>();
-        foreach (Match match in AnyNumber().Matches(text))
-        {
-            if (Figures.Parse(match.Value) is { } value) values.Add(value);
-        }
+        private readonly List<string> _texts = [.. passage.Select(s => s.Text)];
 
-        foreach (var figure in Figures.Find(text)) values.Add(figure.Value);
-        return values;
+        public Figure? Find(double value, bool percent)
+        {
+            bool Same(double said) => Math.Abs(said - value) <= 1e-6 * Math.Max(1, Math.Abs(value));
+            var figure = _texts.SelectMany(t => Figures.Find(t)).Where(f => Same(f.Value) || Same(f.Number))
+                .OrderByDescending(f => f.IsPercent == percent).FirstOrDefault();
+            if (figure is not null) return figure;
+
+            // A number without a unit ("oran 40 oldu") is drawn without one.
+            var bare = _texts.SelectMany(t => AnyNumber().Matches(t)).FirstOrDefault(m => Figures.Parse(m.Value) is { } n && Same(n));
+            return bare is null ? null : new Figure(bare.Index, bare.Length, value, bare.Value, "", false, value);
+        }
     }
 
     [GeneratedRegex(@"\d+(?:[.,]\d+)*", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex AnyNumber();
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { NumberHandling = JsonNumberHandling.AllowReadingFromString };
 
     private sealed record Plan(List<PlannedScene?>? Scenes);
 
-    private sealed record PlannedScene(int From, int To, string? Kind, string? Title, List<PlannedItem?>? Items);
+    private sealed record PlannedScene(int? From, int? To, string? Kind, string? Title, List<PlannedItem?>? Items);
 
-    private sealed record PlannedItem(string? Text, int Line, double? Value, string? ValueText);
+    private sealed record PlannedItem(string? Text, int? Line, double? Value, string? ValueText);
 }

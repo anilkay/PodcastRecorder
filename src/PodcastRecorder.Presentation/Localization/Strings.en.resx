@@ -34,6 +34,8 @@
   <data name="Video_NoSpeech" xml:space="preserve"><value>No speech was found, so it only has the opening scene.</value></data>
   <data name="Video_Open" xml:space="preserve"><value>Open video</value></data>
   <data name="Video_PlannedHere" xml:space="preserve"><value>The AI service could not be used, so the scenes were planned on this computer: {0}</value></data>
+  <data name="Video_PlannedPartly" xml:space="preserve"><value>The AI service failed on a part, so some of the scenes were planned on this computer: {0}</value></data>
+  <data name="Video_Timeout" xml:space="preserve"><value>the service did not answer in time.</value></data>
   <data name="Video_Planner" xml:space="preserve"><value>Scenes planned by</value></data>
   <data name="Video_PlannerLocal" xml:space="preserve"><value>This computer (free)</value></data>
   <data name="Video_PlannerTip" xml:space="preserve"><value>If you pick a service, the text of the recording is sent to it for planning, not the sound. The key comes from the service settings below.</value></data>

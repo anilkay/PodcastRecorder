@@ -94,7 +94,7 @@ public static class VideoExporter
         {
             Kill(process);
             process.WaitForExit();
-            File.Delete(partial);
+            DeletePartial(partial);
             throw;
         }
     }
@@ -172,6 +172,19 @@ public static class VideoExporter
 
             foreach (var surface in surfaces) surface.Dispose();
             foreach (var pin in pins) pin.Free();
+        }
+    }
+
+    /// <summary>A file that cannot be deleted must not hide why the video failed.</summary>
+    private static void DeletePartial(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Left behind, under a name that is not taken for a video.
         }
     }
 

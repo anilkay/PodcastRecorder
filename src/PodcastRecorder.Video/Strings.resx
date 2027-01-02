@@ -8,4 +8,5 @@
   <data name="Video_EncodeFailed" xml:space="preserve"><value>ffmpeg videoyu yazamadı: {0}</value></data>
   <data name="Video_NoFfmpeg" xml:space="preserve"><value>Video için ffmpeg gerekiyor. Kurmak için terminalde şunu çalıştırıp uygulamayı yeniden açın: {0}</value></data>
   <data name="Video_NoH264" xml:space="preserve"><value>Bu bilgisayardaki ffmpeg H.264 video yazamıyor. libx264 içeren bir ffmpeg kurun.</value></data>
+  <data name="Video_ServiceTimeout" xml:space="preserve"><value>Servis zamanında yanıt vermedi.</value></data>
 </root>

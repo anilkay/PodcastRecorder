@@ -1,3 +1,4 @@
+using System.Text;
 using PodcastRecorder.Audio.Sources;
 using PodcastRecorder.Speech;
 
@@ -43,10 +44,12 @@ public static class VideoSource
     /// <summary>Keeps a new transcript for next time, without replacing one that is there.</summary>
     public static async Task KeepAsync(Transcript transcript, string audioPath, CancellationToken cancellationToken)
     {
-        if (transcript.Segments.Count == 0 || File.Exists(Path.ChangeExtension(audioPath, ".srt")) || File.Exists(Path.ChangeExtension(audioPath, ".txt"))) return;
+        var srt = Path.ChangeExtension(audioPath, ".srt");
+        if (transcript.Segments.Count == 0 || File.Exists(srt)) return;
         try
         {
-            await transcript.SaveNextToAsync(audioPath, cancellationToken);
+            if (File.Exists(Path.ChangeExtension(audioPath, ".txt"))) await File.WriteAllTextAsync(srt, transcript.ToSrt(), Encoding.UTF8, cancellationToken);
+            else await transcript.SaveNextToAsync(audioPath, cancellationToken);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

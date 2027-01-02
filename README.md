@@ -50,10 +50,10 @@ Mikrofon varsayılan olarak kulaklığa verilmez (konuşurken kendi sesinizi gec
 
 ### Yapay zeka: yazıya çevirme ve seslendirme
 
-"Yapay zeka" bölümü iki iş yapar:
+"Yapay zeka" bölümü üç iş yapar:
 
 - **Transkript:** Bir kaydı (ya da seçtiğiniz herhangi bir ses dosyasını) yazıya çevirir ve dosyanın yanına aynı adla `.txt` (zaman damgalı metin) ve `.srt` (altyazı) yazar. "Kayıt bitince otomatik çıkar" işaretliyse her kayıttan sonra kendiliğinden başlar. Uzun kayıtlar 10 dakikalık parçalar hâlinde, sessiz yerlerden bölünerek gönderilir.
-- **Kayıttan video:** Bir ses kaydını inceler ve konuşulanlara göre hazırlanmış bir MP4 video yazar (`<ad>_video.mp4`, kaydın yanına). Aynı birimdeki sayılar çubuk grafiğe, yüzdeler halkaya, "birincisi… ikincisi…" diye sıralananlar akış şemasına, listeler kartlara, sorular ve öne çıkan cümleler kendi sahnelerine dönüşür; kalan bölümlerde konunun anahtar kelimeleri gösterilir. Altta sese göre oynayan çubuklar ve isteğe bağlı altyazı vardır. Biçim: 16:9, 9:16 (Shorts, Reels) veya 1:1. Sahneler varsayılan olarak bilgisayarda, ücretsiz hazırlanır; isterseniz OpenAI ya da Azure OpenAI'daki bir dil modeline yaptırabilirsiniz (yalnızca yazıya dökülmüş metin gönderilir, ses gönderilmez; söylenmemiş sayılar grafiğe alınmaz). Kaydın yanında kayıttan yeni bir `.srt` varsa o kullanılır, yani altyazıyı düzeltip videoyu yeniden oluşturabilirsiniz. Her sistemde `ffmpeg` gerekir (Windows: `winget install Gyan.FFmpeg`).
+- **Kayıttan video:** Bir ses kaydını inceler ve konuşulanlara göre hazırlanmış bir MP4 video yazar (`<ad>_video.mp4`, kaydın yanına). Aynı birimdeki sayılar çubuk grafiğe, yüzdeler halkaya, "birincisi… ikincisi…" diye sıralananlar akış şemasına, listeler kartlara, sorular ve öne çıkan cümleler kendi sahnelerine dönüşür; kalan bölümlerde konunun anahtar kelimeleri gösterilir. Altta sese göre oynayan çubuklar ve isteğe bağlı altyazı vardır. Biçim: 16:9, 9:16 (Shorts, Reels) veya 1:1. Sahneler varsayılan olarak bilgisayarda, ücretsiz hazırlanır; isterseniz OpenAI ya da Azure OpenAI'daki bir dil modeline yaptırabilirsiniz (yalnızca yazıya dökülmüş metin gönderilir, ses gönderilmez; söylenmemiş sayılar grafiğe alınmaz). Kaydın yanında kayıttan yeni bir `.srt` varsa o kullanılır, yani altyazıyı düzeltip videoyu yeniden oluşturabilirsiniz. Yoksa kayıt önce yazıya çevrilir ve transkript de (`.srt` ve `.txt`) kaydın yanına yazılır; var olan dosyaların üzerine yazılmaz. Her sistemde `ffmpeg` gerekir (Windows: `winget install Gyan.FFmpeg`).
 - **Metinden ses:** Yazdığınız anons ya da jingle metnini seslendirir; dosya kayıt klasöründeki `Anonslar` klasörüne yazılır. Tek tıkla çalma listesine eklenir ya da açık sekmedeki ilk boş jingle hücresine atanır.
 
 | Servis | Yazıya çevirme | Seslendirme | Gereken |
@@ -242,6 +242,7 @@ git push origin v0.0.1
 | --- | --- |
 | `src/PodcastRecorder.Audio` | Ses motoru: mikser, kaynaklar (mikrofon, çalma listesi, jingle), kayıt ve encoder'lar. NAudio üzerine kurulu. |
 | `src/PodcastRecorder.Speech` | Yazıya çevirme ve seslendirme servisleri (Whisper.net, OpenAI / Azure REST, Windows sesleri, espeak-ng / say) ve kesim analizi (`CutAnalyzer`) |
+| `src/PodcastRecorder.Video` | Kayıttan video: konuşmadan sahne planlama (`ScenePlanner`, `AiScenePlanner`), SkiaSharp ile çizim ve ffmpeg ile MP4 yazma |
 | `src/PodcastRecorder.Audio.PortAudio` | Linux ve macOS ses cihazları (PortAudio); Windows'ta `WasapiBackend` kullanılır |
 | `src/PodcastRecorder.Presentation` | Ortak view model'ler, ayarlar ve yerelleştirme metinleri; WPF ve Avalonia kullanır, UI çerçevesine bağlı değildir |
 | `src/PodcastRecorder.App` | WPF görünümleri ve WPF'e özel servisler (MVVM, CommunityToolkit.Mvvm) |

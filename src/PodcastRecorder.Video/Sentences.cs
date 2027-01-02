@@ -96,8 +96,8 @@ public static partial class Sentences
     private static bool IsNoise(string text) =>
         !text.Any(char.IsLetterOrDigit) || (text[0] is '[' or '(' && text[^1] is ']' or ')') || text[0] == '♪';
 
-    /// <summary>A full stop after a digit ("3. bölüm") or a single letter ("A. Kaya") does not end a sentence.</summary>
-    [GeneratedRegex(@"(?:(?<=\p{L}{2}|[%)""”'’])\.+|(?<=\d)\.(?=\s+\p{Lu}|\s*$)|[!?…]+)[""”'’)]*(?=\s|$)", RegexOptions.CultureInvariant, 1000)]
+    /// <summary>A full stop after a small number ("3. Bölüm") or a single letter ("A. Kaya") does not end a sentence.</summary>
+    [GeneratedRegex(@"(?:(?<=\p{L}{2}|[%)""”'’])\.+|(?<=\d{3})\.(?=\s+\p{Lu})|(?<=\d)\.(?=\s*$)|[!?…]+)[""”'’)]*(?=\s|$)", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex SentenceEnd();
 
     /// <summary>Reads SubRip subtitles, such as the .srt the app writes next to a recording.</summary>

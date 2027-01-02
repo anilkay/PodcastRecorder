@@ -153,7 +153,8 @@ public sealed partial class VideoViewModel : ObservableObject, IDisposable
             var title = string.IsNullOrWhiteSpace(Title) ? Path.GetFileNameWithoutExtension(path) : Title.Trim();
             var transcript = await TranscribeAsync(path, token);
             var sentences = Sentences.Split(transcript);
-            var (scenes, problem) = await PlanAsync(sentences, title, length, token);
+            var planned = await PlanAsync(sentences, title, length, token);
+            var scenes = planned.Scenes;
 
             var shape = VideoShapeOption.All.First(s => s.Id == Shape);
             var output = EditExporter.EditedPath(path, ".mp4", VideoExporter.Suffix);
@@ -165,16 +166,12 @@ public sealed partial class VideoViewModel : ObservableObject, IDisposable
             LastVideoPath = output;
             var done = Loc.F("Video_Done", output, scenes.Count);
             if (sentences.Count == 0) done += " " + Loc.T("Video_NoSpeech");
-            if (problem is not null) done += " " + Loc.F("Video_PlannedHere", problem);
+            if (planned.Problem is { } problem) done += " " + Loc.F(planned.IsPartial ? "Video_PlannedPartly" : "Video_PlannedHere", problem);
             Finish(done);
-        }
-        catch (OperationCanceledException)
-        {
-            Finish(Loc.T("Video_Canceled"));
         }
         catch (Exception ex)
         {
-            Finish(Loc.F("Video_Failed", ex.Message));
+            Finish(FailureText(ex, token.IsCancellationRequested));
         }
         finally
         {
@@ -182,6 +179,14 @@ public sealed partial class VideoViewModel : ObservableObject, IDisposable
             _work = null;
         }
     }
+
+    /// <summary>A service that takes too long throws the same exception as the cancel button, but the user did not press it.</summary>
+    internal static string FailureText(Exception ex, bool canceled) => ex switch
+    {
+        OperationCanceledException when canceled => Loc.T("Video_Canceled"),
+        OperationCanceledException => Loc.F("Video_Failed", Loc.T("Video_Timeout")),
+        _ => Loc.F("Video_Failed", ex.Message),
+    };
 
     private void Finish(string status)
     {
@@ -224,7 +229,7 @@ public sealed partial class VideoViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>A service that fails (no key, no internet) does not cost the video: the scenes are then planned here.</summary>
-    private async Task<(IReadOnlyList<VideoScene> Scenes, string? Problem)> PlanAsync(
+    private async Task<ScenePlan> PlanAsync(
         IReadOnlyList<Sentence> sentences, string title, TimeSpan length, CancellationToken token)
     {
         string? problem = null;
@@ -233,7 +238,7 @@ public sealed partial class VideoViewModel : ObservableObject, IDisposable
             try
             {
                 var planner = SpeechProviders.CreateScenePlanner(Planner, Model, _sources.Credentials());
-                return (await planner.PlanAsync(sentences, title, length, Report("Video_Planning"), token), null);
+                return await planner.PlanAsync(sentences, title, length, Report("Video_Planning"), token);
             }
             catch (Exception ex) when (!token.IsCancellationRequested)
             {
@@ -241,7 +246,7 @@ public sealed partial class VideoViewModel : ObservableObject, IDisposable
             }
         }
 
-        return (await Task.Run(() => ScenePlanner.Plan(sentences, title, length), token), problem);
+        return new ScenePlan(await Task.Run(() => ScenePlanner.Plan(sentences, title, length), token), problem);
     }
 
     [RelayCommand(CanExecute = nameof(IsBusy))]

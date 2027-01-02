@@ -30,6 +30,14 @@ public class VideoViewModelTests
     }
 
     [Fact]
+    public void A_timeout_is_not_reported_as_canceled()
+    {
+        var timeout = new TaskCanceledException("timeout", new TimeoutException());
+        Assert.NotEqual(VideoViewModel.FailureText(timeout, canceled: true), VideoViewModel.FailureText(timeout, canceled: false));
+        Assert.Equal(PodcastRecorder.App.Localization.Loc.T("Video_Canceled"), VideoViewModel.FailureText(timeout, canceled: true));
+    }
+
+    [Fact]
     public void Unknown_settings_fall_back()
     {
         using var video = Create(new VideoSettings { Planner = "x", Shape = "y" });

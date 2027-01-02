@@ -4,8 +4,9 @@ using System.Text.RegularExpressions;
 namespace PodcastRecorder.Video;
 
 /// <summary>A number said in a sentence, with what it counts.</summary>
+/// <param name="Number">The number without its scale: 2.5 in "2,5 milyon".</param>
 /// <param name="Unit">"%", a currency or the counted noun; figures are only drawn together when it is the same.</param>
-internal sealed record Figure(int Index, int Length, double Value, string Text, string Unit, bool HasScale)
+internal sealed record Figure(int Index, int Length, double Value, string Text, string Unit, bool HasScale, double Number)
 {
     public bool IsPercent => Unit == "%";
 }
@@ -35,6 +36,7 @@ internal static partial class Figures
         {
             if (Parse(m.Groups["n"].Value) is not { } value) continue;
             var scale = m.Groups["scale"].Value;
+            double unscaled = value;
             if (scale.Length > 0) value *= Scales[scale];
             bool percent = m.Groups["pre"].Success || m.Groups["post"].Success;
             var currency = m.Groups["cur"].Success ? m.Groups["cur"].Value : m.Groups["cur2"].Value;
@@ -48,7 +50,7 @@ internal static partial class Figures
             int length = m.Length;
             if (percent)
             {
-                (unit, text) = ("%", Percent(m.Groups["n"].Value, m.Groups["post"].Value == "%"));
+                (unit, text) = ("%", Percent(m.Groups["n"].Value, signAfter: !m.Groups["pre"].Success));
             }
             else if (currency.Length > 0)
             {
@@ -67,7 +69,7 @@ internal static partial class Figures
                 length = noun.Index + noun.Length - m.Index;
             }
 
-            found.Add(new Figure(m.Index, length, value, text, unit, scale.Length > 0));
+            found.Add(new Figure(m.Index, length, value, text, unit, scale.Length > 0, unscaled));
         }
 
         foreach (Match m in SpokenPercent().Matches(sentence))
@@ -75,7 +77,7 @@ internal static partial class Figures
             int tens = Math.Max(Array.IndexOf(Tens, m.Groups["tens"].Value.ToLower(Words.Turkish)), 0);
             int ones = Math.Max(Array.IndexOf(Ones, m.Groups["ones"].Value.ToLower(Words.Turkish)), 0);
             int value = m.Groups["all"].Success ? 100 : tens * 10 + ones;
-            if (value > 0) found.Add(new Figure(m.Index, m.Length, value, $"%{value}", "%", false));
+            if (value > 0) found.Add(new Figure(m.Index, m.Length, value, $"%{value}", "%", false, value));
         }
 
         return [.. found.OrderBy(f => f.Index)];

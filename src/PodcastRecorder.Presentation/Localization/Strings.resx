@@ -34,6 +34,8 @@
   <data name="Video_NoSpeech" xml:space="preserve"><value>Kayıtta konuşma bulunamadığı için yalnızca açılış sahnesi var.</value></data>
   <data name="Video_Open" xml:space="preserve"><value>Videoyu aç</value></data>
   <data name="Video_PlannedHere" xml:space="preserve"><value>Yapay zekâ servisi kullanılamadığı için sahneler bu bilgisayarda hazırlandı: {0}</value></data>
+  <data name="Video_PlannedPartly" xml:space="preserve"><value>Yapay zekâ servisi bir bölümde yanıt veremediği için sahnelerin bir kısmı bu bilgisayarda hazırlandı: {0}</value></data>
+  <data name="Video_Timeout" xml:space="preserve"><value>servis zamanında yanıt vermedi.</value></data>
   <data name="Video_Planner" xml:space="preserve"><value>Sahneleri hazırlayan</value></data>
   <data name="Video_PlannerLocal" xml:space="preserve"><value>Bu bilgisayar (ücretsiz)</value></data>
   <data name="Video_PlannerTip" xml:space="preserve"><value>Bir servis seçerseniz kaydın yazıya dökülmüş metni o servise gönderilir, ses gönderilmez. Anahtar aşağıdaki servis ayarlarından alınır.</value></data>

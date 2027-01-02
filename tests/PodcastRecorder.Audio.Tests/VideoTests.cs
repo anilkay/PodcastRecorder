@@ -17,7 +17,7 @@ public class VideoTests
     [InlineData("Dinleyicilerin yüzde 40'ı telefon kullanıyor.", 40, "%40")]
     [InlineData("Dinleyicilerin %62,5'i memnun.", 62.5, "%62,5")]
     [InlineData("Yüzde kırk beşi bunu söyledi.", 45, "%45")]
-    [InlineData("About 78 percent of listeners stay.", 78, "%78")]
+    [InlineData("About 78 percent of listeners stay.", 78, "78%")]
     [InlineData("Bu ay 250 bin dinleyici geldi.", 250_000, "250 bin dinleyici")]
     [InlineData("Toplam 1.500 dolar harcadık.", 1500, "1.500 dolar")]
     [InlineData("We spent $2,500 on it.", 2500, "$2,500")]
@@ -78,6 +78,34 @@ public class VideoTests
         Assert.Equal(["Mikrofon", "Kulaklık", "Sessiz bir oda", "Sabır"], items.Select(i => i.Text));
     }
 
+    [Theory]
+    [InlineData("Mikrofon, kulaklık ve kamera lazım.", "Mikrofon", "Kulaklık", "Kamera")]
+    [InlineData("Microphone, headphones and patience.", "Microphone", "Headphones", "Patience")]
+    public void A_list_may_start_with_a_single_word(string sentence, params string[] expected)
+    {
+        Assert.Equal(expected, ScenePlanner.List(Said(sentence)).Select(i => i.Text));
+        var scenes = ScenePlanner.Plan([Said(sentence, 5, 15)], "Deneme", TimeSpan.FromSeconds(20));
+        Assert.Contains(scenes, s => s.Kind == SceneKind.Points);
+    }
+
+    /// <summary>Whatever is said, a plan comes out: short sentences, lone words, stray punctuation.</summary>
+    [Fact]
+    public void No_sentence_stops_the_planner()
+    {
+        string[] words = ["ve", "bir", "Mikrofon", "kamera", "yüzde", "40", "%5", "3.", "bin", "kişi", "2024'te", "ikincisi", "önce", "neden", "İstanbul'un", ",", "$5"];
+        string[] joins = [" ", ", ", " ve ", ": "];
+        string[] ends = [".", "?", "", ","];
+        var random = new Random(7);
+        for (int i = 0; i < 5000; i++)
+        {
+            var text = words[random.Next(words.Length)];
+            for (int n = random.Next(8); n > 0; n--) text += joins[random.Next(joins.Length)] + words[random.Next(words.Length)];
+            text += ends[random.Next(ends.Length)];
+            var error = Record.Exception(() => ScenePlanner.Plan([Said(text, 5, 15)], "Deneme", TimeSpan.FromSeconds(20)));
+            Assert.True(error is null, $"{text}: {error}");
+        }
+    }
+
     [Fact]
     public void A_turkish_talk_gets_fitting_scenes()
     {
@@ -129,6 +157,13 @@ public class VideoTests
         Assert.Equal(TimeSpan.FromSeconds(8), sentences[1].End);
     }
 
+    [Theory]
+    [InlineData("Bugün 3. Bölüm ile devam ediyoruz.", 1)]
+    [InlineData("1. Dünya Savaşı'nı konuşuyoruz.", 1)]
+    [InlineData("Her şey 2024. Sonra değişti.", 2)]
+    public void An_order_before_a_capital_does_not_end_a_sentence(string text, int count) =>
+        Assert.Equal(count, Sentences.Split(new Transcript([new(TimeSpan.Zero, TimeSpan.FromSeconds(5), text)])).Count);
+
     [Fact]
     public void Reads_back_the_subtitles_the_app_writes()
     {
@@ -151,6 +186,96 @@ public class VideoTests
         Assert.Equal(SceneKind.Chart, scenes[0].Kind);
         Assert.Equal(SceneKind.Points, scenes[1].Kind);
         Assert.Null(scenes[1].Items[1].Value);
+    }
+
+    [Theory]
+    [InlineData("Ankette 40 kişi vardı.", 40, "%40", "40 kişi", false)]
+    [InlineData("Ankette 100 kişi vardı.", 100, "100 bin kişi", "100 kişi", false)]
+    [InlineData("Dinleyicilerin yüzde 40'ı memnun.", 40, "40 kişi", "%40", true)]
+    [InlineData("Toplam 2,5 milyon dinleyici var.", 2.5, "2,5", "2,5 milyon dinleyici", false)]
+    [InlineData("40 kişi sordu, yüzde 40'ı memnun.", 40, "%40", "%40", true)]
+    public void A_figure_from_the_model_is_written_as_it_was_said(string sentence, double value, string claimed, string shown, bool percent)
+    {
+        var answer = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            scenes = new[] { new { from = 1, to = 1, kind = "number", title = "Anket", items = new[] { new { text = "Açıklama", line = 1, value, valueText = claimed } } } },
+        });
+        var item = Assert.Single(Assert.Single(AiScenePlanner.Parse(answer, [Said(sentence)])).Items);
+        Assert.Equal(shown, item.ValueText);
+        Assert.Equal(percent, item.IsPercent);
+    }
+
+    [Fact]
+    public void Figures_of_different_units_from_the_model_are_listed_not_charted()
+    {
+        const string answer = """{"scenes":[{"from":1,"to":1,"kind":"chart","title":"Anket","items":[{"text":"Katılan","line":1,"value":40},{"text":"Memnun","line":1,"value":62}]}]}""";
+        var scene = Assert.Single(AiScenePlanner.Parse(answer, [Said("Ankete 40 kişi katıldı, yüzde 62 memnun.")]));
+        Assert.Equal(SceneKind.Points, scene.Kind);
+        Assert.Equal(["Katılan: 40 kişi", "Memnun: %62"], scene.Items.Select(i => i.Text));
+    }
+
+    [Fact]
+    public void Numbers_written_as_strings_are_read()
+    {
+        const string answer = """{"scenes":[{"from":"1","to":"1","kind":"number","title":"Pay","items":[{"text":"Telefon","line":"1","value":"62"}]}]}""";
+        Assert.Equal(62, Assert.Single(AiScenePlanner.Parse(answer, [Said("Telefon yüzde 62 alıyor.")])).Items[0].Value);
+    }
+
+    /// <summary>Answers each request with the next of <paramref name="answers"/>; null refuses it.</summary>
+    private sealed class FakeModel(params string?[] answers) : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var answer = answers[Requests++];
+            return Task.FromResult(answer is null
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized)
+                : new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = System.Net.Http.Json.JsonContent.Create(new { choices = new[] { new { message = new { content = answer } } } }),
+                });
+        }
+    }
+
+    private const string OneScene = """{"scenes":[{"from":1,"to":90,"kind":"points","title":"Modelden","items":[{"text":"Bir","line":1},{"text":"İki","line":2}]}]}""";
+
+    [Theory]
+    [InlineData("bozuk yanıt", 3)]
+    [InlineData(null, 2)]
+    public async Task A_failed_part_is_planned_here_and_the_others_are_kept(string? second, int requests)
+    {
+        var talk = Talk(6, [.. Enumerable.Range(0, 200).Select(i => $"Mikrofon ve kulaklık konusunu anlatıyoruz {i}.")]);
+        var model = new FakeModel(OneScene, second, OneScene);
+        using var http = new HttpClient(model);
+        var planner = new AiScenePlanner(http, PodcastRecorder.Speech.Providers.OpenAiEndpoint.OpenAi("test", "http://localhost/v1"), "test");
+
+        var plan = await planner.PlanAsync(talk, "Deneme", TimeSpan.FromSeconds(1200));
+
+        Assert.Equal(requests, model.Requests);
+        Assert.NotNull(plan.Problem);
+        Assert.True(plan.IsPartial);
+        Assert.Contains(plan.Scenes, s => s.Title == "Modelden");
+        Assert.Contains(plan.Scenes, s => s.Title != "Modelden" && s.Start > TimeSpan.FromSeconds(600));
+        AssertCovers(plan.Scenes, TimeSpan.FromSeconds(1200));
+    }
+
+    [Fact]
+    public async Task A_missing_srt_is_written_without_touching_the_text()
+    {
+        var folder = Directory.CreateTempSubdirectory("video").FullName;
+        try
+        {
+            var audio = Path.Combine(folder, "kayıt.wav");
+            await File.WriteAllTextAsync(Path.Combine(folder, "kayıt.txt"), "elle yazıldı");
+            await VideoSource.KeepAsync(new Transcript([new(TimeSpan.Zero, TimeSpan.FromSeconds(1), "Merhaba")]), audio, CancellationToken.None);
+            Assert.Equal("elle yazıldı", await File.ReadAllTextAsync(Path.Combine(folder, "kayıt.txt")));
+            Assert.Single(Sentences.ParseSrt(await File.ReadAllTextAsync(Path.Combine(folder, "kayıt.srt"))).Segments);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Theory]
@@ -181,6 +306,15 @@ public class VideoTests
         Assert.NotEqual(pixels.GetPixel(0, 0), pixels.GetPixel(width / 2, height / 2));
     }
 
+    /// <summary>Shown as skipped, not passed, where there is no ffmpeg (the Windows CI machine).</summary>
+    private sealed class FfmpegFactAttribute : FactAttribute
+    {
+        public FfmpegFactAttribute()
+        {
+            if (!HasFfmpeg()) Skip = "ffmpeg is not installed";
+        }
+    }
+
     private static bool HasFfmpeg()
     {
         try
@@ -194,11 +328,9 @@ public class VideoTests
         }
     }
 
-    [Fact]
+    [FfmpegFact]
     public async Task Writes_an_mp4_and_a_cancelled_one_leaves_nothing()
     {
-        // The Windows CI machine has no ffmpeg; Linux and macOS do.
-        if (!HasFfmpeg()) return;
         var folder = Directory.CreateTempSubdirectory("video").FullName;
         try
         {
