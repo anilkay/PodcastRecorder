@@ -146,12 +146,12 @@ public static partial class ScenePlanner
         return first > 0 && first < block.Count && block[first - 1].Text is { Length: <= 60 } text ? text.TrimEnd('.', ':', ' ') : null;
     }
 
-    /// <summary>How often a word is said in the whole recording, and the form with the fewest endings ("dinleyici").</summary>
+    /// <summary>How often a word is said in the whole recording, and the form with the fewest endings ("dinleyici"), a noun if there is one.</summary>
     internal sealed record Term(int Count, string Form);
 
     internal static Dictionary<string, Term> Frequencies(IReadOnlyList<Sentence> sentences) =>
         sentences.SelectMany(s => Words.Content(s.Text)).GroupBy(w => Words.Stem(w.Word))
-            .ToDictionary(g => g.Key, g => new Term(g.Count(), g.Select(w => w.Word).OrderBy(w => w.Length).First()));
+            .ToDictionary(g => g.Key, g => new Term(g.Count(), g.Select(w => w.Word).OrderBy(Words.IsVerb).ThenBy(w => w.Length).First()));
 
     /// <summary>The words said most here; ones that return through the recording count a little more.</summary>
     internal static IReadOnlyList<SceneItem> Keywords(IReadOnlyList<Sentence> block, Dictionary<string, Term> weights) =>

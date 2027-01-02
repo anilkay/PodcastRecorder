@@ -59,6 +59,25 @@ public class VideoTests
         Assert.DoesNotContain("Konuşuyoruz", topics);
     }
 
+    [Theory]
+    [InlineData("Dinleyici", "dinlemek", false)]
+    [InlineData("söyleşi", "söyleyen", false)]
+    [InlineData("konuşmacı", "konuşuyor", false)]
+    [InlineData("kalite", "kalitesi", true)]
+    [InlineData("mikrofon", "mikrofonlardan", true)]
+    public void Only_forms_of_one_word_share_a_stem(string a, string b, bool same) => Assert.Equal(same, Words.Stem(a) == Words.Stem(b));
+
+    [Theory]
+    [InlineData("Dinleyici anketi yaptık.", "Podcast dinlemek için zaman yok.", "Dinleyici", "Dinlemek")]
+    [InlineData("Düzenlemeleri bitirdik.", "Kaydı düzenlemek kolay.", "Düzenlemeleri", "Düzenlemek")]
+    public void A_verb_said_elsewhere_does_not_replace_a_topic(string first, string second, string topic, string verb)
+    {
+        var talk = Talk(5, first, second);
+        var topics = ScenePlanner.Keywords(talk[..1], ScenePlanner.Frequencies(talk)).Select(k => k.Text).ToList();
+        Assert.Contains(topic, topics);
+        Assert.DoesNotContain(verb, topics);
+    }
+
     [Fact]
     public void Years_name_the_bars()
     {

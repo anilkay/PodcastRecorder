@@ -42,12 +42,12 @@ internal static partial class Words
 
     /// <summary>
     /// Turkish piles endings onto a word ("mikrofon", "mikrofonu", "mikrofonlardan"). The first
-    /// letters are enough to see they are the same one.
+    /// six letters are enough to see they are the same one; five would mix "dinleyici" and "dinlemek".
     /// </summary>
     public static string Stem(string word)
     {
         var lower = Lower(word);
-        return lower.Length > 5 ? lower[..5] : lower;
+        return lower.Length > 6 ? lower[..6] : lower;
     }
 
     /// <summary>The words of a text that carry meaning, with where they are.</summary>
