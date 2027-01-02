@@ -45,7 +45,11 @@ public sealed partial class AiViewModel : ObservableObject, IDisposable
         AzureSpeechRegion = settings.AzureSpeechRegion;
         AzureSpeechKey = Unprotect(settings.AzureSpeechProtectedKey);
         SynthesisProvider = settings.SynthesisProvider;
+        Video = new VideoViewModel(settings.Video, new VideoViewModelSources(() => TranscriptionProvider, () => Language, Credentials), dialogs, shell);
     }
+
+    /// <summary>"Kayıttan video": a recording turned into scenes, charts and captions.</summary>
+    public VideoViewModel Video { get; }
 
     public static IReadOnlyList<SpeechProviderOption> TranscriptionProviders => SpeechProviders.Transcription;
 
@@ -350,9 +354,14 @@ public sealed partial class AiViewModel : ObservableObject, IDisposable
         settings.AzureOpenAiSpeechDeployment = AzureOpenAiSpeechDeployment;
         settings.AzureSpeechRegion = AzureSpeechRegion;
         settings.AzureSpeechProtectedKey = Protect(AzureSpeechKey);
+        Video.SaveTo(settings.Video);
     }
 
-    public void Dispose() => _transcription?.Cancel();
+    public void Dispose()
+    {
+        _transcription?.Cancel();
+        Video.Dispose();
+    }
 
     private static string? Protect(string key) => string.IsNullOrWhiteSpace(key) ? null : Secrets.Protect(key.Trim());
 

@@ -21,6 +21,29 @@
   <data name="Ai_TranscriptCanceled" xml:space="preserve"><value>Transkript iptal edildi.</value></data>
   <data name="Ai_TranscriptFailed" xml:space="preserve"><value>Transkript çıkarılamadı: {0}</value></data>
   <data name="Ai_TranscriptSaved" xml:space="preserve"><value>Transkript kaydedildi: {0} (+ .srt altyazı)</value></data>
+  <data name="Video_Canceled" xml:space="preserve"><value>Video iptal edildi.</value></data>
+  <data name="Video_Captions" xml:space="preserve"><value>Altyazı göster</value></data>
+  <data name="Video_Create" xml:space="preserve"><value>Videoyu oluştur</value></data>
+  <data name="Video_CreateTip" xml:space="preserve"><value>Kaydı yazıya döker, konuşulanlara göre sahneler hazırlar ve kaydın yanına MP4 olarak yazar</value></data>
+  <data name="Video_Done" xml:space="preserve"><value>Video hazır: {0} ({1} sahne).</value></data>
+  <data name="Video_Drawing" xml:space="preserve"><value>Video çiziliyor… %{0:0}</value></data>
+  <data name="Video_Failed" xml:space="preserve"><value>Video oluşturulamadı: {0}</value></data>
+  <data name="Video_Heading" xml:space="preserve"><value>Kayıttan video</value></data>
+  <data name="Video_Help" xml:space="preserve"><value>Konuşmayı inceler; söylenen sayıları grafiğe, sıralananları şemaya, soruları ve önemli cümleleri sahneye dönüştürür. Yazıya çevirme için yukarıdaki servis kullanılır; kaydın yanında güncel bir .srt varsa o okunur.</value></data>
+  <data name="Video_Model" xml:space="preserve"><value>Model</value></data>
+  <data name="Video_NoSpeech" xml:space="preserve"><value>Kayıtta konuşma bulunamadığı için yalnızca açılış sahnesi var.</value></data>
+  <data name="Video_Open" xml:space="preserve"><value>Videoyu aç</value></data>
+  <data name="Video_PlannedHere" xml:space="preserve"><value>Yapay zekâ servisi kullanılamadığı için sahneler bu bilgisayarda hazırlandı: {0}</value></data>
+  <data name="Video_Planner" xml:space="preserve"><value>Sahneleri hazırlayan</value></data>
+  <data name="Video_PlannerLocal" xml:space="preserve"><value>Bu bilgisayar (ücretsiz)</value></data>
+  <data name="Video_PlannerTip" xml:space="preserve"><value>Bir servis seçerseniz kaydın yazıya dökülmüş metni o servise gönderilir, ses gönderilmez. Anahtar aşağıdaki servis ayarlarından alınır.</value></data>
+  <data name="Video_Planning" xml:space="preserve"><value>Sahneler hazırlanıyor… %{0:0}</value></data>
+  <data name="Video_Shape" xml:space="preserve"><value>Biçim</value></data>
+  <data name="Video_ShapeSquare" xml:space="preserve"><value>Kare 1:1</value></data>
+  <data name="Video_ShapeTall" xml:space="preserve"><value>Dikey 9:16 (Shorts, Reels)</value></data>
+  <data name="Video_ShapeWide" xml:space="preserve"><value>Yatay 16:9 (YouTube)</value></data>
+  <data name="Video_Starting" xml:space="preserve"><value>Kayıt inceleniyor…</value></data>
+  <data name="Video_Title" xml:space="preserve"><value>Başlık</value></data>
   <data name="Browser_ReadFailed" xml:space="preserve"><value>Klasör okunamadı: {0}</value></data>
   <data name="Channel_Jingle" xml:space="preserve"><value>Jingle</value></data>
   <data name="Channel_Music" xml:space="preserve"><value>Müzik</value></data>

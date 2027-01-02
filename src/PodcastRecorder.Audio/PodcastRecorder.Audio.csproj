@@ -31,6 +31,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="PodcastRecorder.Audio.Tests" />
     <InternalsVisibleTo Include="PodcastRecorder.Audio.PortAudio" />
+    <InternalsVisibleTo Include="PodcastRecorder.Video" />
   </ItemGroup>
 
 </Project>

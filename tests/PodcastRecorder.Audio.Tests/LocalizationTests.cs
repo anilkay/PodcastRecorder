@@ -15,6 +15,7 @@ public partial class LocalizationTests
         "src/PodcastRecorder.Presentation/Localization",
         "src/PodcastRecorder.Audio",
         "src/PodcastRecorder.Speech",
+        "src/PodcastRecorder.Video",
     };
 
     [Theory]

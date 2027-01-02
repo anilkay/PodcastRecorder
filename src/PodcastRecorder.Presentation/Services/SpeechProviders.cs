@@ -2,6 +2,7 @@ using System.IO;
 using System.Net.Http;
 using PodcastRecorder.Speech;
 using PodcastRecorder.Speech.Providers;
+using PodcastRecorder.Video;
 using PodcastRecorder.App.Localization;
 
 namespace PodcastRecorder.App.Services;
@@ -58,6 +59,12 @@ public static class SpeechProviders
         AzureSpeech => new AzureSpeechSynthesizer(Http, new AzureSpeechEndpoint(c.AzureSpeechRegion, c.AzureSpeechKey)),
         _ => SystemVoices(),
     };
+
+    /// <summary>The language model that plans a video's scenes, with the same key and address as speech.</summary>
+    public static AiScenePlanner CreateScenePlanner(string provider, string model, SpeechCredentials c) =>
+        new(Http, provider == AzureOpenAi
+            ? OpenAiEndpoint.Azure(c.AzureOpenAiEndpoint, c.AzureOpenAiKey)
+            : OpenAiEndpoint.OpenAi(c.OpenAiKey, c.OpenAiBaseUrl), model.Trim());
 
     public static IReadOnlyList<string> VoicesFor(string provider) => provider switch
     {

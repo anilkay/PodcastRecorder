@@ -73,6 +73,45 @@
                     </Border>
                 </Grid>
 
+                <!-- Video from a recording -->
+                <Border Classes="subpanel" Margin="0,16,0,0" DataContext="{Binding Video}" x:DataType="vm:VideoViewModel">
+                    <StackPanel>
+                        <TextBlock Text="{loc:T Video_Heading}" Classes="title" />
+                        <TextBlock Text="{loc:T Video_Help}" TextWrapping="Wrap" Margin="0,0,0,8" Classes="muted" />
+                        <WrapPanel IsEnabled="{Binding IsIdle}">
+                            <TextBlock Text="{loc:T Edit_Recording}" Classes="label" />
+                            <TextBlock Text="{Binding SourceName}" ToolTip.Tip="{Binding SourcePath}" FontWeight="SemiBold" MaxWidth="260"
+                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,4" />
+                            <Button Content="{loc:T Edit_ChooseFile}" Command="{Binding ChooseFileCommand}" Margin="0,0,16,4" />
+                            <TextBlock Text="{loc:T Video_Title}" Classes="label" />
+                            <TextBox Text="{Binding Title}" Width="280" Margin="0,0,0,4" />
+                        </WrapPanel>
+                        <WrapPanel IsEnabled="{Binding IsIdle}" Margin="0,4,0,0">
+                            <TextBlock Text="{loc:T Video_Shape}" Classes="label" />
+                            <ComboBox ItemsSource="{x:Static vm:VideoViewModel.Shapes}" DisplayMemberBinding="{ReflectionBinding Name}"
+                                SelectedValueBinding="{ReflectionBinding Id}" SelectedValue="{Binding Shape}" Width="220" Margin="0,0,16,4" />
+                            <TextBlock Text="{loc:T Video_Planner}" Classes="label" />
+                            <ComboBox ItemsSource="{x:Static vm:VideoViewModel.Planners}" DisplayMemberBinding="{ReflectionBinding Name}"
+                                SelectedValueBinding="{ReflectionBinding Id}" SelectedValue="{Binding Planner}" Width="220" Margin="0,0,8,4"
+                                ToolTip.Tip="{loc:T Video_PlannerTip}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,8,4" IsVisible="{Binding IsOnline}">
+                                <TextBlock Text="{loc:T Video_Model}" Classes="label" />
+                                <TextBox Text="{Binding Model}" Width="150" ToolTip.Tip="{loc:T Video_PlannerTip}" />
+                            </StackPanel>
+                            <CheckBox Content="{loc:T Video_Captions}" IsChecked="{Binding Captions}" Margin="8,0,0,4" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,4,0,0">
+                            <Button Classes="accent" Content="{loc:T Video_Create}" Command="{Binding CreateCommand}" FontWeight="SemiBold"
+                                ToolTip.Tip="{loc:T Video_CreateTip}" />
+                            <Button Content="{loc:T Main_Iptal}" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" />
+                            <Button Content="{loc:T Video_Open}" Command="{Binding OpenCommand}" />
+                            <Button Content="{loc:T Edit_RevealExport}" Command="{Binding RevealCommand}" Margin="0,0,0,4" />
+                        </WrapPanel>
+                        <ProgressBar Classes="thin" Value="{Binding Progress}" Margin="0,8,0,0" IsVisible="{Binding IsBusy}" />
+                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Classes="muted" />
+                    </StackPanel>
+                </Border>
+
                 <!-- Tab order must match AiViewModel.ServiceSettingsTabs. -->
                 <Expander x:Name="ServiceSettings" Header="{loc:T Main_ServisAyarlariApiAnahtarlariModeller}" Margin="0,10,0,0"
                     HorizontalAlignment="Stretch" IsExpanded="{Binding IsServiceSettingsOpen}">

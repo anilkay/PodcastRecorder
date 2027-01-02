@@ -36,6 +36,9 @@ public sealed class AiSettings
 
     public string? AzureSpeechProtectedKey { get; set; }
 
+    /// <summary>"Kayıttan video".</summary>
+    public VideoSettings Video { get; set; } = new();
+
     /// <summary>Last voice used with each synthesis provider.</summary>
     public Dictionary<string, string> Voices { get; set; } = [];
 }
