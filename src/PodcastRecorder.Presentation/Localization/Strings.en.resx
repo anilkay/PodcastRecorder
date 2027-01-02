@@ -383,6 +383,18 @@ shown in each pad&apos;s corner)
   <data name="Edit_AutoLoudnessKept" xml:space="preserve"><value> · {0:0.0} LUFS</value></data>
   <data name="Edit_Level" xml:space="preserve"><value>Even out the level</value></data>
   <data name="Edit_LevelTip" xml:space="preserve"><value>Evens out the level across the recording: raises passages that are too quiet and lowers ones that are too loud (by 12 dB at most, changing slowly over a few seconds). Someone who moves away from the microphone or speaks more quietly ends up as loud as the rest. Noise in pauses is not pulled up.</value></data>
+  <data name="Edit_Repair" xml:space="preserve"><value>Repair the microphone sound</value></data>
+  <data name="Edit_RepairTip" xml:space="preserve"><value>Listens to the whole recording for the usual faults of a poor or cheap microphone and fixes only those it finds: mains hum (50/60 Hz) and its multiples, low rumble such as air conditioning or traffic, a muffled voice (up to 8 dB more treble), boomy lower mids (up to 6 dB less). Turns the noise reduction on by itself when the background noise is loud next to the speech. Reports clipping and telephone-quality audio, which cannot be brought back. Noise reduction also suppresses music, so turn this off for a noisy recording with music in it.</value></data>
+  <data name="Edit_RepairHum" xml:space="preserve"><value>{0:0} Hz hum removed</value></data>
+  <data name="Edit_RepairRumble" xml:space="preserve"><value>low rumble cut</value></data>
+  <data name="Edit_RepairMud" xml:space="preserve"><value>boomy lower mids {0:0.#} dB</value></data>
+  <data name="Edit_RepairBrighten" xml:space="preserve"><value>muffled voice opened up (treble +{0:0.#} dB)</value></data>
+  <data name="Edit_RepairNoise" xml:space="preserve"><value>noise reduction turned on for the loud background noise</value></data>
+  <data name="Edit_RepairDone" xml:space="preserve"><value>Microphone: {0}.</value></data>
+  <data name="Edit_RepairNothing" xml:space="preserve"><value>No microphone problems to fix were found.</value></data>
+  <data name="Edit_RepairNoiseUnavailable" xml:space="preserve"><value>The background noise is loud, but noise reduction is not available on this system.</value></data>
+  <data name="Edit_RepairNarrowband" xml:space="preserve"><value>The audio is telephone quality (like a Bluetooth headset); the missing treble cannot be brought back, and a wired microphone would sound much better.</value></data>
+  <data name="Edit_RepairClipped" xml:space="preserve"><value>The recording clipped in places; that cannot be repaired afterwards, so turn the microphone gain down a little next time.</value></data>
   <data name="Edit_AutoOnStop" xml:space="preserve"><value>Start by itself when a recording ends</value></data>
   <data name="Edit_AutoOnStopTip" xml:space="preserve"><value>When a recording is stopped and its file is written, the automatic edit starts without a click; the file ready to publish is written next to the recording.</value></data>
   <data name="Edit_AutoNoWhisper" xml:space="preserve"><value>Whisper could not run, so only the silences were cut ({0}).</value></data>

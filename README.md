@@ -71,9 +71,10 @@ Anahtarlar ayar dosyasında Windows kullanıcınıza özel olarak şifrelenir. Y
 
 1. Uzun sessizlikleri, dolgu seslerini ve tekrarları bulur (aşağıdaki ayarlarla) ve hepsini keser; nefesleri seçime göre kısar ya da keser.
 2. "Gürültüyü azalt" işaretliyse kaydı RNNoise ile temizler. Kayıtta müzik ya da jingle varsa kapalı bırakın; RNNoise müziği de bastırır.
-3. "Sesi dengele" işaretliyse kayıt boyunca seviyeyi eşitler: kısık kalan yerleri yükseltir, yüksek yerleri kısar (en çok 12 dB, birkaç saniyelik yavaş geçişlerle; duraklamalardaki dip gürültüsü yükseltilmez). Sonra konuşmanın yüksekliğini ölçer, -16 LUFS'a getirir; limiter tepeleri -1 dB'de tutar.
-4. Seçildiyse **intro** ve **outro** müziğini ekler: intro tek başına çalar, sonu ilk sözlerin altında kısılarak biter; outro son sözlerin altında kısık başlar, konuşma bitince yükselir. Müzik konuşmadan 3 dB aşağıda, konuşmanın altındayken 14 dB daha kısık çalar; bindirme en çok 4 saniyedir.
-5. Dosya bilgilerini ve bölümleri taşır; bölümler kesilen süre kadar öne, intro kadar ileri kayar.
+3. "Mikrofon sesini iyileştir" işaretliyse (varsayılan) kaydı baştan sona ölçer ve kötü mikrofonun yalnızca gerçekten bulduğu kusurlarını düzeltir: 50/60 Hz uğultu ve katları, 70 Hz altı gürültü, boğuk ses (tizler en çok +8 dB), fazla alt orta (en çok -6 dB). Dip gürültüsü konuşmaya 30 dB'den yakınsa gürültü azaltmayı da açar; RNNoise müziği de bastırdığı için gürültülü ve içinde müzik olan kayıtlarda bu kutuyu kapatın. Patlamış ya da telefon kalitesindeki sesi düzeltemez, durum satırında bildirir.
+4. "Sesi dengele" işaretliyse kayıt boyunca seviyeyi eşitler: kısık kalan yerleri yükseltir, yüksek yerleri kısar (en çok 12 dB, birkaç saniyelik yavaş geçişlerle; duraklamalardaki dip gürültüsü yükseltilmez). Sonra konuşmanın yüksekliğini ölçer, -16 LUFS'a getirir; limiter tepeleri -1 dB'de tutar.
+5. Seçildiyse **intro** ve **outro** müziğini ekler: intro tek başına çalar, sonu ilk sözlerin altında kısılarak biter; outro son sözlerin altında kısık başlar, konuşma bitince yükselir. Müzik konuşmadan 3 dB aşağıda, konuşmanın altındayken 14 dB daha kısık çalar; bindirme en çok 4 saniyedir.
+6. Dosya bilgilerini ve bölümleri taşır; bölümler kesilen süre kadar öne, intro kadar ileri kayar.
 
 **Kayıt bitince kendiliğinden başlat** işaretliyse düğmeye basmak da gerekmez: kayıt durdurulup dosya yazılır yazılmaz otomatik kurgu başlar. Whisper çalışamazsa (model inmemiş ve internet yoksa) otomatik kurgu durmaz, yalnızca sessizlikleri keserek dosyayı yine yazar ve bunu durum satırında söyler.
 

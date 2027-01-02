@@ -17,6 +17,12 @@ public sealed record MasterOptions
     /// <summary>Disguise the voice in the recording (after the noise reduction); null leaves it as it is.</summary>
     public VoiceMaskStyle? Mask { get; init; }
 
+    /// <summary>
+    /// Listen for the faults of a poor microphone (hum, rumble, a boomy or muffled tone, loud
+    /// background noise) and fix the ones found; loud noise also turns the noise reduction on.
+    /// </summary>
+    public bool Repair { get; init; }
+
     /// <summary>Even out the level over time: raise quiet passages, lower loud ones.</summary>
     public bool Level { get; init; }
 
@@ -48,8 +54,11 @@ public sealed record MasterOptions
 /// <param name="MeasuredLufs">Loudness of the speech after the cuts, before the gain.</param>
 /// <param name="SpeechStart">Where the recording starts in the file (after the intro).</param>
 /// <param name="FinalLufs">Loudness of the speech in the file written.</param>
+/// <param name="Repair">What the microphone repair found and fixed; null when it was off.</param>
+/// <param name="NoiseReduced">The noise reduction ran, asked for or turned on by the repair.</param>
 public sealed record MasterResult(
-    string Path, TimeSpan Length, TimeSpan Removed, double MeasuredLufs, double FinalLufs, double GainDb, TimeSpan SpeechStart);
+    string Path, TimeSpan Length, TimeSpan Removed, double MeasuredLufs, double FinalLufs, double GainDb, TimeSpan SpeechStart,
+    RepairPlan? Repair = null, bool NoiseReduced = false);
 
 /// <summary>
 /// Turns a recording into a file ready to publish, in one go: the cuts are taken out, the noise
@@ -89,6 +98,11 @@ public static class EpisodeMaster
         var speechPath = Path.Combine(Path.GetTempPath(), $"podcastrecorder-kurgu-{Guid.NewGuid():N}.raw");
         try
         {
+            var repair = options.Repair
+                ? VoiceRepair.Analyze(sourcePath, progress is null ? null : new Scaled(progress, 0, 0.1), cancellationToken)
+                : null;
+            bool reduceNoise = options.ReduceNoise || (repair is { NoisyBackground: true } && NoiseSuppressor.IsAvailable);
+            double renderStart = repair is null ? 0 : 0.1;
             IReadOnlyList<TimeRange> cuts;
             TimeSpan sourceLength;
             long speechFrames;
@@ -101,10 +115,10 @@ public static class EpisodeMaster
                 cuts = CutList.Merge(regions, sourceLength, joinGap: EditExporter.DefaultCrossfade);
                 var source = FormatConversion.ToMixFormat(reader.ToSampleProvider());
                 var reductions = CutList.Reductions(regions, sourceLength);
-                source = EditChain.Apply(source, reductions, options.ReduceNoise, options.Mask, out var owned);
+                source = EditChain.Apply(source, reductions, reduceNoise, options.Mask, out var owned, repair);
                 using var _ = owned;
                 long total = CutList.ToFrame(sourceLength, AudioFormat.SampleRate);
-                var part = progress is null ? null : new Scaled(progress, 0, 0.55);
+                var part = progress is null ? null : new Scaled(progress, renderStart, 0.55 - renderStart);
                 speechFrames = CutRenderer.Render(source, cuts, EditExporter.DefaultCrossfade, total, (samples, offset, count) =>
                 {
                     meter.Process(samples.AsSpan(offset, count), integrate: true);
@@ -150,7 +164,8 @@ public static class EpisodeMaster
             EditExporter.CopyTags(sourcePath, output.Path);
             EditExporter.CopyChapters(sourcePath, output.Path, cuts, speechStart);
             var removed = cuts.Aggregate(TimeSpan.Zero, (sum, c) => sum + c.Removed);
-            return new MasterResult(output.Path, AudioFormat.FramesToTime(plan.Total), removed, measured, levelled + gainDb, gainDb, speechStart);
+            return new MasterResult(output.Path, AudioFormat.FramesToTime(plan.Total), removed, measured, levelled + gainDb, gainDb, speechStart,
+                repair, reduceNoise);
         }
         finally
         {

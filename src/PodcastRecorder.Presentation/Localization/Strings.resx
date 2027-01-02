@@ -383,6 +383,18 @@ her hücrenin köşesinde yazar)
   <data name="Edit_AutoLoudnessKept" xml:space="preserve"><value> · {0:0.0} LUFS</value></data>
   <data name="Edit_Level" xml:space="preserve"><value>Sesi dengele</value></data>
   <data name="Edit_LevelTip" xml:space="preserve"><value>Kayıt boyunca ses seviyesini eşitler: kısık kalan yerleri yükseltir, yüksek yerleri kısar (en çok 12 dB, birkaç saniyelik yavaş geçişlerle). Mikrofondan uzaklaşan ya da daha kısık konuşan biri diğerleriyle aynı yükseklikte duyulur. Duraklamalardaki dip gürültüsünü yükseltmez.</value></data>
+  <data name="Edit_Repair" xml:space="preserve"><value>Mikrofon sesini iyileştir</value></data>
+  <data name="Edit_RepairTip" xml:space="preserve"><value>Kaydı baştan sona dinleyip kötü ya da ucuz mikrofonun tipik sorunlarını arar ve yalnızca bulduklarını düzeltir: elektrik uğultusu (50/60 Hz) ve katları, klima/trafik gibi alçak gürültü, boğuk ses (tizleri en çok 8 dB açar), çamurlu alt orta frekanslar (en çok 6 dB kısar). Dip gürültüsü konuşmaya göre yüksekse gürültü azaltmayı da kendiliğinden açar. Patlamış (clipping) kayıtları ve telefon kalitesindeki sesi bildirir; bunlar sonradan geri getirilemez. Gürültü azaltma müziği de bastırır; gürültülü kayıtta müzik varsa kapatın.</value></data>
+  <data name="Edit_RepairHum" xml:space="preserve"><value>{0:0} Hz uğultu giderildi</value></data>
+  <data name="Edit_RepairRumble" xml:space="preserve"><value>alçak gürültü kesildi</value></data>
+  <data name="Edit_RepairMud" xml:space="preserve"><value>boğuk alt ortalar {0:0.#} dB kısıldı</value></data>
+  <data name="Edit_RepairBrighten" xml:space="preserve"><value>boğuk ses açıldı (tizler +{0:0.#} dB)</value></data>
+  <data name="Edit_RepairNoise" xml:space="preserve"><value>dip gürültüsü yüksek olduğu için gürültü azaltma açıldı</value></data>
+  <data name="Edit_RepairDone" xml:space="preserve"><value>Mikrofon: {0}.</value></data>
+  <data name="Edit_RepairNothing" xml:space="preserve"><value>Mikrofon sesinde düzeltilecek bir sorun bulunmadı.</value></data>
+  <data name="Edit_RepairNoiseUnavailable" xml:space="preserve"><value>Dip gürültüsü yüksek ama bu sistemde gürültü azaltma yok.</value></data>
+  <data name="Edit_RepairNarrowband" xml:space="preserve"><value>Ses telefon kalitesinde (Bluetooth kulaklık gibi); eksik tizler geri getirilemez, kablolu bir mikrofon çok daha iyi sonuç verir.</value></data>
+  <data name="Edit_RepairClipped" xml:space="preserve"><value>Kayıtta patlamalar (clipping) var; bunlar sonradan düzeltilemez, bir dahaki kayıtta mikrofon kazancını biraz düşürün.</value></data>
   <data name="Edit_AutoOnStop" xml:space="preserve"><value>Kayıt bitince kendiliğinden başlat</value></data>
   <data name="Edit_AutoOnStopTip" xml:space="preserve"><value>Kayıt durdurulup dosya yazıldığında otomatik kurgu hiçbir tuşa basmadan başlar; yayına hazır dosya kaydın yanına yazılır.</value></data>
   <data name="Edit_AutoNoWhisper" xml:space="preserve"><value>Whisper çalışmadığı için yalnızca sessizlikler kesildi ({0}).</value></data>
